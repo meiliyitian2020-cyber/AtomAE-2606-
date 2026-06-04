@@ -27,6 +27,16 @@
 //   atom_listParentingTrackMattes(optionsJson)
 //   atom_listAudioLayers(optionsJson)
 //   atom_listMasks(optionsJson)
+//   atom_listNullLayers(optionsJson)
+//   atom_listAdjustmentLayers(optionsJson)
+//   atom_listGuideLayers(optionsJson)
+//   atom_listTimeStretchedLayers(optionsJson)
+//   atom_listBlendModes(optionsJson)
+//   atom_listLabelColors(optionsJson)
+//   atom_listMotionBlurLayers(optionsJson)
+//   atom_listCollapseTransforms(optionsJson)
+//   atom_listLayerComments(optionsJson)
+//   atom_listProjectPaths(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -1043,6 +1053,10 @@ function __atom_enumText(value) {
     return "-";
 }
 
+function __atom_layerRow(comp, layer) {
+    return 'Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '"';
+}
+
 function atom_projectStats(optionsJson) {
     try {
         var stats = {
@@ -1225,6 +1239,175 @@ function atom_listMasks(optionsJson) {
             if (count > 0) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | masks=' + count);
         }, 5000);
         return ["Masked layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listNullLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (layer.nullLayer === true) rows.push(__atom_layerRow(comp, layer) + " | enabled=" + (layer.enabled ? "Y" : "N"));
+            } catch (_) {}
+        }, 5000);
+        return ["Null layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listAdjustmentLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (layer.adjustmentLayer === true) rows.push(__atom_layerRow(comp, layer) + " | fx=" + __atom_getLayerFxCount(layer) + " | enabled=" + (layer.enabled ? "Y" : "N"));
+            } catch (_) {}
+        }, 5000);
+        return ["Adjustment layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listGuideLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (layer.guideLayer === true) rows.push(__atom_layerRow(comp, layer) + " | enabled=" + (layer.enabled ? "Y" : "N"));
+            } catch (_) {}
+        }, 5000);
+        return ["Guide layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listTimeStretchedLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var stretch = 100;
+            try { stretch = Number(layer.stretch); } catch (_) { stretch = 100; }
+            if (isFinite(stretch) && Math.abs(stretch - 100) > 0.001) {
+                rows.push(__atom_layerRow(comp, layer) + " | stretch=" + __atom_roundNumber(stretch, 3) + " | in-out=" + __atom_fmtTime(layer.inPoint) + "-" + __atom_fmtTime(layer.outPoint));
+            }
+        }, 5000);
+        return ["Time-stretched layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listBlendModes(optionsJson) {
+    try {
+        var counts = {};
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var mode = "-";
+            try { mode = __atom_enumText(layer.blendingMode); } catch (_) {}
+            counts[mode] = (counts[mode] || 0) + 1;
+            if (mode !== "-" && mode !== "BlendingMode.NORMAL") rows.push(__atom_layerRow(comp, layer) + " | blendingMode=" + mode);
+        }, 5000);
+        var keys = [];
+        for (var key in counts) if (counts.hasOwnProperty(key)) keys.push(key);
+        keys.sort();
+        var lines = ["Blend modes: " + keys.length + " modes", "mode | count"];
+        for (var i = 0; i < keys.length; i++) lines.push(keys[i] + " | " + counts[keys[i]]);
+        if (rows.length) lines = lines.concat(["", "Non-normal blend layers: " + rows.length]).concat(rows);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLabelColors(optionsJson) {
+    try {
+        var counts = {};
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var label = 0;
+            try { label = Number(layer.label); } catch (_) { label = 0; }
+            if (!isFinite(label)) label = 0;
+            counts[label] = (counts[label] || 0) + 1;
+            if (label > 0) rows.push(__atom_layerRow(comp, layer) + " | label=" + label);
+        }, 5000);
+        var keys = [];
+        for (var key in counts) if (counts.hasOwnProperty(key)) keys.push(key);
+        keys.sort(function (a, b) { return Number(a) - Number(b); });
+        var lines = ["Label colors: " + keys.length + " labels", "label | count"];
+        for (var i = 0; i < keys.length; i++) lines.push(keys[i] + " | " + counts[keys[i]]);
+        if (rows.length) lines = lines.concat(["", "Labeled layers: " + rows.length]).concat(rows);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listMotionBlurLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (layer.motionBlur === true) rows.push(__atom_layerRow(comp, layer) + " | compMotionBlur=" + (comp.motionBlur ? "Y" : "N"));
+            } catch (_) {}
+        }, 5000);
+        return ["Motion blur layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listCollapseTransforms(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (layer.collapseTransformation === true) rows.push(__atom_layerRow(comp, layer) + " | source=" + __atom_layerSourceName(layer));
+            } catch (_) {}
+        }, 5000);
+        return ["Collapse transformations: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLayerComments(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var comment = "";
+            try { comment = __atom_safeString(layer.comment); } catch (_) { comment = ""; }
+            if (comment) rows.push(__atom_layerRow(comp, layer) + " | comment=" + comment.replace(/\r?\n/g, " "));
+        }, 5000);
+        return ["Layer comments: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listProjectPaths(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 300, 1000);
+        var rows = [];
+        var projectPath = "";
+        try { if (app.project.file) projectPath = app.project.file.fsName || app.project.file.fullName || ""; } catch (_) {}
+        for (var i = 1; i <= app.project.numItems && rows.length < limit; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var pathText = "";
+            try {
+                if (item.file) pathText = item.file.fsName || item.file.fullName || "";
+            } catch (_) {}
+            if (pathText) rows.push("Footage [" + item.id + '] "' + item.name + '" | ' + pathText);
+        }
+        var lines = ["Project paths", "project=" + (projectPath || "UNSAVED_PROJECT"), "footagePaths=" + rows.length];
+        return lines.concat(rows).join("\n");
     } catch (e) {
         return "Error: " + e.toString();
     }

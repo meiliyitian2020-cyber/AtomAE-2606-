@@ -76,3 +76,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.1-08 Parent/Matte. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Parent/Matte`. Expected: log block starts with `Parenting/Track mattes: N`, followed by rows containing `parent=... | trackMatte=...` when relationships exist.
 - [ ] V6.7.1-09 Audio. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audio`. Expected: log block starts with `Audio layers: N`, followed by rows containing `source=... | audioEnabled=Y/N` when audio layers exist.
 - [ ] V6.7.1-10 Masks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Masks`. Expected: log block starts with `Masked layers: N`, followed by rows containing `masks=N` when masked layers exist.
+
+## 2026-06-04 21:45 - V6.7.2 pending AE verification queue
+- [ ] V6.7.2-01 Nulls. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Nulls`. Expected: log block starts with `Null layers: N`, followed by rows containing `enabled=Y/N` when null layers exist.
+- [ ] V6.7.2-02 Adjustments. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Adjustments`. Expected: log block starts with `Adjustment layers: N`, followed by rows containing `fx=N | enabled=Y/N` when adjustment layers exist.
+- [ ] V6.7.2-03 Guides. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Guides`. Expected: log block starts with `Guide layers: N`, followed by rows containing `enabled=Y/N` when guide layers exist.
+- [ ] V6.7.2-04 Time Stretch. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Time Stretch`. Expected: log block starts with `Time-stretched layers: N`, followed by rows containing `stretch=N | in-out=start-end` when stretch differs from 100.
+- [ ] V6.7.2-05 Blend Modes. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Blend Modes`. Expected: log block starts with `Blend modes: N modes`, includes `mode | count`, and lists `Non-normal blend layers: N` if present.
+- [ ] V6.7.2-06 Labels. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Labels`. Expected: log block starts with `Label colors: N labels`, includes `label | count`, and lists `Labeled layers: N` when labels are present.
+- [ ] V6.7.2-07 Motion Blur. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Motion Blur`. Expected: log block starts with `Motion blur layers: N`, followed by rows containing `compMotionBlur=Y/N` when enabled layers exist.
+- [ ] V6.7.2-08 Collapse. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Collapse`. Expected: log block starts with `Collapse transformations: N`, followed by rows containing `source=...` when collapsed/precomp/vector layers exist.
+- [ ] V6.7.2-09 Comments. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Comments`. Expected: log block starts with `Layer comments: N`, followed by rows containing `comment=...` when layer comments exist.
+- [ ] V6.7.2-10 Paths. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Paths`. Expected: log block starts with `Project paths`, includes `project=...` and `footagePaths=N`, followed by `Footage [ID] "name" | path` rows when footage has files.

@@ -75,3 +75,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-04 21:45 - V6.7.2 project quality read-only diagnostics
+- Feature: Added ten non-mutating AE project quality diagnostics: Nulls, Adjustments, Guides, Time Stretch, Blend Modes, Labels, Motion Blur, Collapse, Comments, and Paths.
+- Scope check: These tools only enumerate AE project and layer state. They do not modify projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.
