@@ -155,3 +155,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.7-08 Settings JSON. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Settings JSON`. Expected: log shows an export path under `.tool-exports` ending `_settings_snapshot.json`.
 - [ ] V6.7.7-09 Checklist. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checklist`. Expected: log shows an export path under `.tool-exports` ending `_validation_checklist.md`.
 - [ ] V6.7.7-10 Tool Index. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Tool Index`. Expected: log shows an export path under `.tool-exports` ending `_tool_index.txt`.
+
+## 2026-06-05 01:00 - V6.7.8 pending AE verification queue
+- [ ] V6.7.8-01 Dup Comps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Dup Comps`. Expected: log starts with `Duplicate comp names: N`; `0` is valid.
+- [ ] V6.7.8-02 Dup Footage. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Dup Footage`. Expected: log starts with `Duplicate footage names: N`; `0` is valid.
+- [ ] V6.7.8-03 Dup Layers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Dup Layers`. Expected: log starts with `Duplicate layer names: N`, rows grouped by comp when duplicates exist.
+- [ ] V6.7.8-04 Long Items. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Long Items`. Expected: log starts with `Long item names: N | maxLength=60`.
+- [ ] V6.7.8-05 Long Layers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Long Layers`. Expected: log starts with `Long layer names: N | maxLength=60`.
+- [ ] V6.7.8-06 Non-ASCII. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Non-ASCII`. Expected: log starts with `Non-ASCII names: N`, includes item/layer rows with Chinese or other non-ASCII names.
+- [ ] V6.7.8-07 Empty Names. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Empty Names`. Expected: log starts with `Empty names: N`; `0` is valid.
+- [ ] V6.7.8-08 Unused Comps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Unused Comps`. Expected: log starts with `Comps not used as precomps: N`, rows include comp id/name/layer count.
+- [ ] V6.7.8-09 Single Layer. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Single Layer`. Expected: log starts with `Single-layer comps: N`, rows include comp id/name/layer count.
+- [ ] V6.7.8-10 Name Summary. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Name Summary`. Expected: log starts with `Name summary`, includes item/layer/nonAscii/empty/max length table.

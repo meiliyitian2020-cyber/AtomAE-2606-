@@ -118,3 +118,10 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 01:00 - V6.7.8 naming hygiene read-only diagnostics
+- Feature: Added ten naming/project organization diagnostics: Dup Comps, Dup Footage, Dup Layers, Long Items, Long Layers, Non-ASCII, Empty Names, Unused Comps, Single Layer, and Name Summary.
+- Scope check: These tools only enumerate names and project organization hints. They do not rename, delete, modify, authorize, encrypt, trial-gate, charge, or change entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.

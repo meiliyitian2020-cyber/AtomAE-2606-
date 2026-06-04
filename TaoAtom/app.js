@@ -4901,7 +4901,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.7';",
+      "$.global.CEP_PanelVersion = 'V6.7.8';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -5301,6 +5301,46 @@
     return this.callTool("atom_selectedLayerKeyframes", options || {});
   };
 
+  AEBridge.prototype.listDuplicateCompNames = function (options) {
+    return this.callTool("atom_listDuplicateCompNames", options || {});
+  };
+
+  AEBridge.prototype.listDuplicateFootageNames = function (options) {
+    return this.callTool("atom_listDuplicateFootageNames", options || {});
+  };
+
+  AEBridge.prototype.listDuplicateLayerNames = function (options) {
+    return this.callTool("atom_listDuplicateLayerNames", options || {});
+  };
+
+  AEBridge.prototype.listLongItemNames = function (options) {
+    return this.callTool("atom_listLongItemNames", options || {});
+  };
+
+  AEBridge.prototype.listLongLayerNames = function (options) {
+    return this.callTool("atom_listLongLayerNames", options || {});
+  };
+
+  AEBridge.prototype.listNonAsciiNames = function (options) {
+    return this.callTool("atom_listNonAsciiNames", options || {});
+  };
+
+  AEBridge.prototype.listEmptyNameItems = function (options) {
+    return this.callTool("atom_listEmptyNameItems", options || {});
+  };
+
+  AEBridge.prototype.listUnusedComps = function (options) {
+    return this.callTool("atom_listUnusedComps", options || {});
+  };
+
+  AEBridge.prototype.listSingleLayerComps = function (options) {
+    return this.callTool("atom_listSingleLayerComps", options || {});
+  };
+
+  AEBridge.prototype.listNameSummary = function (options) {
+    return this.callTool("atom_listNameSummary", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5485,6 +5525,16 @@
       { name: "selected_layer_sources", description: "Read-only source items for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "selected_layer_bounds", description: "Read-only sourceRectAtTime bounds for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "selected_layer_keyframes", description: "Read-only keyframe scan for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "list_duplicate_comp_names", description: "Read-only duplicate composition name report.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_duplicate_footage_names", description: "Read-only duplicate footage name report.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_duplicate_layer_names", description: "Read-only duplicate layer names within each comp.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_long_item_names", description: "Read-only project item names longer than maxLength.", inputSchema: { type: "object", properties: { maxLength: { type: "number" } } } },
+      { name: "list_long_layer_names", description: "Read-only layer names longer than maxLength.", inputSchema: { type: "object", properties: { maxLength: { type: "number" } } } },
+      { name: "list_non_ascii_names", description: "Read-only project item and layer names containing non-ASCII characters.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_empty_names", description: "Read-only project item and layer names that are empty or whitespace.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_unused_comps", description: "Read-only comps not used as precomps.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_single_layer_comps", description: "Read-only comps with zero or one layer.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_name_summary", description: "Read-only naming hygiene summary.", inputSchema: { type: "object", properties: {} } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5970,6 +6020,16 @@
     if (name === "selected_layer_sources") return this.traceToolPromise(name, this.bridge.selectedLayerSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer sources", text: String(text || "") }]); }));
     if (name === "selected_layer_bounds") return this.traceToolPromise(name, this.bridge.selectedLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer bounds", text: String(text || "") }]); }));
     if (name === "selected_layer_keyframes") return this.traceToolPromise(name, this.bridge.selectedLayerKeyframes(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer keyframes", text: String(text || "") }]); }));
+    if (name === "list_duplicate_comp_names") return this.traceToolPromise(name, this.bridge.listDuplicateCompNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate comp names", text: String(text || "") }]); }));
+    if (name === "list_duplicate_footage_names") return this.traceToolPromise(name, this.bridge.listDuplicateFootageNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate footage names", text: String(text || "") }]); }));
+    if (name === "list_duplicate_layer_names") return this.traceToolPromise(name, this.bridge.listDuplicateLayerNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate layer names", text: String(text || "") }]); }));
+    if (name === "list_long_item_names") return this.traceToolPromise(name, this.bridge.listLongItemNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Long item names", text: String(text || "") }]); }));
+    if (name === "list_long_layer_names") return this.traceToolPromise(name, this.bridge.listLongLayerNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Long layer names", text: String(text || "") }]); }));
+    if (name === "list_non_ascii_names") return this.traceToolPromise(name, this.bridge.listNonAsciiNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Non-ASCII names", text: String(text || "") }]); }));
+    if (name === "list_empty_names") return this.traceToolPromise(name, this.bridge.listEmptyNameItems(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Empty names", text: String(text || "") }]); }));
+    if (name === "list_unused_comps") return this.traceToolPromise(name, this.bridge.listUnusedComps(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Unused comps", text: String(text || "") }]); }));
+    if (name === "list_single_layer_comps") return this.traceToolPromise(name, this.bridge.listSingleLayerComps(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Single-layer comps", text: String(text || "") }]); }));
+    if (name === "list_name_summary") return this.traceToolPromise(name, this.bridge.listNameSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Name summary", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -6254,7 +6314,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.7" }
+        serverInfo: { name: "atom-ae", version: "V6.7.8" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8295,6 +8355,46 @@
 
   bindButtonAction("exportToolIndexBtn", function () {
     return writeToolExport("tool_index", "txt", buildToolIndexText());
+  });
+
+  bindButtonAction("duplicateCompNamesBtn", function () {
+    return runReadonlyAeReport("Duplicate comp names listed", bridge.listDuplicateCompNames({}));
+  });
+
+  bindButtonAction("duplicateFootageNamesBtn", function () {
+    return runReadonlyAeReport("Duplicate footage names listed", bridge.listDuplicateFootageNames({}));
+  });
+
+  bindButtonAction("duplicateLayerNamesBtn", function () {
+    return runReadonlyAeReport("Duplicate layer names listed", bridge.listDuplicateLayerNames({}));
+  });
+
+  bindButtonAction("longItemNamesBtn", function () {
+    return runReadonlyAeReport("Long item names listed", bridge.listLongItemNames({ maxLength: 60 }));
+  });
+
+  bindButtonAction("longLayerNamesBtn", function () {
+    return runReadonlyAeReport("Long layer names listed", bridge.listLongLayerNames({ maxLength: 60 }));
+  });
+
+  bindButtonAction("nonAsciiNamesBtn", function () {
+    return runReadonlyAeReport("Non-ASCII names listed", bridge.listNonAsciiNames({}));
+  });
+
+  bindButtonAction("emptyNamesBtn", function () {
+    return runReadonlyAeReport("Empty names listed", bridge.listEmptyNameItems({}));
+  });
+
+  bindButtonAction("unusedCompsBtn", function () {
+    return runReadonlyAeReport("Unused comps listed", bridge.listUnusedComps({}));
+  });
+
+  bindButtonAction("singleLayerCompsBtn", function () {
+    return runReadonlyAeReport("Single-layer comps listed", bridge.listSingleLayerComps({}));
+  });
+
+  bindButtonAction("nameSummaryBtn", function () {
+    return runReadonlyAeReport("Name summary listed", bridge.listNameSummary({}));
   });
 
   bindButtonAction("expressionsBtn", function () {

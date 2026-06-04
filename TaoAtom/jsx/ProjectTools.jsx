@@ -77,6 +77,16 @@
 //   atom_selectedLayerSources(optionsJson)
 //   atom_selectedLayerBounds(optionsJson)
 //   atom_selectedLayerKeyframes(optionsJson)
+//   atom_listDuplicateCompNames(optionsJson)
+//   atom_listDuplicateFootageNames(optionsJson)
+//   atom_listDuplicateLayerNames(optionsJson)
+//   atom_listLongItemNames(optionsJson)
+//   atom_listLongLayerNames(optionsJson)
+//   atom_listNonAsciiNames(optionsJson)
+//   atom_listEmptyNameItems(optionsJson)
+//   atom_listUnusedComps(optionsJson)
+//   atom_listSingleLayerComps(optionsJson)
+//   atom_listNameSummary(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -2186,6 +2196,195 @@ function atom_selectedLayerKeyframes(optionsJson) {
         for (var i = 0; i < ctx.layers.length; i++) ids.push(ctx.layers[i].id);
         if (!ids.length) return 'Selected layer keyframes: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=0";
         return atom_getKeyframes(JSON.stringify({ compId: ctx.comp.id, layerIds: ids }));
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function __atom_nameKey(name) {
+    return String(name || "").toLowerCase();
+}
+
+function __atom_pushDuplicateRows(map, label) {
+    var rows = [];
+    for (var key in map) {
+        if (!map.hasOwnProperty(key) || map[key].length < 2) continue;
+        rows.push(label + ' "' + key + '" | count=' + map[key].length + " | " + map[key].join(", "));
+    }
+    return rows;
+}
+
+function atom_listDuplicateCompNames(optionsJson) {
+    try {
+        var names = {};
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (!(item instanceof CompItem)) continue;
+            var key = __atom_nameKey(item.name);
+            if (!names[key]) names[key] = [];
+            names[key].push("[" + item.id + '] "' + item.name + '"');
+        }
+        var rows = __atom_pushDuplicateRows(names, "Comp name");
+        return ["Duplicate comp names: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listDuplicateFootageNames(optionsJson) {
+    try {
+        var names = {};
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (!(item instanceof FootageItem)) continue;
+            var key = __atom_nameKey(item.name);
+            if (!names[key]) names[key] = [];
+            names[key].push("[" + item.id + '] "' + item.name + '"');
+        }
+        var rows = __atom_pushDuplicateRows(names, "Footage name");
+        return ["Duplicate footage names: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listDuplicateLayerNames(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var comp = app.project.item(i);
+            if (!(comp instanceof CompItem)) continue;
+            var names = {};
+            for (var j = 1; j <= comp.numLayers; j++) {
+                var layer = comp.layer(j);
+                var key = __atom_nameKey(layer.name);
+                if (!names[key]) names[key] = [];
+                names[key].push(layer.id + ' "' + layer.name + '"');
+            }
+            for (var key in names) {
+                if (names.hasOwnProperty(key) && names[key].length > 1) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | name="' + key + '" | count=' + names[key].length + " | " + names[key].join(", "));
+            }
+        }
+        return ["Duplicate layer names: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLongItemNames(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var maxLen = Number(opts.maxLength || 60) || 60;
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (String(item.name || "").length > maxLen) rows.push("[" + item.id + '] "' + item.name + '" | length=' + String(item.name || "").length);
+        }
+        return ["Long item names: " + rows.length + " | maxLength=" + maxLen].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLongLayerNames(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var maxLen = Number(opts.maxLength || 60) || 60;
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            if (String(layer.name || "").length > maxLen) rows.push(__atom_layerRow(comp, layer) + " | length=" + String(layer.name || "").length);
+        }, 5000);
+        return ["Long layer names: " + rows.length + " | maxLength=" + maxLen].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listNonAsciiNames(optionsJson) {
+    try {
+        var rows = [];
+        var pattern = /[^\x00-\x7F]/;
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (pattern.test(String(item.name || ""))) rows.push("Item [" + item.id + '] "' + item.name + '"');
+        }
+        __atom_eachLayer(function (comp, layer) {
+            if (pattern.test(String(layer.name || ""))) rows.push(__atom_layerRow(comp, layer));
+        }, 5000);
+        return ["Non-ASCII names: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listEmptyNameItems(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (!String(item.name || "").replace(/\s+/g, "")) rows.push("Item [" + item.id + "] has empty name");
+        }
+        __atom_eachLayer(function (comp, layer) {
+            if (!String(layer.name || "").replace(/\s+/g, "")) rows.push(__atom_layerRow(comp, layer) + " has empty name");
+        }, 5000);
+        return ["Empty names: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listUnusedComps(optionsJson) {
+    try {
+        var used = {};
+        __atom_eachLayer(function (comp, layer) {
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (source && source instanceof CompItem) used[String(source.id)] = true;
+        }, 5000);
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (item instanceof CompItem && !used[String(item.id)]) rows.push("[" + item.id + '] "' + item.name + '" | layers=' + item.numLayers);
+        }
+        return ["Comps not used as precomps: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listSingleLayerComps(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            if (item instanceof CompItem && item.numLayers <= 1) rows.push("[" + item.id + '] "' + item.name + '" | layers=' + item.numLayers);
+        }
+        return ["Single-layer comps: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listNameSummary(optionsJson) {
+    try {
+        var stats = { items: 0, layers: 0, nonAsciiItems: 0, nonAsciiLayers: 0, emptyItems: 0, emptyLayers: 0, maxItemLength: 0, maxLayerLength: 0 };
+        var pattern = /[^\x00-\x7F]/;
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = app.project.item(i);
+            var name = String(item.name || "");
+            stats.items++;
+            if (pattern.test(name)) stats.nonAsciiItems++;
+            if (!name.replace(/\s+/g, "")) stats.emptyItems++;
+            if (name.length > stats.maxItemLength) stats.maxItemLength = name.length;
+        }
+        __atom_eachLayer(function (comp, layer) {
+            var name = String(layer.name || "");
+            stats.layers++;
+            if (pattern.test(name)) stats.nonAsciiLayers++;
+            if (!name.replace(/\s+/g, "")) stats.emptyLayers++;
+            if (name.length > stats.maxLayerLength) stats.maxLayerLength = name.length;
+        }, 5000);
+        return ["Name summary", "items | layers | nonAsciiItems | nonAsciiLayers | emptyItems | emptyLayers | maxItemLength | maxLayerLength", stats.items + " | " + stats.layers + " | " + stats.nonAsciiItems + " | " + stats.nonAsciiLayers + " | " + stats.emptyItems + " | " + stats.emptyLayers + " | " + stats.maxItemLength + " | " + stats.maxLayerLength].join("\n");
     } catch (e) {
         return "Error: " + e.toString();
     }
