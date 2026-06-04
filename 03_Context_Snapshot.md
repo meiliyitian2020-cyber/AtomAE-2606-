@@ -143,3 +143,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.6-08 Sel Sources. Path: select AV/precomp/footage layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Sources`. Expected: log block starts with `Selected layer sources: "comp" [ID] | selected=N`, includes sourceId/sourceName/sourceType.
 - [ ] V6.7.6-09 Sel Bounds. Path: select text/shape/AV layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Bounds`. Expected: log block starts with `Selected layer bounds: "comp" [ID] | selected=N`, includes `boundedLayers=N` and sourceRect bounds rows where available.
 - [ ] V6.7.6-10 Sel Keys. Path: select animated layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Keys`. Expected: keyframe output scoped only to selected layers; with no selection returns selected=0.
+
+## 2026-06-05 00:30 - V6.7.7 pending AE verification queue
+- [ ] V6.7.7-01 Copy Result. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Copy Result`. Expected: current result text is copied to clipboard and panel reports `Current result copied.`
+- [ ] V6.7.7-02 Export TXT. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Export TXT`. Expected: log shows an export path under `.tool-exports` ending `_result.txt`.
+- [ ] V6.7.7-03 Export JSON. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Export JSON`. Expected: log shows an export path under `.tool-exports` ending `_result.json`.
+- [ ] V6.7.7-04 Export Visible. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Export Visible`. Expected: log shows an export path under `.tool-exports` ending `_visible_log.txt`.
+- [ ] V6.7.7-05 Clear Result. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Clear Result`. Expected: visible result/log area clears without AE error.
+- [ ] V6.7.7-06 Runtime Log. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Log`. Expected: log shows an export path under `.tool-exports` ending `_runtime_log.txt`.
+- [ ] V6.7.7-07 Session JSON. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Session JSON`. Expected: log shows an export path under `.tool-exports` ending `_session_snapshot.json`.
+- [ ] V6.7.7-08 Settings JSON. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Settings JSON`. Expected: log shows an export path under `.tool-exports` ending `_settings_snapshot.json`.
+- [ ] V6.7.7-09 Checklist. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checklist`. Expected: log shows an export path under `.tool-exports` ending `_validation_checklist.md`.
+- [ ] V6.7.7-10 Tool Index. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Tool Index`. Expected: log shows an export path under `.tool-exports` ending `_tool_index.txt`.

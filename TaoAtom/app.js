@@ -3533,6 +3533,91 @@
     return Promise.resolve();
   }
 
+  function outputBlockToText(block) {
+    if (!block) return "";
+    if (typeof block.text === "string") return String(block.title || "") + (block.title ? "\n" : "") + String(block.text || "");
+    if (Array.isArray(block.entries)) {
+      var kv = [];
+      for (var i = 0; i < block.entries.length; i++) {
+        kv.push(String(block.entries[i].label || "") + ": " + String(block.entries[i].value || ""));
+      }
+      return String(block.title || "") + (block.title ? "\n" : "") + kv.join("\n");
+    }
+    if (Array.isArray(block.rows)) {
+      var rows = [];
+      if (Array.isArray(block.headers) && block.headers.length) rows.push(block.headers.join(" | "));
+      for (var r = 0; r < block.rows.length; r++) {
+        rows.push((Array.isArray(block.rows[r]) ? block.rows[r] : [block.rows[r]]).join(" | "));
+      }
+      return String(block.title || "") + (block.title ? "\n" : "") + rows.join("\n");
+    }
+    return safeStringify(block);
+  }
+
+  function getCurrentOutputText() {
+    var parts = [];
+    if (outputState.summaryText) parts.push(String(outputState.summaryText || ""));
+    var blocks = Array.isArray(outputState.blocks) ? outputState.blocks : [];
+    for (var i = 0; i < blocks.length; i++) {
+      var text = outputBlockToText(blocks[i]);
+      if (text) parts.push(text);
+    }
+    if (!parts.length && outputState.rawText) parts.push(String(outputState.rawText || ""));
+    return parts.join("\n\n");
+  }
+
+  function getVisibleToolText() {
+    var target = $("toolResultBox") || $("projectContextBox") || $("detectBox");
+    return target ? String(target.textContent || "") : "";
+  }
+
+  function getToolExportDir() {
+    if (!fs || !path) throw new Error("CEP Node fs/path is unavailable.");
+    var root = getExtensionRootPath() || getExtensionRootPathFromLocation() || getDefaultAgentCwd();
+    var dir = path.join(root, ".tool-exports");
+    ensureDirSync(dir);
+    return dir;
+  }
+
+  function writeToolExport(kind, ext, content) {
+    var dir = getToolExportDir();
+    var stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    var filePath = path.join(dir, stamp + "_" + safeFileName(kind || "tool_export") + "." + String(ext || "txt").replace(/^\.+/, ""));
+    fs.writeFileSync(filePath, String(content || ""), "utf8");
+    return {
+      summaryText: "Export written",
+      blocks: [{
+        type: "code",
+        title: "Export path",
+        text: filePath
+      }],
+      exportPath: filePath
+    };
+  }
+
+  function buildToolIndexText() {
+    var buttons = document.querySelectorAll("button[id]");
+    var lines = ["TaoAtom tool index", "id | label"];
+    for (var i = 0; i < buttons.length; i++) {
+      lines.push(String(buttons[i].id || "") + " | " + String(buttons[i].textContent || "").trim());
+    }
+    return lines.join("\n");
+  }
+
+  function buildGeneratedValidationChecklist() {
+    var buttons = document.querySelectorAll(".workflow-tools button[id], .runtime-actions button[id]");
+    var seen = {};
+    var lines = ["# TaoAtom Generated Validation Checklist", ""];
+    for (var i = 0; i < buttons.length; i++) {
+      var id = String(buttons[i].id || "");
+      var label = String(buttons[i].textContent || "").trim();
+      if (!id || !label || seen[id]) continue;
+      seen[id] = true;
+      lines.push("- [ ] Path: AE > TaoAtom（重构ing 主面板 > Tools > " + label + " | Button id: `" + id + "` | Expected: output appears in log/result area and is not blank.");
+    }
+    return lines.join("\n");
+  }
+
   function parseTimesInput(raw) {
     var text = String(raw || "").trim();
     if (!text) return [];
@@ -4816,7 +4901,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.6';",
+      "$.global.CEP_PanelVersion = 'V6.7.7';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -6169,7 +6254,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.6" }
+        serverInfo: { name: "atom-ae", version: "V6.7.7" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8164,6 +8249,52 @@
 
   bindButtonAction("selectedKeyframesBtn", function () {
     return runReadonlyAeReport("Selected layer keyframes listed", bridge.selectedLayerKeyframes({}));
+  });
+
+  bindButtonAction("copyResultBtn", function () {
+    var text = getCurrentOutputText() || getVisibleToolText();
+    return copyText(text).then(function () {
+      return "Current result copied.";
+    });
+  });
+
+  bindButtonAction("exportResultTxtBtn", function () {
+    return writeToolExport("result", "txt", getCurrentOutputText() || getVisibleToolText());
+  });
+
+  bindButtonAction("exportResultJsonBtn", function () {
+    return writeToolExport("result", "json", JSON.stringify(outputState || {}, null, 2));
+  });
+
+  bindButtonAction("exportVisibleLogBtn", function () {
+    return writeToolExport("visible_log", "txt", getVisibleToolText());
+  });
+
+  bindButtonAction("clearResultBtn", function () {
+    setOutput("");
+    return { __preserveOutput: true };
+  });
+
+  bindButtonAction("exportRuntimeLogBtn", function () {
+    var logPath = runtimeLogger && runtimeLogger.latestPath ? runtimeLogger.latestPath : "";
+    var text = logPath && fs && fs.existsSync(logPath) ? fs.readFileSync(logPath, "utf8") : "";
+    return writeToolExport("runtime_log", "txt", text || "Runtime log is empty or unavailable.");
+  });
+
+  bindButtonAction("exportSessionSnapshotBtn", function () {
+    return writeToolExport("session_snapshot", "json", JSON.stringify(getCurrentSession() || {}, null, 2));
+  });
+
+  bindButtonAction("exportSettingsSnapshotBtn", function () {
+    return writeToolExport("settings_snapshot", "json", JSON.stringify(buildSettingsPayload(), null, 2));
+  });
+
+  bindButtonAction("exportValidationChecklistBtn", function () {
+    return writeToolExport("validation_checklist", "md", buildGeneratedValidationChecklist());
+  });
+
+  bindButtonAction("exportToolIndexBtn", function () {
+    return writeToolExport("tool_index", "txt", buildToolIndexText());
   });
 
   bindButtonAction("expressionsBtn", function () {

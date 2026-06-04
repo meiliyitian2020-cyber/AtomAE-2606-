@@ -111,3 +111,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 00:30 - V6.7.7 tool output export and verification handoff utilities
+- Feature: Added ten output utility controls: Copy Result, Export TXT, Export JSON, Export Visible, Clear Result, Runtime Log, Session JSON, Settings JSON, Checklist, and Tool Index.
+- Scope check: These tools only copy or write local diagnostic/export files under `.tool-exports`. They do not modify AE projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.
