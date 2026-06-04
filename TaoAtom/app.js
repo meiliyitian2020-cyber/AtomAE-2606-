@@ -4816,7 +4816,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.5';",
+      "$.global.CEP_PanelVersion = 'V6.7.6';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -5176,6 +5176,46 @@
     return this.callTool("atom_activeCompBounds", options || {});
   };
 
+  AEBridge.prototype.selectedLayerSummary = function (options) {
+    return this.callTool("atom_selectedLayerSummary", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerTiming = function (options) {
+    return this.callTool("atom_selectedLayerTiming", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerSwitches = function (options) {
+    return this.callTool("atom_selectedLayerSwitches", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerEffects = function (options) {
+    return this.callTool("atom_selectedLayerEffects", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerExpressions = function (options) {
+    return this.callTool("atom_selectedLayerExpressions", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerText = function (options) {
+    return this.callTool("atom_selectedLayerText", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerMasks = function (options) {
+    return this.callTool("atom_selectedLayerMasks", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerSources = function (options) {
+    return this.callTool("atom_selectedLayerSources", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerBounds = function (options) {
+    return this.callTool("atom_selectedLayerBounds", options || {});
+  };
+
+  AEBridge.prototype.selectedLayerKeyframes = function (options) {
+    return this.callTool("atom_selectedLayerKeyframes", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5350,6 +5390,16 @@
       { name: "active_comp_masks", description: "Read-only masks for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "active_comp_sources", description: "Read-only layer sources for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "active_comp_bounds", description: "Read-only sourceRectAtTime bounds for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_summary", description: "Read-only summary for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_timing", description: "Read-only timing for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_switches", description: "Read-only switch states for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_effects", description: "Read-only effects for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_expressions", description: "Read-only expressions for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_text", description: "Read-only text documents for selected text layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_masks", description: "Read-only mask counts for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_sources", description: "Read-only source items for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_bounds", description: "Read-only sourceRectAtTime bounds for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "selected_layer_keyframes", description: "Read-only keyframe scan for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5825,6 +5875,16 @@
     if (name === "active_comp_masks") return this.traceToolPromise(name, this.bridge.activeCompMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp masks", text: String(text || "") }]); }));
     if (name === "active_comp_sources") return this.traceToolPromise(name, this.bridge.activeCompSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp sources", text: String(text || "") }]); }));
     if (name === "active_comp_bounds") return this.traceToolPromise(name, this.bridge.activeCompBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp bounds", text: String(text || "") }]); }));
+    if (name === "selected_layer_summary") return this.traceToolPromise(name, this.bridge.selectedLayerSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer summary", text: String(text || "") }]); }));
+    if (name === "selected_layer_timing") return this.traceToolPromise(name, this.bridge.selectedLayerTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer timing", text: String(text || "") }]); }));
+    if (name === "selected_layer_switches") return this.traceToolPromise(name, this.bridge.selectedLayerSwitches(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer switches", text: String(text || "") }]); }));
+    if (name === "selected_layer_effects") return this.traceToolPromise(name, this.bridge.selectedLayerEffects(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer effects", text: String(text || "") }]); }));
+    if (name === "selected_layer_expressions") return this.traceToolPromise(name, this.bridge.selectedLayerExpressions(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer expressions", text: String(text || "") }]); }));
+    if (name === "selected_layer_text") return this.traceToolPromise(name, this.bridge.selectedLayerText(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer text", text: String(text || "") }]); }));
+    if (name === "selected_layer_masks") return this.traceToolPromise(name, this.bridge.selectedLayerMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer masks", text: String(text || "") }]); }));
+    if (name === "selected_layer_sources") return this.traceToolPromise(name, this.bridge.selectedLayerSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer sources", text: String(text || "") }]); }));
+    if (name === "selected_layer_bounds") return this.traceToolPromise(name, this.bridge.selectedLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer bounds", text: String(text || "") }]); }));
+    if (name === "selected_layer_keyframes") return this.traceToolPromise(name, this.bridge.selectedLayerKeyframes(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer keyframes", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -6109,7 +6169,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.5" }
+        serverInfo: { name: "atom-ae", version: "V6.7.6" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8064,6 +8124,46 @@
 
   bindButtonAction("activeBoundsBtn", function () {
     return runReadonlyAeReport("Active comp bounds listed", bridge.activeCompBounds({}));
+  });
+
+  bindButtonAction("selectedSummaryBtn", function () {
+    return runReadonlyAeReport("Selected layer summary listed", bridge.selectedLayerSummary({}));
+  });
+
+  bindButtonAction("selectedTimingBtn", function () {
+    return runReadonlyAeReport("Selected layer timing listed", bridge.selectedLayerTiming({}));
+  });
+
+  bindButtonAction("selectedSwitchesBtn", function () {
+    return runReadonlyAeReport("Selected layer switches listed", bridge.selectedLayerSwitches({}));
+  });
+
+  bindButtonAction("selectedEffectsBtn", function () {
+    return runReadonlyAeReport("Selected layer effects listed", bridge.selectedLayerEffects({}));
+  });
+
+  bindButtonAction("selectedExpressionsBtn", function () {
+    return runReadonlyAeReport("Selected layer expressions listed", bridge.selectedLayerExpressions({}));
+  });
+
+  bindButtonAction("selectedTextBtn", function () {
+    return runReadonlyAeReport("Selected layer text listed", bridge.selectedLayerText({}));
+  });
+
+  bindButtonAction("selectedMasksBtn", function () {
+    return runReadonlyAeReport("Selected layer masks listed", bridge.selectedLayerMasks({}));
+  });
+
+  bindButtonAction("selectedSourcesBtn", function () {
+    return runReadonlyAeReport("Selected layer sources listed", bridge.selectedLayerSources({}));
+  });
+
+  bindButtonAction("selectedBoundsBtn", function () {
+    return runReadonlyAeReport("Selected layer bounds listed", bridge.selectedLayerBounds({}));
+  });
+
+  bindButtonAction("selectedKeyframesBtn", function () {
+    return runReadonlyAeReport("Selected layer keyframes listed", bridge.selectedLayerKeyframes({}));
   });
 
   bindButtonAction("expressionsBtn", function () {

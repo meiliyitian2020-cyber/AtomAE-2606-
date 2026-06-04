@@ -131,3 +131,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.5-08 Active Masks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Masks`. Expected: log block starts with `Active comp masks: "name" [ID]`, includes `maskedLayers=N` and mask count rows.
 - [ ] V6.7.5-09 Active Sources. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Sources`. Expected: log block starts with `Active comp sources: "name" [ID]`, includes `id | layer | sourceId | sourceName | sourceType`.
 - [ ] V6.7.5-10 Active Bounds. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Bounds`. Expected: log block starts with `Active comp bounds: "name" [ID]`, includes `boundedLayers=N` and sourceRect bounds rows where available.
+
+## 2026-06-05 00:05 - V6.7.6 pending AE verification queue
+- [ ] V6.7.6-01 Sel Summary. Path: select one or more layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Summary`. Expected: log block starts with `Selected layer summary: "comp" [ID] | selected=N`, includes id/index/name/type/enabled/locked/shy/source.
+- [ ] V6.7.6-02 Sel Timing. Path: select one or more layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Timing`. Expected: log block starts with `Selected layer timing: "comp" [ID] | selected=N`, includes start/in/out/stretch/duration.
+- [ ] V6.7.6-03 Sel Switches. Path: select one or more layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Switches`. Expected: log block starts with `Selected layer switches: "comp" [ID] | selected=N`, includes enabled/locked/shy/solo/3d/motionBlur/adjustment/guide/collapse.
+- [ ] V6.7.6-04 Sel FX. Path: select one or more layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel FX`. Expected: log block starts with `Selected layer effects: "comp" [ID] | selected=N`, includes `fx=N` per selected layer and effect names when present.
+- [ ] V6.7.6-05 Sel Expr. Path: select expression layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Expr`. Expected: expression output scoped only to selected layers; with no selection returns selected=0.
+- [ ] V6.7.6-06 Sel Text. Path: select text layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Text`. Expected: log block starts with `Selected layer text: "comp" [ID] | selected=N`, includes `textLayers=N` and font/size/text preview rows.
+- [ ] V6.7.6-07 Sel Masks. Path: select masked layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Masks`. Expected: log block starts with `Selected layer masks: "comp" [ID] | selected=N`, includes `maskedLayers=N` and `masks=N` rows.
+- [ ] V6.7.6-08 Sel Sources. Path: select AV/precomp/footage layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Sources`. Expected: log block starts with `Selected layer sources: "comp" [ID] | selected=N`, includes sourceId/sourceName/sourceType.
+- [ ] V6.7.6-09 Sel Bounds. Path: select text/shape/AV layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Bounds`. Expected: log block starts with `Selected layer bounds: "comp" [ID] | selected=N`, includes `boundedLayers=N` and sourceRect bounds rows where available.
+- [ ] V6.7.6-10 Sel Keys. Path: select animated layers, then `AE > TaoAtom（重构ing 主面板 > Tools > Sel Keys`. Expected: keyframe output scoped only to selected layers; with no selection returns selected=0.

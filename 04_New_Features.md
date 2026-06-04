@@ -104,3 +104,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 00:05 - V6.7.6 selected layer focused read-only diagnostics
+- Feature: Added ten selected-layer focused diagnostics: Sel Summary, Sel Timing, Sel Switches, Sel FX, Sel Expr, Sel Text, Sel Masks, Sel Sources, Sel Bounds, and Sel Keys.
+- Scope check: These tools only read selected layers in the active comp. They do not modify projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.

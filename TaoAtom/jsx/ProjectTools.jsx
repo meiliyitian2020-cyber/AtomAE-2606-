@@ -67,6 +67,16 @@
 //   atom_activeCompMasks(optionsJson)
 //   atom_activeCompSources(optionsJson)
 //   atom_activeCompBounds(optionsJson)
+//   atom_selectedLayerSummary(optionsJson)
+//   atom_selectedLayerTiming(optionsJson)
+//   atom_selectedLayerSwitches(optionsJson)
+//   atom_selectedLayerEffects(optionsJson)
+//   atom_selectedLayerExpressions(optionsJson)
+//   atom_selectedLayerText(optionsJson)
+//   atom_selectedLayerMasks(optionsJson)
+//   atom_selectedLayerSources(optionsJson)
+//   atom_selectedLayerBounds(optionsJson)
+//   atom_selectedLayerKeyframes(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -1996,6 +2006,186 @@ function atom_activeCompBounds(optionsJson) {
         }
         lines.splice(1, 0, "boundedLayers=" + count);
         return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function __atom_selectedLayersOrEmpty(optionsJson) {
+    var comp = __atom_activeCompOrError(optionsJson);
+    var selected = [];
+    try { selected = comp.selectedLayers || []; } catch (_) { selected = []; }
+    return { comp: comp, layers: selected };
+}
+
+function atom_selectedLayerSummary(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer summary: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length, "id | index | name | type | enabled | locked | shy | source"];
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            lines.push(layer.id + " | " + layer.index + " | " + layer.name + " | " + __atom_getLayerType(layer) + " | " + (layer.enabled ? "Y" : "N") + " | " + (layer.locked ? "Y" : "N") + " | " + (layer.shy ? "Y" : "N") + " | " + __atom_layerSourceName(layer));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerTiming(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer timing: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length, "id | name | start | in | out | stretch | duration"];
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            lines.push(layer.id + " | " + layer.name + " | " + __atom_fmtTime(layer.startTime) + " | " + __atom_fmtTime(layer.inPoint) + " | " + __atom_fmtTime(layer.outPoint) + " | " + __atom_roundNumber(layer.stretch, 3) + " | " + __atom_fmtTime(layer.outPoint - layer.inPoint));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerSwitches(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer switches: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length, "id | name | enabled | locked | shy | solo | 3d | motionBlur | adjustment | guide | collapse"];
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var solo = false, is3d = false, motion = false, adjustment = false, guide = false, collapse = false;
+            try { solo = !!layer.solo; } catch (_) {}
+            try { is3d = !!layer.threeDLayer; } catch (_) {}
+            try { motion = !!layer.motionBlur; } catch (_) {}
+            try { adjustment = !!layer.adjustmentLayer; } catch (_) {}
+            try { guide = !!layer.guideLayer; } catch (_) {}
+            try { collapse = !!layer.collapseTransformation; } catch (_) {}
+            lines.push(layer.id + " | " + layer.name + " | " + (layer.enabled ? "Y" : "N") + " | " + (layer.locked ? "Y" : "N") + " | " + (layer.shy ? "Y" : "N") + " | " + (solo ? "Y" : "N") + " | " + (is3d ? "Y" : "N") + " | " + (motion ? "Y" : "N") + " | " + (adjustment ? "Y" : "N") + " | " + (guide ? "Y" : "N") + " | " + (collapse ? "Y" : "N"));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerEffects(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer effects: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length];
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var fx = null;
+            try { fx = layer.property("ADBE Effect Parade"); } catch (_) { fx = null; }
+            lines.push("Layer " + layer.id + ' "' + layer.name + '" fx=' + (fx ? (fx.numProperties || 0) : 0));
+            if (!fx) continue;
+            for (var j = 1; j <= fx.numProperties; j++) {
+                var effect = fx.property(j);
+                lines.push("  - " + effect.name + " (" + effect.matchName + ")");
+            }
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerExpressions(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var ids = [];
+        for (var i = 0; i < ctx.layers.length; i++) ids.push(ctx.layers[i].id);
+        if (!ids.length) return 'Selected layer expressions: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=0";
+        return atom_getExpressions(JSON.stringify({ compId: ctx.comp.id, layerIds: ids, limit: 500 }));
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerText(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer text: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length];
+        var count = 0;
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var textProp = null;
+            try { textProp = layer.property("ADBE Text Properties").property("ADBE Text Document"); } catch (_) { textProp = null; }
+            if (!textProp) continue;
+            count++;
+            var doc = null;
+            try { doc = textProp.value; } catch (_) { doc = null; }
+            lines.push(layer.id + ' | "' + layer.name + '" | font=' + __atom_safeString(doc && doc.font || "") + " | size=" + __atom_formatValue(doc && doc.fontSize) + " | text=" + __atom_safeString(doc && doc.text || "").replace(/\r?\n/g, " ").slice(0, 160));
+        }
+        lines.splice(1, 0, "textLayers=" + count);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerMasks(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer masks: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length];
+        var count = 0;
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var masks = __atom_maskCount(layer);
+            if (masks > 0) {
+                count++;
+                lines.push(layer.id + ' | "' + layer.name + '" | masks=' + masks);
+            }
+        }
+        lines.splice(1, 0, "maskedLayers=" + count);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerSources(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer sources: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length, "id | layer | sourceId | sourceName | sourceType"];
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (!source || !source.id) continue;
+            lines.push(layer.id + " | " + layer.name + " | " + source.id + " | " + source.name + " | " + (source instanceof CompItem ? "comp" : source instanceof FootageItem ? "footage" : "item"));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerBounds(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var lines = ['Selected layer bounds: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=" + ctx.layers.length];
+        var count = 0;
+        for (var i = 0; i < ctx.layers.length; i++) {
+            var layer = ctx.layers[i];
+            var rect = null;
+            try { rect = layer.sourceRectAtTime(ctx.comp.time, false); } catch (_) { rect = null; }
+            if (!rect) continue;
+            count++;
+            lines.push(layer.id + ' | "' + layer.name + '" | left/top/width/height=' + __atom_roundNumber(rect.left, 2) + "/" + __atom_roundNumber(rect.top, 2) + "/" + __atom_roundNumber(rect.width, 2) + "/" + __atom_roundNumber(rect.height, 2));
+        }
+        lines.splice(1, 0, "boundedLayers=" + count);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_selectedLayerKeyframes(optionsJson) {
+    try {
+        var ctx = __atom_selectedLayersOrEmpty(optionsJson);
+        var ids = [];
+        for (var i = 0; i < ctx.layers.length; i++) ids.push(ctx.layers[i].id);
+        if (!ids.length) return 'Selected layer keyframes: "' + ctx.comp.name + '" [' + ctx.comp.id + "] | selected=0";
+        return atom_getKeyframes(JSON.stringify({ compId: ctx.comp.id, layerIds: ids }));
     } catch (e) {
         return "Error: " + e.toString();
     }
