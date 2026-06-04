@@ -82,3 +82,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-04 22:10 - V6.7.3 footage dependency read-only diagnostics
+- Feature: Added ten non-mutating AE footage/dependency diagnostics: Usage, Unused, Duplicates, Proxies, Sequences, Alpha, Comp Deps, Consumers, Sources, and Solids.
+- Scope check: These tools only enumerate AE project references and interpretation metadata. They do not modify projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.

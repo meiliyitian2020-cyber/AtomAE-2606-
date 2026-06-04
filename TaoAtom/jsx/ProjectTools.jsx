@@ -37,6 +37,16 @@
 //   atom_listCollapseTransforms(optionsJson)
 //   atom_listLayerComments(optionsJson)
 //   atom_listProjectPaths(optionsJson)
+//   atom_listFootageUsage(optionsJson)
+//   atom_listUnusedFootage(optionsJson)
+//   atom_listDuplicateFootagePaths(optionsJson)
+//   atom_listProxyFootage(optionsJson)
+//   atom_listImageSequences(optionsJson)
+//   atom_listFootageAlpha(optionsJson)
+//   atom_listCompDependencies(optionsJson)
+//   atom_listCompConsumers(optionsJson)
+//   atom_listLayerSources(optionsJson)
+//   atom_listSolids(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -1408,6 +1418,212 @@ function atom_listProjectPaths(optionsJson) {
         }
         var lines = ["Project paths", "project=" + (projectPath || "UNSAVED_PROJECT"), "footagePaths=" + rows.length];
         return lines.concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function __atom_collectSourceUsage(limit) {
+    var usage = {};
+    __atom_eachLayer(function (comp, layer) {
+        var source = null;
+        try { source = layer.source; } catch (_) { source = null; }
+        if (!source || !source.id) return;
+        var key = String(source.id);
+        if (!usage[key]) usage[key] = { item: source, count: 0, rows: [] };
+        usage[key].count++;
+        if (usage[key].rows.length < 20) usage[key].rows.push(__atom_layerRow(comp, layer));
+    }, limit || 5000);
+    return usage;
+}
+
+function __atom_footagePath(item) {
+    try {
+        if (item.file) return item.file.fsName || item.file.fullName || "";
+    } catch (_) {}
+    return "";
+}
+
+function atom_listFootageUsage(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 500, 1000);
+        var usage = __atom_collectSourceUsage(5000);
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems && rows.length < limit; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var row = usage[String(item.id)];
+            rows.push("Footage [" + item.id + '] "' + item.name + '" | uses=' + (row ? row.count : 0) + " | path=" + __atom_footagePath(item));
+        }
+        return ["Footage usage: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listUnusedFootage(optionsJson) {
+    try {
+        var usage = __atom_collectSourceUsage(5000);
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (item && item instanceof FootageItem && !usage[String(item.id)]) rows.push("Footage [" + item.id + '] "' + item.name + '" | path=' + __atom_footagePath(item));
+        }
+        return ["Unused footage: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listDuplicateFootagePaths(optionsJson) {
+    try {
+        var byPath = {};
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var pathText = __atom_footagePath(item);
+            if (!pathText) continue;
+            var key = pathText.toLowerCase();
+            if (!byPath[key]) byPath[key] = { path: pathText, items: [] };
+            byPath[key].items.push("[" + item.id + '] "' + item.name + '"');
+        }
+        var rows = [];
+        for (var key in byPath) if (byPath.hasOwnProperty(key) && byPath[key].items.length > 1) rows.push(byPath[key].path + " | " + byPath[key].items.join(", "));
+        return ["Duplicate footage paths: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listProxyFootage(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var useProxy = false, proxyPath = "";
+            try { useProxy = !!item.useProxy; } catch (_) {}
+            try { if (item.proxySource && item.proxySource.file) proxyPath = item.proxySource.file.fsName || item.proxySource.file.fullName || ""; } catch (_) {}
+            if (useProxy || proxyPath) rows.push("Footage [" + item.id + '] "' + item.name + '" | useProxy=' + (useProxy ? "Y" : "N") + " | proxy=" + (proxyPath || "-"));
+        }
+        return ["Proxy footage: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listImageSequences(optionsJson) {
+    try {
+        var rows = [];
+        var pattern = /(?:^|[^0-9])([0-9]{3,})(?:\.[^.]+)$/;
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var pathText = __atom_footagePath(item);
+            var isStill = false;
+            try { isStill = !!item.mainSource.isStill; } catch (_) {}
+            if (pathText && pattern.test(pathText) && !isStill) rows.push("Footage [" + item.id + '] "' + item.name + '" | path=' + pathText);
+        }
+        return ["Image sequence candidates: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listFootageAlpha(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var alpha = "", premul = "";
+            try { alpha = __atom_enumText(item.mainSource.alphaMode); } catch (_) {}
+            try { premul = __atom_formatValue(item.mainSource.premulColor); } catch (_) {}
+            if (alpha || premul) rows.push("Footage [" + item.id + '] "' + item.name + '" | alphaMode=' + (alpha || "-") + " | premulColor=" + (premul || "-"));
+        }
+        return ["Footage alpha modes: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listCompDependencies(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (source && source instanceof CompItem) rows.push('Comp "' + comp.name + '" [' + comp.id + '] -> "' + source.name + '" [' + source.id + '] via layer ' + layer.id + ' "' + layer.name + '"');
+        }, 5000);
+        return ["Comp dependencies: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listCompConsumers(optionsJson) {
+    try {
+        var consumers = {};
+        __atom_eachLayer(function (comp, layer) {
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (!source || !(source instanceof CompItem)) return;
+            var key = String(source.id);
+            if (!consumers[key]) consumers[key] = { item: source, rows: [] };
+            consumers[key].rows.push('"' + comp.name + '" [' + comp.id + '] layer ' + layer.id + ' "' + layer.name + '"');
+        }, 5000);
+        var lines = [];
+        var sourceCount = 0;
+        for (var key in consumers) {
+            if (!consumers.hasOwnProperty(key)) continue;
+            sourceCount++;
+            lines.push('Source comp "' + consumers[key].item.name + '" [' + consumers[key].item.id + '] | consumers=' + consumers[key].rows.length);
+            lines = lines.concat(consumers[key].rows);
+        }
+        return ["Comp consumers: " + sourceCount].concat(lines).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLayerSources(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 500, 1000);
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            if (rows.length >= limit) return;
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (source && source.id) rows.push(__atom_layerRow(comp, layer) + ' | source=[' + source.id + '] "' + source.name + '" | sourceType=' + (source instanceof CompItem ? "comp" : source instanceof FootageItem ? "footage" : "item"));
+        }, 5000);
+        return ["Layer sources: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listSolids(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var isSolid = false, color = "";
+            try { isSolid = item.mainSource instanceof SolidSource; } catch (_) {}
+            if (!isSolid) continue;
+            try { color = __atom_formatValue(item.mainSource.color); } catch (_) {}
+            rows.push("Solid [" + item.id + '] "' + item.name + '" | ' + item.width + "x" + item.height + " | color=" + color);
+        }
+        return ["Solids: " + rows.length].concat(rows).join("\n");
     } catch (e) {
         return "Error: " + e.toString();
     }

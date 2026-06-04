@@ -4816,7 +4816,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.2';",
+      "$.global.CEP_PanelVersion = 'V6.7.3';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -5056,6 +5056,46 @@
     return this.callTool("atom_listProjectPaths", options || {});
   };
 
+  AEBridge.prototype.listFootageUsage = function (options) {
+    return this.callTool("atom_listFootageUsage", options || {});
+  };
+
+  AEBridge.prototype.listUnusedFootage = function (options) {
+    return this.callTool("atom_listUnusedFootage", options || {});
+  };
+
+  AEBridge.prototype.listDuplicateFootagePaths = function (options) {
+    return this.callTool("atom_listDuplicateFootagePaths", options || {});
+  };
+
+  AEBridge.prototype.listProxyFootage = function (options) {
+    return this.callTool("atom_listProxyFootage", options || {});
+  };
+
+  AEBridge.prototype.listImageSequences = function (options) {
+    return this.callTool("atom_listImageSequences", options || {});
+  };
+
+  AEBridge.prototype.listFootageAlpha = function (options) {
+    return this.callTool("atom_listFootageAlpha", options || {});
+  };
+
+  AEBridge.prototype.listCompDependencies = function (options) {
+    return this.callTool("atom_listCompDependencies", options || {});
+  };
+
+  AEBridge.prototype.listCompConsumers = function (options) {
+    return this.callTool("atom_listCompConsumers", options || {});
+  };
+
+  AEBridge.prototype.listLayerSources = function (options) {
+    return this.callTool("atom_listLayerSources", options || {});
+  };
+
+  AEBridge.prototype.listSolids = function (options) {
+    return this.callTool("atom_listSolids", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5200,6 +5240,16 @@
       { name: "list_collapse_transforms", description: "Read-only list of layers with collapse transformations enabled.", inputSchema: { type: "object", properties: {} } },
       { name: "list_layer_comments", description: "Read-only list of layers with comments.", inputSchema: { type: "object", properties: {} } },
       { name: "list_project_paths", description: "Read-only list of current project path and footage source paths.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_footage_usage", description: "Read-only usage count for each footage item.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_unused_footage", description: "Read-only list of footage items with no layer usage.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_duplicate_footage_paths", description: "Read-only list of duplicate footage source paths.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_proxy_footage", description: "Read-only list of footage items using proxies.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_image_sequences", description: "Read-only list of image sequence candidates.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_footage_alpha", description: "Read-only list of footage alpha interpretation metadata.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_comp_dependencies", description: "Read-only comp-to-precomp dependency edges.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_comp_consumers", description: "Read-only list of downstream comps consuming each source comp.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_layer_sources", description: "Read-only list of layer source items.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_solids", description: "Read-only list of solid footage items.", inputSchema: { type: "object", properties: {} } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5645,6 +5695,16 @@
     if (name === "list_collapse_transforms") return this.traceToolPromise(name, this.bridge.listCollapseTransforms(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Collapse transformations", text: String(text || "") }]); }));
     if (name === "list_layer_comments") return this.traceToolPromise(name, this.bridge.listLayerComments(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer comments", text: String(text || "") }]); }));
     if (name === "list_project_paths") return this.traceToolPromise(name, this.bridge.listProjectPaths(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project paths", text: String(text || "") }]); }));
+    if (name === "list_footage_usage") return this.traceToolPromise(name, this.bridge.listFootageUsage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Footage usage", text: String(text || "") }]); }));
+    if (name === "list_unused_footage") return this.traceToolPromise(name, this.bridge.listUnusedFootage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Unused footage", text: String(text || "") }]); }));
+    if (name === "list_duplicate_footage_paths") return this.traceToolPromise(name, this.bridge.listDuplicateFootagePaths(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate footage paths", text: String(text || "") }]); }));
+    if (name === "list_proxy_footage") return this.traceToolPromise(name, this.bridge.listProxyFootage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Proxy footage", text: String(text || "") }]); }));
+    if (name === "list_image_sequences") return this.traceToolPromise(name, this.bridge.listImageSequences(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Image sequences", text: String(text || "") }]); }));
+    if (name === "list_footage_alpha") return this.traceToolPromise(name, this.bridge.listFootageAlpha(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Footage alpha modes", text: String(text || "") }]); }));
+    if (name === "list_comp_dependencies") return this.traceToolPromise(name, this.bridge.listCompDependencies(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Comp dependencies", text: String(text || "") }]); }));
+    if (name === "list_comp_consumers") return this.traceToolPromise(name, this.bridge.listCompConsumers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Comp consumers", text: String(text || "") }]); }));
+    if (name === "list_layer_sources") return this.traceToolPromise(name, this.bridge.listLayerSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer sources", text: String(text || "") }]); }));
+    if (name === "list_solids") return this.traceToolPromise(name, this.bridge.listSolids(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Solids", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -5929,7 +5989,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.2" }
+        serverInfo: { name: "atom-ae", version: "V6.7.3" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7764,6 +7824,46 @@
 
   bindButtonAction("projectPathsBtn", function () {
     return runReadonlyAeReport("Project paths listed", bridge.listProjectPaths({ limit: 1000 }));
+  });
+
+  bindButtonAction("footageUsageBtn", function () {
+    return runReadonlyAeReport("Footage usage listed", bridge.listFootageUsage({ limit: 1000 }));
+  });
+
+  bindButtonAction("unusedFootageBtn", function () {
+    return runReadonlyAeReport("Unused footage listed", bridge.listUnusedFootage({}));
+  });
+
+  bindButtonAction("duplicateFootageBtn", function () {
+    return runReadonlyAeReport("Duplicate footage paths listed", bridge.listDuplicateFootagePaths({}));
+  });
+
+  bindButtonAction("proxyFootageBtn", function () {
+    return runReadonlyAeReport("Proxy footage listed", bridge.listProxyFootage({}));
+  });
+
+  bindButtonAction("imageSequencesBtn", function () {
+    return runReadonlyAeReport("Image sequence candidates listed", bridge.listImageSequences({}));
+  });
+
+  bindButtonAction("footageAlphaBtn", function () {
+    return runReadonlyAeReport("Footage alpha modes listed", bridge.listFootageAlpha({}));
+  });
+
+  bindButtonAction("compDependenciesBtn", function () {
+    return runReadonlyAeReport("Comp dependencies listed", bridge.listCompDependencies({}));
+  });
+
+  bindButtonAction("compConsumersBtn", function () {
+    return runReadonlyAeReport("Comp consumers listed", bridge.listCompConsumers({}));
+  });
+
+  bindButtonAction("layerSourcesBtn", function () {
+    return runReadonlyAeReport("Layer sources listed", bridge.listLayerSources({ limit: 1000 }));
+  });
+
+  bindButtonAction("solidsBtn", function () {
+    return runReadonlyAeReport("Solids listed", bridge.listSolids({}));
   });
 
   bindButtonAction("expressionsBtn", function () {

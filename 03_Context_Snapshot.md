@@ -88,3 +88,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.2-08 Collapse. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Collapse`. Expected: log block starts with `Collapse transformations: N`, followed by rows containing `source=...` when collapsed/precomp/vector layers exist.
 - [ ] V6.7.2-09 Comments. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Comments`. Expected: log block starts with `Layer comments: N`, followed by rows containing `comment=...` when layer comments exist.
 - [ ] V6.7.2-10 Paths. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Paths`. Expected: log block starts with `Project paths`, includes `project=...` and `footagePaths=N`, followed by `Footage [ID] "name" | path` rows when footage has files.
+
+## 2026-06-04 22:10 - V6.7.3 pending AE verification queue
+- [ ] V6.7.3-01 Usage. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Usage`. Expected: log block starts with `Footage usage: N`, followed by `Footage [ID] "name" | uses=N | path=...` rows.
+- [ ] V6.7.3-02 Unused. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Unused`. Expected: log block starts with `Unused footage: N`, followed by unused footage rows when present; `0` is valid.
+- [ ] V6.7.3-03 Duplicates. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Duplicates`. Expected: log block starts with `Duplicate footage paths: N`, followed by duplicate path rows when present; `0` is valid.
+- [ ] V6.7.3-04 Proxies. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Proxies`. Expected: log block starts with `Proxy footage: N`, followed by rows containing `useProxy=Y/N | proxy=...` when present.
+- [ ] V6.7.3-05 Sequences. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Sequences`. Expected: log block starts with `Image sequence candidates: N`, followed by footage rows when numbered non-still sources are detected.
+- [ ] V6.7.3-06 Alpha. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Alpha`. Expected: log block starts with `Footage alpha modes: N`, followed by rows containing `alphaMode=... | premulColor=...`.
+- [ ] V6.7.3-07 Comp Deps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Comp Deps`. Expected: log block starts with `Comp dependencies: N`, followed by `Comp "parent" [ID] -> "source" [ID] via layer ...` rows.
+- [ ] V6.7.3-08 Consumers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Consumers`. Expected: log block starts with `Comp consumers: N`, followed by `Source comp "..." [ID] | consumers=N` sections.
+- [ ] V6.7.3-09 Sources. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Sources`. Expected: log block starts with `Layer sources: N`, followed by rows containing `source=[ID] "name" | sourceType=comp/footage/item`.
+- [ ] V6.7.3-10 Solids. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Solids`. Expected: log block starts with `Solids: N`, followed by rows containing `widthxheight | color=[...]`.
