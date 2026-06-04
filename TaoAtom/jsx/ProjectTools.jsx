@@ -1,0 +1,996 @@
+// Project exploration helpers adapted from the original Atom tool layer.
+// Exposes:
+//   atom_projectOverview()
+//   atom_listLayers(optionsJson)
+//   atom_getExpressions(optionsJson)
+//   atom_scanPropertyTree(optionsJson)
+//   atom_getProperties(optionsJson)
+//   atom_inspectPropertyCapabilities(optionsJson)
+//   atom_getKeyframes(optionsJson)
+//   atom_searchProject(optionsJson)
+//   atom_listCompositions(optionsJson)
+//   atom_listFootageItems(optionsJson)
+//   atom_listMissingFootage(optionsJson)
+//   atom_listTextLayers(optionsJson)
+//   atom_listEffectUsage(optionsJson)
+//   atom_listMarkers(optionsJson)
+//   atom_listRenderQueue(optionsJson)
+//   atom_listProjectFolders(optionsJson)
+//   atom_listSelectedLayers(optionsJson)
+
+function __atom_fmtTime(seconds) {
+    var s = Number(seconds);
+    if (!isFinite(s)) s = 0;
+    return (Math.round(s * 100) / 100).toString();
+}
+
+function __atom_roundNumber(value, digits) {
+    var n = Number(value);
+    var p = Math.pow(10, digits || 2);
+    if (!isFinite(n)) return 0;
+    return Math.round(n * p) / p;
+}
+
+function __atom_safeString(value) {
+    if (value === null || value === undefined) return "";
+    try { return String(value); } catch (_) {}
+    return "";
+}
+
+function __atom_formatValue(value) {
+    if (value === null) return "null";
+    if (value === undefined) return "undefined";
+    if (typeof value === "number") return String(__atom_roundNumber(value, 3));
+    if (typeof value === "boolean") return value ? "true" : "false";
+    if (typeof value === "string") return value;
+    if (value instanceof Array) {
+        var parts = [];
+        for (var i = 0; i < value.length; i++) {
+            parts.push(__atom_formatValue(value[i]));
+        }
+        return "[" + parts.join(", ") + "]";
+    }
+    try { return value.toString(); } catch (_) {}
+    return "[unavailable]";
+}
+
+function __atom_getLayerType(layer) {
+    try {
+        if (layer instanceof CameraLayer) return "camera";
+    } catch (_) {}
+    try {
+        if (layer instanceof LightLayer) return "light";
+    } catch (_) {}
+    try {
+        if (layer.nullLayer === true) return "null";
+    } catch (_) {}
+    try {
+        if (layer instanceof ShapeLayer) return "shape";
+    } catch (_) {}
+    try {
+        if (layer.property && layer.property("ADBE Text Properties")) return "text";
+    } catch (_) {}
+    try {
+        if (layer.adjustmentLayer === true) return "adjustment";
+    } catch (_) {}
+    return "av";
+}
+
+function __atom_propHasKeyframes(prop, depth) {
+    if (!prop || depth > 8) return false;
+    try {
+        if (prop.propertyType === PropertyType.PROPERTY) {
+            return (prop.numKeys || 0) > 0;
+        }
+    } catch (_) {}
+    try {
+        var total = prop.numProperties || 0;
+        for (var i = 1; i <= total; i++) {
+            var child = null;
+            try { child = prop.property(i); } catch (_) { child = null; }
+            if (child && __atom_propHasKeyframes(child, depth + 1)) return true;
+        }
+    } catch (_) {}
+    return false;
+}
+
+function __atom_getLayerFxCount(layer) {
+    try {
+        var parade = layer.property("ADBE Effect Parade");
+        if (parade) return parade.numProperties || 0;
+    } catch (_) {}
+    return 0;
+}
+
+function __atom_resolveComp(compId) {
+    var comp = null;
+    if (typeof compId === "number" && isFinite(compId)) {
+        try { comp = app.project.itemByID(compId); } catch (_) { comp = null; }
+    }
+    if (!comp) {
+        try {
+            if (app.project.activeItem && (app.project.activeItem instanceof CompItem)) {
+                comp = app.project.activeItem;
+            }
+        } catch (_) {}
+    }
+    if (!comp) {
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (item && item instanceof CompItem) {
+                comp = item;
+                break;
+            }
+        }
+    }
+    return (comp && comp instanceof CompItem) ? comp : null;
+}
+
+function __atom_findLayerById(comp, layerId) {
+    if (!comp || !layerId) return null;
+    for (var i = 1; i <= (comp.numLayers || 0); i++) {
+        var layer = null;
+        try { layer = comp.layer(i); } catch (_) { layer = null; }
+        if (!layer) continue;
+        try {
+            if (layer.id === layerId) return layer;
+        } catch (_) {}
+    }
+    return null;
+}
+
+function __atom_getLayerTargets(comp, layerIds) {
+    var layers = [];
+    var i;
+    if (layerIds && layerIds.length) {
+        for (i = 0; i < layerIds.length; i++) {
+            var target = __atom_findLayerById(comp, Number(layerIds[i]));
+            if (target) layers.push(target);
+        }
+        return layers;
+    }
+    for (i = 1; i <= (comp.numLayers || 0); i++) {
+        try { layers.push(comp.layer(i)); } catch (_) {}
+    }
+    return layers;
+}
+
+function __atom_getPropertyMatchPath(prop) {
+    var parts = [];
+    var current = prop;
+    while (current) {
+        try {
+            if (current.matchName) parts.unshift(String(current.matchName));
+        } catch (_) {}
+        try { current = current.parentProperty; } catch (_) { current = null; }
+    }
+    return parts.join(" > ");
+}
+
+function __atom_findChildProperty(container, segment) {
+    if (!container || !segment) return null;
+    var wanted = String(segment).replace(/^\s+|\s+$/g, "");
+    var total = 0;
+    try { total = container.numProperties || 0; } catch (_) { total = 0; }
+    for (var i = 1; i <= total; i++) {
+        var child = null;
+        try { child = container.property(i); } catch (_) { child = null; }
+        if (!child) continue;
+        var matchName = "";
+        var name = "";
+        try { matchName = String(child.matchName || ""); } catch (_) { matchName = ""; }
+        try { name = String(child.name || ""); } catch (_) { name = ""; }
+        if (matchName === wanted || name === wanted) return child;
+    }
+    return null;
+}
+
+function __atom_findPropertyByPath(container, propPath) {
+    if (!container || !propPath) return container;
+    var path = String(propPath).replace(/^\s+|\s+$/g, "");
+    if (!path) return container;
+    var parts = path.split(">");
+    var current = container;
+    for (var i = 0; i < parts.length; i++) {
+        var segment = String(parts[i] || "").replace(/^\s+|\s+$/g, "");
+        if (!segment) continue;
+        current = __atom_findChildProperty(current, segment);
+        if (!current) return null;
+    }
+    return current;
+}
+
+function __atom_walkProperties(container, visitor, depth, maxDepth, parentPath) {
+    if (!container) return;
+    var total = 0;
+    try { total = container.numProperties || 0; } catch (_) { total = 0; }
+    for (var i = 1; i <= total; i++) {
+        var child = null;
+        try { child = container.property(i); } catch (_) { child = null; }
+        if (!child) continue;
+
+        var segment = "";
+        try { segment = String(child.matchName || child.name || ("#" + i)); } catch (_) { segment = "#" + i; }
+        var path = parentPath ? (parentPath + " > " + segment) : segment;
+
+        visitor(child, path, depth + 1);
+
+        var childCount = 0;
+        try { childCount = child.numProperties || 0; } catch (_) { childCount = 0; }
+        if (childCount > 0 && depth + 1 < maxDepth) {
+            __atom_walkProperties(child, visitor, depth + 1, maxDepth, path);
+        }
+    }
+}
+
+function __atom_matchText(haystack, needle) {
+    var h = __atom_safeString(haystack).toLowerCase();
+    var n = __atom_safeString(needle).toLowerCase();
+    if (!n) return true;
+    return h.indexOf(n) !== -1;
+}
+
+function __atom_collectExpressionRows(comp, layerIds, propFilter) {
+    var rows = [];
+    var layers = __atom_getLayerTargets(comp, layerIds);
+    for (var i = 0; i < layers.length; i++) {
+        var layer = layers[i];
+        __atom_walkProperties(layer, function (prop, path) {
+            var expr = "";
+            var canSet = false;
+            try { canSet = prop.canSetExpression === true; } catch (_) { canSet = false; }
+            if (!canSet) return;
+            try { expr = String(prop.expression || ""); } catch (_) { expr = ""; }
+            if (!expr) return;
+            if (propFilter && !__atom_matchText(path, propFilter) && !__atom_matchText(expr, propFilter)) return;
+            rows.push({
+                layerId: (function () { try { return layer.id; } catch (_) { return -1; } })(),
+                layerName: layer.name || "",
+                path: path,
+                expression: expr,
+                error: (function () { try { return String(prop.expressionError || ""); } catch (_) { return ""; } })()
+            });
+        }, 0, 12, "");
+    }
+    return rows;
+}
+
+function __atom_collectExpressionIssues(comp) {
+    var rows = [];
+    if (!comp) return rows;
+    var layers = __atom_getLayerTargets(comp, null);
+    for (var i = 0; i < layers.length; i++) {
+        var layer = layers[i];
+        __atom_walkProperties(layer, function (prop, path) {
+            var canSet = false;
+            var enabled = false;
+            var err = "";
+            try { canSet = prop.canSetExpression === true; } catch (_) { canSet = false; }
+            if (!canSet) return;
+            try { enabled = prop.expressionEnabled === true; } catch (_) { enabled = false; }
+            if (!enabled) return;
+            try { err = String(prop.expressionError || ""); } catch (_) { err = ""; }
+            if (!err) return;
+            rows.push({
+                key: String(comp.id) + "|" + String(layer.id) + "|" + path,
+                compId: comp.id,
+                compName: comp.name || "",
+                layerId: layer.id,
+                layerName: layer.name || "",
+                path: path,
+                error: err
+            });
+        }, 0, 12, "");
+    }
+    return rows;
+}
+
+function __atom_scanPropertyTreeRows(comp, layerIds, startPath, depth, offset, limit, query) {
+    var rows = [];
+    var layers = __atom_getLayerTargets(comp, layerIds);
+    var maxDepth = Math.max(1, Number(depth || 3));
+    var search = __atom_safeString(query).toLowerCase();
+
+    for (var i = 0; i < layers.length; i++) {
+        var layer = layers[i];
+        var root = layer;
+        var prefix = "";
+        if (startPath) {
+            root = __atom_findPropertyByPath(layer, startPath);
+            prefix = __atom_safeString(startPath);
+        }
+        if (!root) continue;
+        __atom_walkProperties(root, function (prop, path, rowDepth) {
+            var fullPath = prefix && path.indexOf(prefix) !== 0 ? (prefix + " > " + path) : path;
+            if (search && fullPath.toLowerCase().indexOf(search) === -1) return;
+            rows.push({
+                layerId: (function () { try { return layer.id; } catch (_) { return -1; } })(),
+                path: fullPath,
+                isGroup: (function () { try { return (prop.numProperties || 0) > 0; } catch (_) { return false; } })(),
+                isReadOnly: (function () {
+                    try { return prop.propertyType !== PropertyType.PROPERTY || prop.propertyValueType === PropertyValueType.NO_VALUE; } catch (_) { return false; }
+                })(),
+                depth: rowDepth
+            });
+        }, 0, maxDepth + 1, prefix);
+    }
+
+    var pageOffset = Math.max(0, Number(offset || 0));
+    var pageLimit = Math.max(1, Math.min(500, Number(limit || 100)));
+    return {
+        total: rows.length,
+        rows: rows.slice(pageOffset, pageOffset + pageLimit),
+        offset: pageOffset,
+        limit: pageLimit
+    };
+}
+
+function __atom_collectPropertyValues(comp, layerIds, query, limit) {
+    var rows = [];
+    var layers = __atom_getLayerTargets(comp, layerIds);
+    var maxRows = Math.max(1, Math.min(500, Number(limit || 120)));
+    for (var i = 0; i < layers.length; i++) {
+        var layer = layers[i];
+        __atom_walkProperties(layer, function (prop, path) {
+            if (rows.length >= maxRows) return;
+            try {
+                if (prop.propertyType !== PropertyType.PROPERTY) return;
+            } catch (_) {
+                return;
+            }
+            if (query && !__atom_matchText(path, query) && !__atom_matchText(prop.name, query)) return;
+            var valueText = "-";
+            try { valueText = __atom_formatValue(prop.value); } catch (_) { valueText = "[unavailable]"; }
+            rows.push({
+                layerId: (function () { try { return layer.id; } catch (_) { return -1; } })(),
+                path: path,
+                value: valueText,
+                keys: (function () { try { return prop.numKeys || 0; } catch (_) { return 0; } })()
+            });
+        }, 0, 12, "");
+        if (rows.length >= maxRows) break;
+    }
+    return rows;
+}
+
+function __atom_interpLabel(kind) {
+    try {
+        if (kind === KeyframeInterpolationType.LINEAR) return "linear";
+        if (kind === KeyframeInterpolationType.BEZIER) return "bezier";
+        if (kind === KeyframeInterpolationType.HOLD) return "hold";
+    } catch (_) {}
+    return String(kind);
+}
+
+function __atom_easeSummary(prop, keyIndex, incoming) {
+    try {
+        var arr = incoming ? prop.keyInTemporalEase(keyIndex) : prop.keyOutTemporalEase(keyIndex);
+        if (arr && arr.length > 0) {
+            return __atom_roundNumber(arr[0].speed, 2) + "/" + __atom_roundNumber(arr[0].influence, 2);
+        }
+    } catch (_) {}
+    return "-";
+}
+
+function __atom_collectAnimatedProps(layer, rows) {
+    __atom_walkProperties(layer, function (prop, path) {
+        var keyCount = 0;
+        try {
+            if (prop.propertyType !== PropertyType.PROPERTY) return;
+            keyCount = prop.numKeys || 0;
+        } catch (_) { keyCount = 0; }
+        if (keyCount > 0) {
+            rows.push({
+                layerId: (function () { try { return layer.id; } catch (_) { return -1; } })(),
+                layerName: layer.name || "",
+                path: path,
+                keys: keyCount,
+                prop: prop
+            });
+        }
+    }, 0, 12, "");
+}
+
+function atom_projectOverview() {
+    try {
+        if (!app || !app.project) return "No active project";
+
+        var lines = [];
+        var activeComp = __atom_resolveComp(null);
+        if (activeComp) {
+            lines.push('Active Composition: "' + activeComp.name + '" [ID:' + activeComp.id + '] (' +
+                activeComp.width + 'x' + activeComp.height + ', ' +
+                __atom_fmtTime(activeComp.duration) + 's, ' +
+                __atom_fmtTime(activeComp.frameRate) + 'fps)');
+        } else {
+            lines.push("No active composition");
+        }
+
+        var comps = [];
+        var solids = {};
+        var footage = [];
+        var folders = [];
+        for (var i = 1; i <= app.project.items.length; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item) continue;
+            try {
+                if (item instanceof CompItem) {
+                    comps.push(item);
+                } else if (item instanceof FolderItem) {
+                    folders.push(item);
+                } else if (item instanceof FootageItem) {
+                    var src = null;
+                    try { src = item.mainSource; } catch (_) { src = null; }
+                    if (src instanceof SolidSource) {
+                        var c = src.color;
+                        var key = item.width + "x" + item.height + "|" +
+                            Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255);
+                        if (!solids[key]) solids[key] = { w: item.width, h: item.height, color: c, names: [] };
+                        solids[key].names.push(item.name);
+                    } else {
+                        footage.push(item);
+                    }
+                }
+            } catch (_) {}
+        }
+
+        if (comps.length > 0) {
+            lines.push("");
+            lines.push("Compositions (" + comps.length + "):");
+            for (i = 0; i < comps.length; i++) {
+                var comp = comps[i];
+                lines.push('- [ID:' + comp.id + '] "' + comp.name + '" (' + comp.width + 'x' + comp.height + ', ' +
+                    __atom_fmtTime(comp.duration) + 's, ' + (comp.numLayers || 0) + ' layers)');
+            }
+        }
+
+        var solidKeys = [];
+        for (var sk in solids) {
+            if (solids.hasOwnProperty(sk)) solidKeys.push(sk);
+        }
+        if (solidKeys.length > 0) {
+            lines.push("");
+            lines.push("Solids (" + solidKeys.length + " unique):");
+            for (i = 0; i < solidKeys.length; i++) {
+                var solid = solids[solidKeys[i]];
+                lines.push('- ' + solid.w + 'x' + solid.h + ' rgb(' +
+                    Math.round(solid.color[0] * 255) + ',' +
+                    Math.round(solid.color[1] * 255) + ',' +
+                    Math.round(solid.color[2] * 255) + ') names=' + solid.names.join(', '));
+            }
+        }
+
+        if (footage.length > 0) {
+            lines.push("");
+            lines.push("Footage (" + footage.length + "):");
+            for (i = 0; i < footage.length; i++) {
+                lines.push('- [ID:' + footage[i].id + '] "' + footage[i].name + '"');
+            }
+        }
+
+        if (folders.length > 0) {
+            lines.push("");
+            lines.push("Folders (" + folders.length + "):");
+            for (i = 0; i < folders.length; i++) {
+                lines.push('- [ID:' + folders[i].id + '] "' + folders[i].name + '"');
+            }
+        }
+
+        return lines.join("\n");
+    } catch (e) {
+        return "ERROR: " + e.toString();
+    }
+}
+
+function atom_listLayers(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        if (!app || !app.project) return "No active project";
+
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "No active composition";
+
+        var totalLayers = comp.numLayers || 0;
+        var pageOffset = Math.max(0, Number(opts.offset || 0));
+        var pageLimit = Math.max(1, Math.min(500, Number(opts.limit || 100)));
+        var endIndex = pageOffset + pageLimit;
+        if (endIndex > totalLayers) endIndex = totalLayers;
+
+        var lines = [];
+        lines.push('Comp: "' + comp.name + '" [ID:' + comp.id + '] (' + totalLayers + ' layers, ' + __atom_fmtTime(comp.duration) + 's)');
+        lines.push("Page: offset=" + pageOffset + " limit=" + pageLimit + " returned=" + (endIndex - pageOffset) +
+            " total=" + totalLayers + " hasMore=" + (endIndex < totalLayers ? "Y" : "N"));
+        if (endIndex < totalLayers) {
+            lines.push("More layers available. If needed, call list_layers with offset=" + endIndex + " limit=" + pageLimit + " to continue.");
+        }
+        lines.push("id | name | type | state | fx");
+
+        for (var i = pageOffset + 1; i <= endIndex; i++) {
+            var layer = comp.layers[i];
+            var state = [];
+            var hasAnim = false;
+            try {
+                var topCount = layer.numProperties || 0;
+                for (var t = 1; t <= topCount && !hasAnim; t++) {
+                    var topProp = null;
+                    try { topProp = layer.property(t); } catch (_) { topProp = null; }
+                    if (topProp && __atom_propHasKeyframes(topProp, 0)) hasAnim = true;
+                }
+            } catch (_) {}
+            try { if (layer.enabled === false) state.push("disabled"); } catch (_) {}
+            try { if (layer.locked === true) state.push("locked"); } catch (_) {}
+            try { if (layer.threeDLayer === true) state.push("3D"); } catch (_) {}
+            if (hasAnim) state.push("KF");
+            try {
+                var parentLayer = layer.parent;
+                if (parentLayer) state.push("parent:" + parentLayer.index);
+            } catch (_) {}
+            try {
+                if (layer.inPoint > 0.001) state.push("in:" + __atom_fmtTime(layer.inPoint) + "s");
+                if (layer.outPoint < comp.duration - 0.001) state.push("out:" + __atom_fmtTime(layer.outPoint) + "s");
+            } catch (_) {}
+
+            lines.push(layer.id + " | " + layer.name + " | " + __atom_getLayerType(layer) +
+                " | " + (state.length ? state.join(", ") : "-") +
+                " | " + (__atom_getLayerFxCount(layer) || "-"));
+        }
+
+        return lines.join("\n");
+    } catch (e) {
+        return "ERROR: " + e.toString();
+    }
+}
+
+function atom_getExpressions(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "Error: No active composition";
+        var rows = __atom_collectExpressionRows(comp, opts.layerIds || null, opts.prop || opts.query || "");
+        var lines = ['Comp: "' + comp.name + '" | Expressions: ' + rows.length];
+        if (!rows.length) return lines.join("\n");
+
+        var currentLayerId = null;
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            if (currentLayerId !== row.layerId) {
+                currentLayerId = row.layerId;
+                lines.push('Layer ' + row.layerId + ' "' + row.layerName + '"');
+            }
+            lines.push("  " + row.path + " = " + row.expression.replace(/\r?\n/g, " "));
+            if (row.error) lines.push("    ERROR: " + row.error);
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_scanPropertyTree(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "Error: No active composition";
+
+        var layerIds = null;
+        if (opts.layerId) layerIds = [opts.layerId];
+        else if (opts.layerIds && opts.layerIds.length) layerIds = opts.layerIds;
+
+        var result = __atom_scanPropertyTreeRows(comp, layerIds, opts.path || "", opts.depth || 3, opts.offset || 0, opts.limit || 100, opts.query || "");
+        var lines = [];
+        lines.push('Comp: "' + comp.name + '" | Depth: ' + Math.max(1, Number(opts.depth || 3)) + ' | Offset: ' + result.offset + ' | Limit: ' + result.limit + ' | Returned: ' + result.rows.length + ' | Total: ' + result.total);
+        if (opts.path) lines.push("Path: " + opts.path);
+        if (opts.query) lines.push('Query: "' + opts.query + '"');
+        for (var i = 0; i < result.rows.length; i++) {
+            var row = result.rows[i];
+            lines.push('[' + row.layerId + '] ' + row.path + (row.isGroup ? ' [GROUP]' : ' [PROP]') + (row.isReadOnly ? ' [READONLY]' : ''));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_getProperties(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "Error: No active composition";
+        var layerIds = null;
+        if (opts.layerId) layerIds = [opts.layerId];
+        else if (opts.layerIds && opts.layerIds.length) layerIds = opts.layerIds;
+
+        var query = opts.query || opts.path || "";
+        var rows = __atom_collectPropertyValues(comp, layerIds, query, opts.limit || 120);
+        var lines = ['Comp: "' + comp.name + '" | Query: "' + query + '" | Results: ' + rows.length];
+        for (var i = 0; i < rows.length; i++) {
+            lines.push("[" + rows[i].layerId + "] " + rows[i].path + " = " + rows[i].value + " (" + rows[i].keys + " keys)");
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_inspectPropertyCapabilities(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "Error: No active composition";
+        var layer = opts.layerId ? __atom_findLayerById(comp, Number(opts.layerId)) : null;
+        if (!layer) layer = __atom_getLayerTargets(comp, null)[0];
+        if (!layer) return "Error: No layer found";
+        if (!opts.path) return "Error: path is required";
+
+        var prop = __atom_findPropertyByPath(layer, opts.path);
+        if (!prop) return "Error: Property not found";
+
+        var lines = [];
+        lines.push('COMP [' + comp.id + '] "' + comp.name + '"');
+        lines.push('LAYER [' + layer.id + '] "' + layer.name + '"');
+        lines.push("PROP " + opts.path);
+        lines.push("NAME " + __atom_safeString(prop.name || ""));
+        lines.push("CAPS readOnly=" + ((function () {
+            try { return prop.propertyType !== PropertyType.PROPERTY || prop.propertyValueType === PropertyValueType.NO_VALUE; } catch (_) { return false; }
+        })() ? "true" : "false") +
+            " canVaryOverTime=" + ((function () { try { return prop.canVaryOverTime === true; } catch (_) { return false; } })() ? "true" : "false") +
+            " expression=" + ((function () { try { return prop.canSetExpression === true; } catch (_) { return false; } })() ? "true" : "false") +
+            " dimensionsSeparated=" + ((function () { try { return prop.dimensionsSeparated === true; } catch (_) { return false; } })() ? "true" : "false"));
+        lines.push("RANGE min=" + ((function () { try { return prop.hasMin ? __atom_formatValue(prop.minValue) : "-"; } catch (_) { return "-"; } })()) +
+            " max=" + ((function () { try { return prop.hasMax ? __atom_formatValue(prop.maxValue) : "-"; } catch (_) { return "-"; } })()));
+        lines.push("VALUE " + ((function () { try { return __atom_formatValue(prop.value); } catch (_) { return "[unavailable]"; } })()));
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_getKeyframes(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var comp = __atom_resolveComp((typeof opts.compId === "number") ? opts.compId : null);
+        if (!comp) return "Error: No active composition";
+
+        var layer = opts.layerId ? __atom_findLayerById(comp, Number(opts.layerId)) : null;
+        var propPath = opts.prop || opts.path || "";
+
+        if (!propPath) {
+            var lines = ['Comp: "' + comp.name + '" | Mode: scan'];
+            var layers = __atom_getLayerTargets(comp, layer ? [layer.id] : null);
+            var totalAnimatedProps = 0;
+            for (var i = 0; i < layers.length; i++) {
+                var layerRows = [];
+                __atom_collectAnimatedProps(layers[i], layerRows);
+                if (!layerRows.length) continue;
+                totalAnimatedProps += layerRows.length;
+                lines.push('Layer ' + layers[i].id + ' "' + layers[i].name + '" - ' + layerRows.length + ' animated properties');
+                for (var j = 0; j < layerRows.length; j++) {
+                    lines.push("  " + layerRows[j].path + " (" + layerRows[j].keys + " keys)");
+                }
+            }
+            if (totalAnimatedProps === 0) lines.push("No animated properties found.");
+            return lines.join("\n");
+        }
+
+        if (!layer) layer = __atom_getLayerTargets(comp, null)[0];
+        if (!layer) return "Error: No layer found";
+
+        var prop = __atom_findPropertyByPath(layer, propPath);
+        if (!prop) return "Error: Property not found";
+
+        var detailLines = ['Comp: "' + comp.name + '" | Prop: ' + propPath + " | Mode: detail"];
+        var keyCount = 0;
+        try { keyCount = prop.numKeys || 0; } catch (_) { keyCount = 0; }
+        detailLines.push('Layer ' + layer.id + ' "' + layer.name + '" - ' + propPath + ' (' + keyCount + ' keys)');
+        detailLines.push("  idx | time | value | inInterp | outInterp | easeIn | easeOut");
+        for (var k = 1; k <= keyCount; k++) {
+            detailLines.push("  " + k +
+                " | " + __atom_fmtTime((function () { try { return prop.keyTime(k); } catch (_) { return 0; } })()) +
+                " | " + (function () { try { return __atom_formatValue(prop.keyValue(k)); } catch (_) { return "[unavailable]"; } })() +
+                " | " + __atom_interpLabel((function () { try { return prop.keyInInterpolationType(k); } catch (_) { return "-"; } })()) +
+                " | " + __atom_interpLabel((function () { try { return prop.keyOutInterpolationType(k); } catch (_) { return "-"; } })()) +
+                " | " + __atom_easeSummary(prop, k, true) +
+                " | " + __atom_easeSummary(prop, k, false));
+        }
+        return detailLines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_searchProject(optionsJson) {
+    try {
+        var opts = {};
+        try { opts = optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) { opts = {}; }
+        var query = __atom_safeString(opts.query || "").toLowerCase();
+        if (!query) return "Error: query is empty";
+
+        var lines = ['Search: "' + query + '" | Results: 0'];
+        var resultLines = [];
+        var count = 0;
+
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof CompItem)) continue;
+            var compMatches = [];
+            for (var j = 1; j <= (item.numLayers || 0); j++) {
+                var layer = null;
+                try { layer = item.layer(j); } catch (_) { layer = null; }
+                if (!layer) continue;
+                var layerName = __atom_safeString(layer.name || "").toLowerCase();
+                if (layerName.indexOf(query) === -1) continue;
+                compMatches.push("  " + layer.id + " | " + layer.name);
+                count += 1;
+            }
+            if (compMatches.length) {
+                resultLines.push('Comp "' + item.name + '" [ID:' + item.id + ']');
+                for (var m = 0; m < compMatches.length; m++) resultLines.push(compMatches[m]);
+            }
+        }
+
+        lines[0] = 'Search: "' + query + '" | Results: ' + count;
+        return lines.concat(resultLines).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function __atom_parseOptions(optionsJson) {
+    try { return optionsJson ? JSON.parse(optionsJson) : {}; } catch (_) {}
+    return {};
+}
+
+function __atom_limitNumber(value, fallback, maxValue) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) n = fallback;
+    if (maxValue && n > maxValue) n = maxValue;
+    return Math.floor(n);
+}
+
+function __atom_itemFilePath(item) {
+    try {
+        if (item && item.file) return item.file.fsName || item.file.fullName || "";
+    } catch (_) {}
+    try {
+        if (item && item.mainSource && item.mainSource.file) return item.mainSource.file.fsName || item.mainSource.file.fullName || "";
+    } catch (_) {}
+    return "";
+}
+
+function __atom_markerLines(prefix, markerProp, limit) {
+    var rows = [];
+    if (!markerProp) return rows;
+    var total = 0;
+    try { total = markerProp.numKeys || 0; } catch (_) { total = 0; }
+    for (var i = 1; i <= total && rows.length < limit; i++) {
+        var mv = null;
+        try { mv = markerProp.keyValue(i); } catch (_) { mv = null; }
+        rows.push(prefix + " @ " + __atom_fmtTime((function () { try { return markerProp.keyTime(i); } catch (_) { return 0; } })()) +
+            " | " + __atom_safeString(mv && mv.comment || "") +
+            (mv && mv.duration ? " | duration=" + __atom_fmtTime(mv.duration) : ""));
+    }
+    return rows;
+}
+
+function atom_listCompositions(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 200, 1000);
+        var offset = Math.max(0, Math.floor(Number(opts.offset || 0) || 0));
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof CompItem)) continue;
+            rows.push(item);
+        }
+        var lines = ["Compositions: offset=" + offset + " limit=" + limit + " returned=" + Math.max(0, Math.min(limit, rows.length - offset)) + " total=" + rows.length];
+        lines.push("id | name | size | duration | fps | layers | workArea");
+        for (var r = offset; r < rows.length && r < offset + limit; r++) {
+            var comp = rows[r];
+            lines.push(comp.id + " | " + comp.name + " | " + comp.width + "x" + comp.height + " | " + __atom_fmtTime(comp.duration) + "s | " + __atom_fmtTime(comp.frameRate) + " | " + comp.numLayers + " | " + __atom_fmtTime(comp.workAreaStart) + "-" + __atom_fmtTime(comp.workAreaStart + comp.workAreaDuration));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listFootageItems(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 200, 1000);
+        var lines = ["Footage items:"];
+        lines.push("id | name | size | duration | missing | path");
+        var total = 0;
+        for (var i = 1; i <= app.project.numItems && total < limit; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            total++;
+            var missing = "-";
+            try { missing = item.footageMissing ? "Y" : "N"; } catch (_) {}
+            lines.push(item.id + " | " + item.name + " | " + (item.width || "-") + "x" + (item.height || "-") + " | " + __atom_fmtTime(item.duration || 0) + "s | " + missing + " | " + __atom_itemFilePath(item));
+        }
+        lines[0] = "Footage items: returned=" + total + " limit=" + limit;
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listMissingFootage(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 200, 1000);
+        var lines = ["Missing footage: 0"];
+        var count = 0;
+        for (var i = 1; i <= app.project.numItems && count < limit; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FootageItem)) continue;
+            var missing = false;
+            try { missing = !!item.footageMissing; } catch (_) { missing = false; }
+            if (!missing) continue;
+            count++;
+            lines.push(item.id + " | " + item.name + " | " + __atom_itemFilePath(item));
+        }
+        lines[0] = "Missing footage: " + count;
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listTextLayers(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 200, 1000);
+        var lines = ["Text layers:"];
+        var count = 0;
+        for (var i = 1; i <= app.project.numItems && count < limit; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            for (var j = 1; j <= comp.numLayers && count < limit; j++) {
+                var layer = null;
+                try { layer = comp.layer(j); } catch (_) { layer = null; }
+                if (!layer || __atom_getLayerType(layer) !== "text") continue;
+                var doc = null;
+                try { doc = layer.property("ADBE Text Properties").property("ADBE Text Document").value; } catch (_) { doc = null; }
+                count++;
+                lines.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | font=' + __atom_safeString(doc && doc.font || "") + " | size=" + __atom_safeString(doc && doc.fontSize || "") + " | text=" + __atom_safeString(doc && doc.text || "").replace(/\r?\n/g, "\\n").slice(0, 120));
+            }
+        }
+        lines[0] = "Text layers: " + count;
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listEffectUsage(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 240, 1000);
+        var lines = ["Effect usage:"];
+        var count = 0;
+        for (var i = 1; i <= app.project.numItems && count < limit; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            for (var j = 1; j <= comp.numLayers && count < limit; j++) {
+                var layer = null;
+                try { layer = comp.layer(j); } catch (_) { layer = null; }
+                if (!layer) continue;
+                var parade = null;
+                try { parade = layer.property("ADBE Effect Parade"); } catch (_) { parade = null; }
+                var fxCount = 0;
+                try { fxCount = parade ? (parade.numProperties || 0) : 0; } catch (_) { fxCount = 0; }
+                if (!fxCount) continue;
+                var fx = [];
+                for (var k = 1; k <= fxCount; k++) {
+                    try { fx.push(parade.property(k).name); } catch (_) {}
+                }
+                count++;
+                lines.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | fx=' + fx.join(", "));
+            }
+        }
+        lines[0] = "Effect usage: " + count + " layers with effects";
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listMarkers(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 240, 1000);
+        var lines = ["Markers:"];
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems && rows.length < limit; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            rows = rows.concat(__atom_markerLines('Comp "' + comp.name + '" [' + comp.id + ']', comp.markerProperty, limit - rows.length));
+            for (var j = 1; j <= comp.numLayers && rows.length < limit; j++) {
+                var layer = null;
+                try { layer = comp.layer(j); } catch (_) { layer = null; }
+                if (!layer) continue;
+                rows = rows.concat(__atom_markerLines('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '"', layer.property("ADBE Marker"), limit - rows.length));
+            }
+        }
+        lines[0] = "Markers: " + rows.length;
+        return lines.concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listRenderQueue(optionsJson) {
+    try {
+        var lines = ["Render Queue:"];
+        var rq = app.project.renderQueue;
+        var total = 0;
+        try { total = rq.numItems || 0; } catch (_) { total = 0; }
+        lines[0] = "Render Queue: " + total;
+        lines.push("index | status | comp | output modules");
+        for (var i = 1; i <= total; i++) {
+            var item = null;
+            try { item = rq.item(i); } catch (_) { item = null; }
+            if (!item) continue;
+            var compName = "";
+            try { compName = item.comp ? item.comp.name : ""; } catch (_) {}
+            lines.push(i + " | " + __atom_safeString(item.status) + " | " + compName + " | " + __atom_safeString(item.numOutputModules || 0));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listProjectFolders(optionsJson) {
+    try {
+        var lines = ["Project folders:"];
+        var count = 0;
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item || !(item instanceof FolderItem)) continue;
+            count++;
+            lines.push(item.id + " | " + item.name + " | items=" + __atom_safeString(item.numItems || 0));
+        }
+        lines[0] = "Project folders: " + count;
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listSelectedLayers(optionsJson) {
+    try {
+        var comp = __atom_resolveComp(null);
+        if (!comp) return "Error: no active composition";
+        var selected = [];
+        try { selected = comp.selectedLayers || []; } catch (_) { selected = []; }
+        var lines = ['Selected layers in "' + comp.name + '" [' + comp.id + ']: ' + selected.length];
+        lines.push("id | index | name | type | in-out | enabled | locked | shy");
+        for (var i = 0; i < selected.length; i++) {
+            var layer = selected[i];
+            lines.push(layer.id + " | " + layer.index + " | " + layer.name + " | " + __atom_getLayerType(layer) + " | " + __atom_fmtTime(layer.inPoint) + "-" + __atom_fmtTime(layer.outPoint) + " | " + (layer.enabled ? "Y" : "N") + " | " + (layer.locked ? "Y" : "N") + " | " + (layer.shy ? "Y" : "N"));
+        }
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}

@@ -1,0 +1,54 @@
+# 项目上下文快照 (Context Snapshot)
+
+> **更新规则：**
+> 1. 代码生成后 -> 标记为 [开发完成/待验证]
+> 2. 用户回复【验证通过】后 -> 标记为 [已完成] 并打钩 [x]
+
+**当前状态：** [Phase 1 视觉注册验证通过 / 功能验证待进行]
+**最后更新：** 2026-06-04 11:32
+
+## 1. 实时目录结构
+```text
+C:\Users\theo.liu\Documents\TaoAtom
+  01_Project_Plan.md
+  02_Cursor_Rules.md
+  03_Context_Snapshot.md
+  04_New_Features.md
+  05_Lessons_Learned.md
+  Atom-v3.3.2-windows-x64\   # 只读竞品基准；只复刻非商业功能
+  TaoAtom\                   # 当前插件工程
+```
+
+## 2. 验证状态 (Verification Status)
+> **当前模块：** CEP 壳、入口结构、AE 注册冲突修复
+> **状态流转：** [未开始] -> [规划中] -> [开发完成/待验证] -> [视觉注册验证通过/功能待验证]
+> **最近一次验证时间：** 2026-06-04 11:32
+
+## 3. 知识库关联 (Knowledge Link)
+> **本次开发新产生的教训：** 见 `05_Lessons_Learned.md` 中 AE CEP 空白、扩展 ID 冲突与缓存占用记录。
+
+## 4. 当前任务焦点
+- **已通过：** Phase 1 视觉层验证：AE 可打开重构版主面板、设置页、custom panel，页面不再空白。
+- **正在进行：** Phase 2/5：非商业 UI/交互逻辑对齐 Atom 3.3.2；当前仅视觉注册通过，功能层未验证。
+- **下一步：** 拆分并替换旧 TaoAtom 页面状态机、交互流和组件组织，优先对齐竞品非商业主流程。
+# Verification Notes
+
+## 2026-06-04 18:02 - Pending AE verification queue
+- V1 Fonts parity retest: `AE > TaoAtom（重构ing）主面板 > Tools > Fonts`; expected `api=cep-node-win`, `count` close to Python `winreg` baseline `865`, `limited=false`, no malformed names such as `TrueType)`.
+- V2 Comps: `AE > TaoAtom（重构ing）主面板 > Tools > Comps`; expected composition table with `id | name | size | duration | fps | layers | workArea`.
+- V3 Footage: `AE > TaoAtom（重构ing）主面板 > Tools > Footage`; expected footage table with `id | name | size | duration | missing | path`.
+- V4 Missing: `AE > TaoAtom（重构ing）主面板 > Tools > Missing`; expected `Missing footage: N` and only missing footage rows if present.
+- V5 Text: `AE > TaoAtom（重构ing）主面板 > Tools > Text`; expected text layer rows with comp id, layer id, font, size, and text preview.
+- V6 Effects: `AE > TaoAtom（重构ing）主面板 > Tools > Effects`; expected layers with effect names, or `Effect usage: 0 layers with effects`.
+- V7 Markers: `AE > TaoAtom（重构ing）主面板 > Tools > Markers`; expected comp/layer marker rows with time, comment, duration, or `Markers: 0`.
+- V8 Render Queue: `AE > TaoAtom（重构ing）主面板 > Tools > Render Queue`; expected render queue summary `index | status | comp | output modules`.
+- V9 Folders: `AE > TaoAtom（重构ing）主面板 > Tools > Folders`; expected project folder rows with id, name, item count.
+- V10 Selection: select one or more layers in the active comp, then `AE > TaoAtom（重构ing）主面板 > Tools > Selection`; expected selected layer table with id, index, type, in-out, enabled, locked, shy.
+
+## 2026-06-04 18:02 - Fonts enumeration parity
+- User AE output from attachment `29fb9344-d87e-4d9b-92ae-7dcaf21bd6fb` was compared against Python `winreg` enumeration.
+- Result before rework: not passed. Panel returned `api=cep-node-win`, `count=846`, `limited=false`; Python baseline found `865` unique HKLM/HKCU registry font names. Diff: 27 missing from panel, 8 extra malformed names.
+- Root cause: CEP Node fallback used `reg.exe` UTF-8 decoding, which corrupted some CJK registry names.
+- Fix applied: CEP Node fallback now reads Windows font registry via PowerShell UTF-8 JSON first, with `reg.exe` and folder scan retained as lower-priority fallbacks.
+- Local verification after fix: PowerShell JSON registry set vs Python `winreg` set matched exactly: `865/865`, missing `0`, extra `0`.
+- AE verification status: pending user re-test after reopening the TaoAtom panel.

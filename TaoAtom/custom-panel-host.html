@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaoAtom Custom Panel</title>
+  <link rel="stylesheet" href="./internal/custom-panels/atom-ui.css" />
+  <link rel="stylesheet" href="./assets/custom-panel-host.css" />
+</head>
+<body>
+  <main id="custom-panel-root" class="custom-panel-root" aria-live="polite">
+    <section class="custom-panel-empty">
+      <p class="custom-panel-kicker">TaoAtom</p>
+      <h1>Custom Panel</h1>
+      <p id="custom-panel-slot">Slot -</p>
+      <p class="custom-panel-note">等待后续功能模块挂载。</p>
+      <button id="custom-panel-self-test" class="custom-panel-action" type="button">挂载自检</button>
+    </section>
+  </main>
+  <script src="./polyfills.js"></script>
+  <script src="./CSInterface.js"></script>
+  <script src="./assets/custom-panel-host.js"></script>
+</body>
+</html>

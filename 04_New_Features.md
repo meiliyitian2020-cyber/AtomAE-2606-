@@ -1,0 +1,70 @@
+# 新功能构思池 (Feature Backlog)
+
+**说明：** 存放待定想法。所有功能必须先确认不包含授权、加密、试用、付费、席位、license、entitlement、trial、seat、payment 等商业化策略。
+
+## 提交模板
+- **功能名称：**
+- **提交时间：**
+- **描述：**
+- **前置依赖检查：** [该功能依赖的模块是否已初始化？若无，禁止开发]
+- **商业化排除检查：** [是否涉及授权/试用/付费/席位/加密？若是，禁止复刻]
+- **预计影响模块：**
+- **验证思路：**
+- **状态：** [待评估]
+
+---
+
+## 功能列表
+
+### Feature-001: CEP 壳与入口结构复刻
+- **提交时间：** 2026-06-04 10:35
+- **描述：** 对齐 Atom 3.3.2 的主面板、设置窗、dashboard、custom panel host 入口结构。
+- **前置依赖检查：** 项目已初始化，可进入 Phase 1。
+- **商业化排除检查：** 不涉及授权/试用/付费/席位/加密。
+- **预计影响模块：** `CSXS/manifest.xml`、`index.html`、`settings.html`、`dashboard.html`、`custom-panel-host.html`、`assets/`。
+- **验证思路：** XML 解析通过；所有入口引用文件存在；AE CEP 可打开页面。
+- **状态：** [视觉注册验证通过 / 功能待验证]
+
+### Feature-002: 多 Agent Runtime 复刻
+- **提交时间：** 2026-06-04 10:35
+- **描述：** 复刻竞品 Codex / Claude Code / OpenCode runtime 探测与调用能力，优先复用 Atom 3.3.2 随包 runtime。
+- **前置依赖检查：** 依赖 Phase 1 入口结构和设置窗 runtime 区。
+- **商业化排除检查：** 不迁移任何基于授权状态启停 runtime 的逻辑。
+- **预计影响模块：** `app.js`、`assets/settings.js`、`prompts/`、runtime 设置持久化。
+- **验证思路：** 分别输出三种 runtime 的路径、版本、可用性和失败原因。
+- **状态：** [运行时探测已接入 / AE 功能待验证]
+
+### Feature-003: Custom Panel Host
+- **提交时间：** 2026-06-04 10:35
+- **描述：** 复刻 Atom 3.3.2 的 custom panel slot host，用于独立扩展面板内容。
+- **前置依赖检查：** 依赖 manifest slot 策略确认。
+- **商业化排除检查：** 不迁移任何付费解锁或席位限制。
+- **预计影响模块：** `CSXS/manifest.xml`、`custom-panel-host.html`、`assets/custom-panel-host.js`、`internal/custom-panels/atom-ui.css`。
+- **验证思路：** 可通过 slot 参数打开不同 panel；空状态不报错。
+- **状态：** [视觉注册验证通过 / 功能待验证]
+
+### Feature-004: JSX 核心契约与检查点补齐
+- **提交时间：** 2026-06-04 10:35
+- **描述：** 对齐核心 JSX 加载序与函数契约，评估补齐 `atom_pruneCheckpoints`。
+- **前置依赖检查：** 依赖现有 JSX 核心模块可加载。
+- **商业化排除检查：** 不涉及商业化逻辑。
+- **预计影响模块：** `jsx/Main.jsx`、`jsx/Checkpoints.jsx`、`jsx/Logger.jsx`、`jsx/JSON.jsx`。
+- **验证思路：** `evalScript` 可调用 checkpoint 创建、列表、回退、清理能力。
+- **状态：** [部分补齐 / AE 功能待验证]
+
+### Feature-005: 非商业 UI/交互体验复刻
+- **提交时间：** 2026-06-04 10:35
+- **描述：** 复刻竞品主面板聊天优先、工具反馈、dashboard、音效/字体等非商业体验。
+- **前置依赖检查：** 依赖 Phase 1/2 结构可运行。
+- **商业化排除检查：** 清理所有登录、订阅、试用、license、seat 相关 UI 和状态。
+- **预计影响模块：** 主面板 UI、设置窗 UI、dashboard UI、assets、fonts、audio。
+- **验证思路：** 页面无商业化入口；基本操作状态清晰；资源加载无 404。
+- **状态：** [待开发 / 下一阶段重点]
+# Feature Addendum
+
+## 2026-06-04 18:02 - Read-only AE project inspection tools
+- Feature: Added read-only project inspection buttons and MCP tools for Comps, Footage, Missing Footage, Text Layers, Effect Usage, Markers, Render Queue, Project Folders, and Selected Layers.
+- Scope check: These tools only enumerate AE project state and do not modify comps, layers, assets, checkpoints, payment state, licensing, trials, seats, or entitlement logic.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`.
+- Local verification: `app.js`, `assets/main.js`, `assets/settings.js`, and `ProjectTools.jsx` syntax checks passed; AE host output remains pending real AE validation.
+- Status: developed, pending AE verification.

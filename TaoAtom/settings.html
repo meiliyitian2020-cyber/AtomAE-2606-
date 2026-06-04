@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaoAtom 设置</title>
+  <link rel="stylesheet" href="./assets/settings.css" />
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      background: transparent;
+      color: #cccccc;
+      font-family: "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body data-app-surface="settings" data-active-section="general">
+  <div class="settings-panel-shell">
+    <header class="settings-top">
+      <div class="brand-lockup"><img src="./icon.png" alt="TaoAtom" /><strong>TaoAtom</strong><span id="shellStatusPill">Idle</span></div>
+      <nav class="settings-tabs" aria-label="Settings">
+        <button type="button" data-settings-section="general">通用</button>
+        <button type="button" data-settings-section="brain">项目记忆</button>
+        <button type="button" data-settings-section="skills">技能</button>
+        <button type="button" data-settings-section="runtime">运行时</button>
+      </nav>
+    </header>
+    <section class="compact-context">
+      <span>会话 <strong id="shellCurrentSession">新会话</strong></span>
+      <span>项目 <strong id="shellCurrentProject">未保存项目</strong></span>
+      <span>模型 <strong id="shellModelBadge">codex</strong></span>
+      <span>会话数 <strong id="shellSessionCount">0</strong></span>
+      <span>技能数 <strong id="shellSkillCount">0</strong></span>
+    </section>
+    <main class="settings-body">
+      <section class="settings-section" data-settings-panel="runtime">
+        <div class="section-title"><h1>运行时</h1><button id="saveRuntimeSettingsBtn" type="button">保存</button></div>
+        <div id="runtimeStatusMirror" class="status-line">运行状态会显示在这里。</div>
+        <div class="button-row runtime-actions">
+          <button id="detectBtn" type="button">健康度检测</button>
+          <button id="openDashboardBtn" type="button">DevTools</button>
+          <button id="initBtn" type="button">初始化 AE</button>
+          <button id="overviewBtn" type="button">项目概览</button>
+        </div>
+        <pre id="detectBox" class="output-box">点击健康度检测，检查当前模型、CEP、AE 和 MCP 连通性。</pre>
+      </section>
+    </main>
+    <div class="debug-sink" hidden><select id="sessionSelect"></select><div id="statusBox"></div><div id="outputBox"></div><pre id="outputRawBox"></pre></div>
+  </div>
+  <script src="./polyfills.js"></script>
+  <script src="./CSInterface.js"></script>
+  <script src="./assets/settings.js"></script>
+</body>
+</html>

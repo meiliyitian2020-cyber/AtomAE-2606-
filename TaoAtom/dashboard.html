@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaoAtom DevTools</title>
+  <link rel="stylesheet" href="./assets/dashboard.css" />
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      background: transparent;
+      color: #cccccc;
+      font-family: "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <header class="dashboard-header">
+      <div class="dashboard-title-block">
+        <div class="dashboard-title">CEP DevTools</div>
+        <div class="dashboard-subtitle">Independent debug target viewer for TaoAtom panels.</div>
+      </div>
+      <div class="dashboard-actions">
+        <button id="dashboardRefreshBtn" class="dashboard-action" type="button">Refresh</button>
+        <div id="dashboardStatus" class="dashboard-status">Waiting</div>
+      </div>
+    </header>
+    <div id="dashboardTargetSummary" class="dashboard-summary">Standby / Dev 0 / Prod 0</div>
+    <section class="dashboard-targets">
+      <div class="target-group">
+        <div class="target-group-title">Dev</div>
+        <div id="devTargets" class="target-list"></div>
+      </div>
+      <div class="target-group">
+        <div class="target-group-title">Prod</div>
+        <div id="prodTargets" class="target-list"></div>
+      </div>
+    </section>
+    <div class="dashboard-url"><span>Debug URL</span><strong id="debugUrl">about:blank</strong></div>
+    <main class="dashboard-main">
+      <iframe id="debugFrame" title="DevTools" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+    </main>
+  </div>
+  <script src="./polyfills.js"></script>
+  <script src="./CSInterface.js"></script>
+  <script src="./assets/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+(function () {
+  var currentScript = document.currentScript;
+
+  function resolveUrl(relativePath) {
+    var base = currentScript && currentScript.src ? currentScript.src : String(document.baseURI || window.location.href || "");
+    return base.replace(/[^\/\\]*$/, "") + relativePath.replace(/^\.\//, "");
+  }
+
+  function injectStylesheet(href) {
+    if (document.querySelector('link[href="' + href + '"]')) return;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+
+  function loadAppScript() {
+    var script = document.createElement("script");
+    script.src = resolveUrl("../app.js");
+    document.body.appendChild(script);
+  }
+
+  function option(value, label) {
+    return '<option value="' + value + '">' + label + '</option>';
+  }
+
+  function field(label, control) {
+    return '<label class="field"><span>' + label + '</span>' + control + '</label>';
+  }
+
+  function numberInput(id, min, max) {
+    return '<input id="' + id + '" type="number" min="' + min + '" max="' + max + '" />';
+  }
+
+  function render() {
+    document.body.setAttribute("data-app-surface", "settings");
+    document.body.setAttribute("data-active-section", "general");
+    document.body.innerHTML = [
+      '<div class="settings-panel-shell">',
+      '  <header class="settings-top">',
+      '    <div class="brand-lockup"><img src="./icon.png" alt="TaoAtom" /><strong>TaoAtom</strong><span id="shellStatusPill">Idle</span></div>',
+      '    <nav class="settings-tabs" aria-label="Settings">',
+      '      <button type="button" data-settings-section="general">General</button>',
+      '      <button type="button" data-settings-section="brain">Memory</button>',
+      '      <button type="button" data-settings-section="skills">Skills</button>',
+      '      <button type="button" data-settings-section="runtime">Runtime</button>',
+      '    </nav>',
+      '  </header>',
+      '  <section class="compact-context">',
+      '    <span>Session <strong id="shellCurrentSession">New session</strong></span>',
+      '    <span>Project <strong id="shellCurrentProject">Unsaved project</strong></span>',
+      '    <span>Model <strong id="shellModelBadge">codex</strong></span>',
+      '    <span>Sessions <strong id="shellSessionCount">0</strong></span>',
+      '    <span>Skills <strong id="shellSkillCount">0</strong></span>',
+      '  </section>',
+      '  <main class="settings-body">',
+      '    <section class="settings-section" data-settings-panel="general">',
+      '      <div class="section-title"><h1>General</h1><button id="saveGeneralSettingsBtn" type="button">Save</button></div>',
+      '      <div class="form-grid two">',
+      field("Default model", '<select id="modelSelect">' + option("codex", "Codex") + option("claude", "Claude") + option("opencode", "OpenCode") + '</select>'),
+      field("Reasoning", '<select id="preferredReasoningSelect">' + option("high", "High") + option("medium", "Medium") + option("low", "Low") + '</select>'),
+      field("Image provider", '<input id="imageProviderInput" placeholder="openrouter" />'),
+      field("Image model", '<input id="imageModelInput" placeholder="google/gemini-2.5-flash-image" />'),
+      field("Image size", '<input id="imageSizeInput" placeholder="1K" />'),
+      field("App name", '<input id="imageAppNameInput" placeholder="TaoAtom" />'),
+      field("Image API key", '<input id="imageApiKeyInput" type="password" placeholder="optional" />'),
+      '      </div>',
+      '      <div class="section-title slim"><h2>Custom Instructions</h2><button id="saveCustomInstructionsBtn" type="button">Save Rules</button></div>',
+      field("Rules", '<textarea id="customInstructionsInput" rows="5" placeholder="Persistent style, naming, output, and project constraints."></textarea>'),
+      '      <div class="section-title slim"><h2>Session Attachments</h2><div class="button-row"><button id="addAttachmentsBtn" type="button">Add</button><button id="clearAttachmentsBtn" type="button">Clear</button></div></div>',
+      field("Paths", '<textarea id="attachmentPathsInput" rows="4" placeholder="One local file path per line."></textarea>'),
+      '      <pre id="sessionAttachmentsBox" class="output-box">No manual attachments.</pre>',
+      '    </section>',
+      '    <section class="settings-section" data-settings-panel="brain" hidden>',
+      '      <div class="section-title"><h1>Project Memory</h1><div class="button-row"><button id="loadBrainBtn" type="button">Load</button><button id="saveBrainBtn" type="button">Save</button></div></div>',
+      '      <div id="brainProjectPath" class="status-line">Unsaved project</div>',
+      field("Notes", '<textarea id="brainInput" rows="12" placeholder="Long-lived AE project context, style goals, important layers, and known limits."></textarea>'),
+      '    </section>',
+      '    <section class="settings-section" data-settings-panel="skills" hidden>',
+      '      <div class="section-title"><h1>Skills</h1><div class="button-row"><button id="newSkillBtn" type="button">New</button><button id="loadSkillBtn" type="button">Load</button><button id="saveSkillBtn" type="button">Save</button></div></div>',
+      '      <div class="skills-grid">',
+      field("Library", '<select id="skillList" multiple size="12"></select>'),
+      '        <div class="skill-editor">',
+      '          <div class="form-grid two">',
+      field("ID", '<input id="skillEditorId" placeholder="blank for auto id" />'),
+      field("Scope", '<select id="skillScopeSelect">' + option("global", "Global") + option("project", "Project") + '</select>'),
+      field("Name", '<input id="skillNameInput" />'),
+      field("Description", '<input id="skillDescInput" />'),
+      '          </div>',
+      field("Instructions", '<textarea id="skillInstructionsInput" rows="9"></textarea>'),
+      '        </div>',
+      '      </div>',
+      '    </section>',
+      '    <section class="settings-section" data-settings-panel="runtime" hidden>',
+      '      <div class="section-title"><h1>Runtime</h1><button id="saveRuntimeSettingsBtn" type="button">Save</button></div>',
+      '      <div class="form-grid three">',
+      field("Stall timeout", numberInput("runtimeStallTimeoutInput", 30, 300)),
+      field("Retry limit", numberInput("runtimeRetryLimitInput", 0, 4)),
+      field("Replay messages", numberInput("runtimeReplayCountInput", 4, 40)),
+      field("History budget", numberInput("runtimeHistoryBudgetInput", 6000, 120000)),
+      field("Inline text budget", numberInput("inlineTextBudgetInput", 4000, 64000)),
+      field("Inline image count", numberInput("inlineImageCountInput", 1, 6)),
+      '      </div>',
+      '      <div class="check-grid">',
+      '        <label><input id="includePreviewFramesInput" type="checkbox" /> Preview frames</label>',
+      '        <label><input id="includeGeneratedImagesInput" type="checkbox" /> Generated images</label>',
+      '        <label><input id="includeSkillPackagesInput" type="checkbox" /> Skill packages</label>',
+      '      </div>',
+      '      <div id="runtimeStatusMirror" class="status-line">Runtime status appears here.</div>',
+      '      <div id="runtimeReadinessBox" class="readiness-grid"></div>',
+      '      <div class="section-title slim"><h2>Log Filters</h2><span class="settings-note">Local display only</span></div>',
+      '      <div id="logFilterBox" class="check-grid compact"></div>',
+      '      <div class="button-row runtime-actions"><button id="detectBtn" type="button">Health</button><button id="openDashboardBtn" type="button">DevTools</button><button id="initBtn" type="button">Init AE</button><button id="overviewBtn" type="button">Overview</button><button id="layersBtn" type="button">Layers</button><button id="fontsBtn" type="button">Fonts</button></div>',
+      '      <div class="button-row runtime-actions"><button id="compsBtn" type="button">Comps</button><button id="footageBtn" type="button">Footage</button><button id="missingFootageBtn" type="button">Missing</button><button id="textLayersBtn" type="button">Text</button><button id="effectsBtn" type="button">Effects</button></div>',
+      '      <div class="button-row runtime-actions"><button id="markersBtn" type="button">Markers</button><button id="renderQueueBtn" type="button">Render Queue</button><button id="foldersBtn" type="button">Folders</button><button id="selectionBtn" type="button">Selection</button></div>',
+      '      <div class="button-row runtime-actions"><input id="exploreCompIdInput" placeholder="Comp ID optional" /><input id="exploreLayerIdInput" placeholder="Layer ID optional" /><input id="propertyQueryInput" placeholder="Property path or query" /></div>',
+      '      <div class="button-row runtime-actions"><button id="expressionsBtn" type="button">Expressions</button><button id="propTreeBtn" type="button">Property Tree</button><button id="propsBtn" type="button">Properties</button><button id="capsBtn" type="button">Capabilities</button><button id="keyframesBtn" type="button">Keyframes</button></div>',
+      '      <div class="search-row"><input id="searchQueryInput" placeholder="Search project" /><button id="searchBtn" type="button">Search</button></div>',
+      field("ExtendScript", '<textarea id="scriptInput" rows="8" placeholder="Manual JSX diagnostic script."></textarea>'),
+      '      <div class="button-row runtime-actions"><button id="runBtn" type="button">Run</button><button id="saveBtn" type="button">Save Project</button><input id="checkpointLabel" placeholder="Checkpoint label" /><button id="checkpointBtn" type="button">Create Checkpoint</button><button id="listCheckpointsBtn" type="button">List Checkpoints</button><button id="revertBtn" type="button">Revert Last</button></div>',
+      '      <div class="button-row runtime-actions"><input id="revertCheckpointIdInput" placeholder="checkpoint id to revert" /><button id="revertCheckpointBtn" type="button">Revert explicit</button></div>',
+      '      <div class="button-row runtime-actions"><input id="pruneCheckpointIdsInput" placeholder="checkpoint id(s), explicit only" /><button id="pruneCheckpointsBtn" type="button">Prune explicit</button></div>',
+      '      <div class="button-row runtime-actions"><button id="previewCurrentBtn" type="button">Preview Current</button><input id="previewCountInput" type="number" min="1" max="12" /><button id="previewRangeBtn" type="button">Preview Range</button><input id="previewTimesInput" placeholder="0,1,2" /><button id="previewCustomBtn" type="button">Preview Times</button></div>',
+      '      <pre id="toolResultBox" class="output-box">Tool results appear here.</pre>',
+      '      <pre id="detectBox" class="output-box">Click Health to inspect the selected model, CEP, AE, and MCP connectivity.</pre>',
+      '      <pre id="agentLogBox" class="output-box compact"></pre>',
+      '      <pre id="projectContextBox" class="output-box compact"></pre>',
+      '      <pre id="runtimeLogBox" class="output-box compact"></pre>',
+      '      <div id="previewGallery" class="preview-gallery"></div>',
+      '      <div id="checkpointSummary" class="status-line">Session checkpoint state appears here.</div>',
+      '      <div id="checkpointTimeline" class="checkpoint-timeline"></div>',
+      '      <div id="checkpointManifestSummary" class="status-line">AE manifest checkpoint state appears here.</div>',
+      '      <div id="checkpointManifestList" class="checkpoint-timeline"></div>',
+      '    </section>',
+      '  </main>',
+      '  <div class="debug-sink" hidden><select id="sessionSelect"></select><div id="statusBox"></div><div id="outputBox"></div><pre id="outputRawBox"></pre></div>',
+      '</div>'
+    ].join("");
+  }
+
+  function mount() {
+    injectStylesheet(resolveUrl("./settings.css"));
+    render();
+    var workflowScript = document.createElement("script");
+    workflowScript.src = resolveUrl("./atom-settings-workflow.js");
+    workflowScript.async = false;
+    document.body.appendChild(workflowScript);
+    loadAppScript();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mount);
+  } else {
+    mount();
+  }
+})();

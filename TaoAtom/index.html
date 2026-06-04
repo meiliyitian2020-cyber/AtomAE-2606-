@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaoAtom</title>
+  <link rel="stylesheet" href="./assets/main.css" />
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      background: transparent;
+      color: #cccccc;
+      font-family: "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="atom-panel">
+    <header class="topbar">
+      <div class="brand-mark"><img src="./icon.png" alt="TaoAtom" /></div>
+      <div class="model-tabs" role="group" aria-label="Model">
+        <select id="modelSelect" hidden>
+          <option value="codex">Codex</option>
+          <option value="claude">Claude</option>
+          <option value="opencode">OpenCode</option>
+        </select>
+        <button type="button" class="tab-btn" data-model-option="codex">Codex</button>
+        <button type="button" class="tab-btn" data-model-option="claude">Claude</button>
+        <button type="button" class="tab-btn compact" data-model-option="opencode">OC</button>
+      </div>
+      <button id="healthCheckBtn" class="health-btn" type="button" title="检测当前模型健康度" aria-label="检测当前模型健康度">✓</button>
+      <div id="modelHealthPill" class="health-pill is-checking"><span class="health-dot"></span><span id="modelHealthText">检测中</span></div>
+      <div id="shellStatusPill" class="status-pill">Idle</div>
+    </header>
+    <section class="contextbar">
+      <select id="sessionSelect" class="session-select" title="Session"></select>
+      <button id="newSessionBtn" class="icon-btn" type="button" title="New session" aria-label="New session">+</button>
+      <button class="icon-btn" type="button" title="Settings" aria-label="Settings" data-open-settings-section="runtime">⚙</button>
+    </section>
+    <section class="meta-strip" aria-label="Current context">
+      <span>Session <strong id="shellCurrentSession">New session</strong></span>
+      <span>Project <strong id="shellCurrentProject">Unsaved project</strong></span>
+    </section>
+    <pre id="detectBox" class="mini-detect"></pre>
+    <main id="conversationTimeline" class="conversation-timeline" aria-label="Conversation"></main>
+    <section class="composer">
+      <div id="composerModeBadge" class="composer-mode"><strong>续聊</strong><span id="composerModeText">当前会话</span></div>
+      <textarea id="taskInput" rows="3" placeholder="告诉 TaoAtom 要在 After Effects 里做什么..."></textarea>
+      <div class="actionbar">
+        <div class="action-group">
+          <button id="detectBtn" class="icon-btn" type="button" title="检测当前模型健康度" aria-label="检测当前模型健康度">⌁</button>
+          <button id="replaceLastUserBtn" class="icon-btn" type="button" title="Rewrite last message" aria-label="Rewrite last message">↻</button>
+          <button id="branchSessionBtn" class="icon-btn" type="button" title="Branch session" aria-label="Branch session">⑂</button>
+          <button id="buildPromptBtn" class="icon-btn" type="button" title="Build prompt package" aria-label="Build prompt package">▤</button>
+          <button id="copyPromptBtn" class="icon-btn" type="button" title="Copy prompt package" aria-label="Copy prompt package">⧉</button>
+        </div>
+        <div class="action-group">
+          <button id="stopAgentBtn" class="icon-btn muted" type="button" title="Stop current run" aria-label="Stop current run">■</button>
+          <button id="agentRunBtn" class="icon-btn primary" type="button" title="Send" aria-label="Send">➤</button>
+        </div>
+      </div>
+    </section>
+    <div class="debug-sink" hidden>
+      <div id="statusBox" class="status">Idle</div>
+      <div id="outputBox" class="output-renderer"></div>
+      <pre id="outputRawBox" class="output-raw"></pre>
+    </div>
+  </div>
+  <script src="./polyfills.js"></script>
+  <script src="./CSInterface.js"></script>
+  <script src="./assets/main.js"></script>
+</body>
+</html>
