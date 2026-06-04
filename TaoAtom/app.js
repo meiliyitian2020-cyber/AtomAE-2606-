@@ -4816,7 +4816,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.4';",
+      "$.global.CEP_PanelVersion = 'V6.7.5';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -5136,6 +5136,46 @@
     return this.callTool("atom_listLayerBounds", options || {});
   };
 
+  AEBridge.prototype.activeCompSettings = function (options) {
+    return this.callTool("atom_activeCompSettings", options || {});
+  };
+
+  AEBridge.prototype.activeCompWorkArea = function (options) {
+    return this.callTool("atom_activeCompWorkArea", options || {});
+  };
+
+  AEBridge.prototype.activeCompLayerTiming = function (options) {
+    return this.callTool("atom_activeCompLayerTiming", options || {});
+  };
+
+  AEBridge.prototype.activeCompLayerSwitches = function (options) {
+    return this.callTool("atom_activeCompLayerSwitches", options || {});
+  };
+
+  AEBridge.prototype.activeCompEffects = function (options) {
+    return this.callTool("atom_activeCompEffects", options || {});
+  };
+
+  AEBridge.prototype.activeCompExpressions = function (options) {
+    return this.callTool("atom_activeCompExpressions", options || {});
+  };
+
+  AEBridge.prototype.activeCompText = function (options) {
+    return this.callTool("atom_activeCompText", options || {});
+  };
+
+  AEBridge.prototype.activeCompMasks = function (options) {
+    return this.callTool("atom_activeCompMasks", options || {});
+  };
+
+  AEBridge.prototype.activeCompSources = function (options) {
+    return this.callTool("atom_activeCompSources", options || {});
+  };
+
+  AEBridge.prototype.activeCompBounds = function (options) {
+    return this.callTool("atom_activeCompBounds", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5300,6 +5340,16 @@
       { name: "list_duration_summary", description: "Read-only list of comp durations and frame counts.", inputSchema: { type: "object", properties: {} } },
       { name: "list_nested_comp_timing", description: "Read-only list of precomp layer timing vs source duration.", inputSchema: { type: "object", properties: {} } },
       { name: "list_layer_bounds", description: "Read-only sourceRectAtTime bounds for layers that expose bounds.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "active_comp_settings", description: "Read-only settings for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_work_area", description: "Read-only work area for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_layer_timing", description: "Read-only layer timing for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_layer_switches", description: "Read-only layer switch states for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_effects", description: "Read-only effect list for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_expressions", description: "Read-only expressions for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_text", description: "Read-only text layers for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_masks", description: "Read-only masks for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_sources", description: "Read-only layer sources for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
+      { name: "active_comp_bounds", description: "Read-only sourceRectAtTime bounds for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5765,6 +5815,16 @@
     if (name === "list_duration_summary") return this.traceToolPromise(name, this.bridge.listDurationSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duration summary", text: String(text || "") }]); }));
     if (name === "list_nested_comp_timing") return this.traceToolPromise(name, this.bridge.listNestedCompTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Nested comp timing", text: String(text || "") }]); }));
     if (name === "list_layer_bounds") return this.traceToolPromise(name, this.bridge.listLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer bounds", text: String(text || "") }]); }));
+    if (name === "active_comp_settings") return this.traceToolPromise(name, this.bridge.activeCompSettings(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp settings", text: String(text || "") }]); }));
+    if (name === "active_comp_work_area") return this.traceToolPromise(name, this.bridge.activeCompWorkArea(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp work area", text: String(text || "") }]); }));
+    if (name === "active_comp_layer_timing") return this.traceToolPromise(name, this.bridge.activeCompLayerTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp layer timing", text: String(text || "") }]); }));
+    if (name === "active_comp_layer_switches") return this.traceToolPromise(name, this.bridge.activeCompLayerSwitches(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp layer switches", text: String(text || "") }]); }));
+    if (name === "active_comp_effects") return this.traceToolPromise(name, this.bridge.activeCompEffects(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp effects", text: String(text || "") }]); }));
+    if (name === "active_comp_expressions") return this.traceToolPromise(name, this.bridge.activeCompExpressions(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp expressions", text: String(text || "") }]); }));
+    if (name === "active_comp_text") return this.traceToolPromise(name, this.bridge.activeCompText(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp text", text: String(text || "") }]); }));
+    if (name === "active_comp_masks") return this.traceToolPromise(name, this.bridge.activeCompMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp masks", text: String(text || "") }]); }));
+    if (name === "active_comp_sources") return this.traceToolPromise(name, this.bridge.activeCompSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp sources", text: String(text || "") }]); }));
+    if (name === "active_comp_bounds") return this.traceToolPromise(name, this.bridge.activeCompBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp bounds", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -6049,7 +6109,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.4" }
+        serverInfo: { name: "atom-ae", version: "V6.7.5" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7964,6 +8024,46 @@
 
   bindButtonAction("layerBoundsBtn", function () {
     return runReadonlyAeReport("Layer bounds listed", bridge.listLayerBounds({ limit: 1000 }));
+  });
+
+  bindButtonAction("activeSettingsBtn", function () {
+    return runReadonlyAeReport("Active comp settings listed", bridge.activeCompSettings({}));
+  });
+
+  bindButtonAction("activeWorkAreaBtn", function () {
+    return runReadonlyAeReport("Active comp work area listed", bridge.activeCompWorkArea({}));
+  });
+
+  bindButtonAction("activeTimingBtn", function () {
+    return runReadonlyAeReport("Active comp layer timing listed", bridge.activeCompLayerTiming({}));
+  });
+
+  bindButtonAction("activeSwitchesBtn", function () {
+    return runReadonlyAeReport("Active comp layer switches listed", bridge.activeCompLayerSwitches({}));
+  });
+
+  bindButtonAction("activeEffectsBtn", function () {
+    return runReadonlyAeReport("Active comp effects listed", bridge.activeCompEffects({}));
+  });
+
+  bindButtonAction("activeExpressionsBtn", function () {
+    return runReadonlyAeReport("Active comp expressions listed", bridge.activeCompExpressions({}));
+  });
+
+  bindButtonAction("activeTextBtn", function () {
+    return runReadonlyAeReport("Active comp text listed", bridge.activeCompText({}));
+  });
+
+  bindButtonAction("activeMasksBtn", function () {
+    return runReadonlyAeReport("Active comp masks listed", bridge.activeCompMasks({}));
+  });
+
+  bindButtonAction("activeSourcesBtn", function () {
+    return runReadonlyAeReport("Active comp sources listed", bridge.activeCompSources({}));
+  });
+
+  bindButtonAction("activeBoundsBtn", function () {
+    return runReadonlyAeReport("Active comp bounds listed", bridge.activeCompBounds({}));
   });
 
   bindButtonAction("expressionsBtn", function () {

@@ -97,3 +97,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`, `tools/codex_quota_continue_monitor.py`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and quota monitor Python self-test.
 - Status: developed, pending AE verification.
+
+## 2026-06-04 23:35 - V6.7.5 active comp focused read-only diagnostics
+- Feature: Added ten active-composition focused diagnostics: Active Settings, Active Work, Active Timing, Active Switches, Active FX, Active Expr, Active Text, Active Masks, Active Sources, and Active Bounds.
+- Scope check: These tools only read the active comp or explicit comp id. They do not modify projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.

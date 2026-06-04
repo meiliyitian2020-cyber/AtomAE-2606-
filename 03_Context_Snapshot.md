@@ -119,3 +119,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - Self-test result: `SELF_TEST=1` passed JSON retry parsing, log retry parsing, `CONTINUE_TEXT='继续'`, and matched one Codex window titled `Codex`.
 - Runtime status: background process restarted with `python -u`; live log path is `tools/codex_quota_continue_monitor.out.log`.
 - Current data-source issue: default `http://127.0.0.1:4000/status` returns HTTP 404, so automatic continue will not trigger until a valid CC Switch status URL or `CCSWITCH_LOG_FILE` is provided.
+
+## 2026-06-04 23:35 - V6.7.5 pending AE verification queue
+- [ ] V6.7.5-01 Active Settings. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Settings`. Expected: log block starts with `Active comp settings: "name" [ID]`, followed by size, duration, fps, pixelAspect, renderer, and layers.
+- [ ] V6.7.5-02 Active Work. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Work`. Expected: log block starts with `Active comp work area: "name" [ID]`, followed by `workArea=start-end` and duration.
+- [ ] V6.7.5-03 Active Timing. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Timing`. Expected: log block starts with `Active comp layer timing: "name" [ID]`, includes table `id | index | name | start | in | out | stretch`.
+- [ ] V6.7.5-04 Active Switches. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Switches`. Expected: log block starts with `Active comp layer switches: "name" [ID]`, includes enabled/locked/shy/solo/3d/motionBlur/adjustment/guide columns.
+- [ ] V6.7.5-05 Active FX. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active FX`. Expected: log block starts with `Active comp effects: "name" [ID]`, includes `layersWithEffects=N` and effect names when present.
+- [ ] V6.7.5-06 Active Expr. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Expr`. Expected: active comp expression output equivalent to scoped `Expressions`, with no full-project scan.
+- [ ] V6.7.5-07 Active Text. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Text`. Expected: log block starts with `Active comp text layers: "name" [ID]`, includes `textLayers=N` and font/size/text preview rows.
+- [ ] V6.7.5-08 Active Masks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Masks`. Expected: log block starts with `Active comp masks: "name" [ID]`, includes `maskedLayers=N` and mask count rows.
+- [ ] V6.7.5-09 Active Sources. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Sources`. Expected: log block starts with `Active comp sources: "name" [ID]`, includes `id | layer | sourceId | sourceName | sourceType`.
+- [ ] V6.7.5-10 Active Bounds. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Active Bounds`. Expected: log block starts with `Active comp bounds: "name" [ID]`, includes `boundedLayers=N` and sourceRect bounds rows where available.
