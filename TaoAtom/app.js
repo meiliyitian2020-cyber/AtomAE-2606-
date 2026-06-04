@@ -4816,7 +4816,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.0';",
+      "$.global.CEP_PanelVersion = 'V6.7.1';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -4976,6 +4976,46 @@
     return this.callTool("atom_listSelectedLayers", options || {});
   };
 
+  AEBridge.prototype.projectStats = function (options) {
+    return this.callTool("atom_projectStats", options || {});
+  };
+
+  AEBridge.prototype.layerTypeSummary = function (options) {
+    return this.callTool("atom_layerTypeSummary", options || {});
+  };
+
+  AEBridge.prototype.listPrecompUsage = function (options) {
+    return this.callTool("atom_listPrecompUsage", options || {});
+  };
+
+  AEBridge.prototype.listExpressionErrors = function (options) {
+    return this.callTool("atom_listExpressionErrors", options || {});
+  };
+
+  AEBridge.prototype.listDisabledLayers = function (options) {
+    return this.callTool("atom_listDisabledLayers", options || {});
+  };
+
+  AEBridge.prototype.listLockedShyLayers = function (options) {
+    return this.callTool("atom_listLockedShyLayers", options || {});
+  };
+
+  AEBridge.prototype.list3DLayersCamerasLights = function (options) {
+    return this.callTool("atom_list3DLayersCamerasLights", options || {});
+  };
+
+  AEBridge.prototype.listParentingTrackMattes = function (options) {
+    return this.callTool("atom_listParentingTrackMattes", options || {});
+  };
+
+  AEBridge.prototype.listAudioLayers = function (options) {
+    return this.callTool("atom_listAudioLayers", options || {});
+  };
+
+  AEBridge.prototype.listMasks = function (options) {
+    return this.callTool("atom_listMasks", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5100,6 +5140,16 @@
       { name: "list_render_queue", description: "Read-only render queue summary.", inputSchema: { type: "object", properties: {} } },
       { name: "list_project_folders", description: "Read-only list of project folders.", inputSchema: { type: "object", properties: {} } },
       { name: "list_selected_layers", description: "Read-only list of selected layers in active comp.", inputSchema: { type: "object", properties: {} } },
+      { name: "project_stats", description: "Read-only project totals for items, layers, effects, expressions, keyframes, and masks.", inputSchema: { type: "object", properties: {} } },
+      { name: "layer_type_summary", description: "Read-only count of AE layer types across all comps.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_precomp_usage", description: "Read-only list of precomp layers and their source comps.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_expression_errors", description: "Read-only scan for properties with expression errors.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_disabled_layers", description: "Read-only list of disabled layers across comps.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_locked_shy_layers", description: "Read-only list of locked or shy layers across comps.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_3d_scene_layers", description: "Read-only list of 3D layers, cameras, and lights.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_parenting_track_mattes", description: "Read-only list of layer parenting and track matte relationships.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_audio_layers", description: "Read-only list of layers with audio.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_masks", description: "Read-only list of layers with masks.", inputSchema: { type: "object", properties: {} } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5525,6 +5575,16 @@
     if (name === "list_render_queue") return this.traceToolPromise(name, this.bridge.listRenderQueue(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Render queue", text: String(text || "") }]); }));
     if (name === "list_project_folders") return this.traceToolPromise(name, this.bridge.listProjectFolders(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project folders", text: String(text || "") }]); }));
     if (name === "list_selected_layers") return this.traceToolPromise(name, this.bridge.listSelectedLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layers", text: String(text || "") }]); }));
+    if (name === "project_stats") return this.traceToolPromise(name, this.bridge.projectStats(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project stats", text: String(text || "") }]); }));
+    if (name === "layer_type_summary") return this.traceToolPromise(name, this.bridge.layerTypeSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer type summary", text: String(text || "") }]); }));
+    if (name === "list_precomp_usage") return this.traceToolPromise(name, this.bridge.listPrecompUsage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Precomp usage", text: String(text || "") }]); }));
+    if (name === "list_expression_errors") return this.traceToolPromise(name, this.bridge.listExpressionErrors(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Expression errors", text: String(text || "") }]); }));
+    if (name === "list_disabled_layers") return this.traceToolPromise(name, this.bridge.listDisabledLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Disabled layers", text: String(text || "") }]); }));
+    if (name === "list_locked_shy_layers") return this.traceToolPromise(name, this.bridge.listLockedShyLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Locked/Shy layers", text: String(text || "") }]); }));
+    if (name === "list_3d_scene_layers") return this.traceToolPromise(name, this.bridge.list3DLayersCamerasLights(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "3D scene layers", text: String(text || "") }]); }));
+    if (name === "list_parenting_track_mattes") return this.traceToolPromise(name, this.bridge.listParentingTrackMattes(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Parenting/Track mattes", text: String(text || "") }]); }));
+    if (name === "list_audio_layers") return this.traceToolPromise(name, this.bridge.listAudioLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Audio layers", text: String(text || "") }]); }));
+    if (name === "list_masks") return this.traceToolPromise(name, this.bridge.listMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Masked layers", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -5809,7 +5869,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.0" }
+        serverInfo: { name: "atom-ae", version: "V6.7.1" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7564,6 +7624,46 @@
 
   bindButtonAction("selectionBtn", function () {
     return runReadonlyAeReport("Selected layers listed", bridge.listSelectedLayers({}));
+  });
+
+  bindButtonAction("projectStatsBtn", function () {
+    return runReadonlyAeReport("Project stats listed", bridge.projectStats({}));
+  });
+
+  bindButtonAction("layerTypeSummaryBtn", function () {
+    return runReadonlyAeReport("Layer type summary listed", bridge.layerTypeSummary({}));
+  });
+
+  bindButtonAction("precompUsageBtn", function () {
+    return runReadonlyAeReport("Precomp usage listed", bridge.listPrecompUsage({ limit: 1000 }));
+  });
+
+  bindButtonAction("expressionErrorsBtn", function () {
+    return runReadonlyAeReport("Expression errors listed", bridge.listExpressionErrors({ limit: 1000 }));
+  });
+
+  bindButtonAction("disabledLayersBtn", function () {
+    return runReadonlyAeReport("Disabled layers listed", bridge.listDisabledLayers({}));
+  });
+
+  bindButtonAction("lockedShyLayersBtn", function () {
+    return runReadonlyAeReport("Locked/Shy layers listed", bridge.listLockedShyLayers({}));
+  });
+
+  bindButtonAction("threeDSceneBtn", function () {
+    return runReadonlyAeReport("3D scene layers listed", bridge.list3DLayersCamerasLights({}));
+  });
+
+  bindButtonAction("parentMatteBtn", function () {
+    return runReadonlyAeReport("Parenting/Track mattes listed", bridge.listParentingTrackMattes({}));
+  });
+
+  bindButtonAction("audioLayersBtn", function () {
+    return runReadonlyAeReport("Audio layers listed", bridge.listAudioLayers({}));
+  });
+
+  bindButtonAction("masksBtn", function () {
+    return runReadonlyAeReport("Masked layers listed", bridge.listMasks({}));
   });
 
   bindButtonAction("expressionsBtn", function () {

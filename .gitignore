@@ -8,3 +8,5 @@ TaoAtom/.codegraph/
 TaoAtom/.sessions/
 TaoAtom/.state/
 TaoAtom/.runtime-logs/
+tools/__pycache__/
+tools/*.log

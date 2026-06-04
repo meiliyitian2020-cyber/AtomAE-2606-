@@ -17,6 +17,16 @@
 //   atom_listRenderQueue(optionsJson)
 //   atom_listProjectFolders(optionsJson)
 //   atom_listSelectedLayers(optionsJson)
+//   atom_projectStats(optionsJson)
+//   atom_layerTypeSummary(optionsJson)
+//   atom_listPrecompUsage(optionsJson)
+//   atom_listExpressionErrors(optionsJson)
+//   atom_listDisabledLayers(optionsJson)
+//   atom_listLockedShyLayers(optionsJson)
+//   atom_list3DLayersCamerasLights(optionsJson)
+//   atom_listParentingTrackMattes(optionsJson)
+//   atom_listAudioLayers(optionsJson)
+//   atom_listMasks(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -990,6 +1000,231 @@ function atom_listSelectedLayers(optionsJson) {
             lines.push(layer.id + " | " + layer.index + " | " + layer.name + " | " + __atom_getLayerType(layer) + " | " + __atom_fmtTime(layer.inPoint) + "-" + __atom_fmtTime(layer.outPoint) + " | " + (layer.enabled ? "Y" : "N") + " | " + (layer.locked ? "Y" : "N") + " | " + (layer.shy ? "Y" : "N"));
         }
         return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function __atom_eachLayer(visitor, limit) {
+    var count = 0;
+    var max = __atom_limitNumber(limit, 1000, 5000);
+    for (var i = 1; i <= app.project.numItems && count < max; i++) {
+        var comp = null;
+        try { comp = app.project.item(i); } catch (_) { comp = null; }
+        if (!comp || !(comp instanceof CompItem)) continue;
+        for (var j = 1; j <= comp.numLayers && count < max; j++) {
+            var layer = null;
+            try { layer = comp.layer(j); } catch (_) { layer = null; }
+            if (!layer) continue;
+            count++;
+            visitor(comp, layer);
+        }
+    }
+}
+
+function __atom_maskCount(layer) {
+    try {
+        var masks = layer.property("ADBE Mask Parade");
+        return masks ? (masks.numProperties || 0) : 0;
+    } catch (_) {}
+    return 0;
+}
+
+function __atom_layerSourceName(layer) {
+    try {
+        if (layer.source) return layer.source.name || "";
+    } catch (_) {}
+    return "";
+}
+
+function __atom_enumText(value) {
+    if (value === null || value === undefined) return "-";
+    try { return String(value); } catch (_) {}
+    return "-";
+}
+
+function atom_projectStats(optionsJson) {
+    try {
+        var stats = {
+            items: app.project.numItems || 0,
+            comps: 0,
+            footage: 0,
+            folders: 0,
+            missingFootage: 0,
+            layers: 0,
+            effects: 0,
+            expressions: 0,
+            keyframedLayers: 0,
+            masks: 0
+        };
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var item = null;
+            try { item = app.project.item(i); } catch (_) { item = null; }
+            if (!item) continue;
+            if (item instanceof CompItem) stats.comps++;
+            else if (item instanceof FootageItem) {
+                stats.footage++;
+                try { if (item.footageMissing) stats.missingFootage++; } catch (_) {}
+            } else if (item instanceof FolderItem) stats.folders++;
+        }
+        __atom_eachLayer(function (comp, layer) {
+            stats.layers++;
+            stats.effects += __atom_getLayerFxCount(layer);
+            stats.masks += __atom_maskCount(layer);
+            if (__atom_propHasKeyframes(layer, 0)) stats.keyframedLayers++;
+            __atom_walkProperties(layer, function (prop) {
+                try { if (prop.expressionEnabled && prop.expression) stats.expressions++; } catch (_) {}
+            }, 0, 8, "");
+        }, 5000);
+        var lines = ["Project stats"];
+        lines.push("items | comps | footage | folders | missing | layers | effects | expressions | keyframedLayers | masks");
+        lines.push(stats.items + " | " + stats.comps + " | " + stats.footage + " | " + stats.folders + " | " + stats.missingFootage + " | " + stats.layers + " | " + stats.effects + " | " + stats.expressions + " | " + stats.keyframedLayers + " | " + stats.masks);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_layerTypeSummary(optionsJson) {
+    try {
+        var counts = {};
+        __atom_eachLayer(function (comp, layer) {
+            var type = __atom_getLayerType(layer);
+            counts[type] = (counts[type] || 0) + 1;
+        }, 5000);
+        var keys = [];
+        for (var key in counts) if (counts.hasOwnProperty(key)) keys.push(key);
+        keys.sort();
+        var lines = ["Layer type summary: " + keys.length + " types", "type | count"];
+        for (var i = 0; i < keys.length; i++) lines.push(keys[i] + " | " + counts[keys[i]]);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listPrecompUsage(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 300, 1000);
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (source && source instanceof CompItem) {
+                rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" -> Source "' + source.name + '" [' + source.id + ']');
+            }
+        }, 5000);
+        var lines = ["Precomp usage: " + rows.length];
+        return lines.concat(rows.slice(0, limit)).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listExpressionErrors(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 300, 1000);
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            __atom_walkProperties(layer, function (prop, path) {
+                var err = "";
+                try { err = prop.expressionError || ""; } catch (_) { err = ""; }
+                if (!err) return;
+                rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | ' + path + " | " + err.replace(/\r?\n/g, " "));
+            }, 0, 8, "");
+        }, 5000);
+        var lines = ["Expression errors: " + rows.length];
+        return lines.concat(rows.slice(0, limit)).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listDisabledLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            try {
+                if (!layer.enabled) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | type=' + __atom_getLayerType(layer));
+            } catch (_) {}
+        }, 5000);
+        return ["Disabled layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLockedShyLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var locked = false, shy = false;
+            try { locked = !!layer.locked; } catch (_) {}
+            try { shy = !!layer.shy; } catch (_) {}
+            if (locked || shy) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | locked=' + (locked ? "Y" : "N") + " | shy=" + (shy ? "Y" : "N"));
+        }, 5000);
+        return ["Locked/Shy layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_list3DLayersCamerasLights(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var type = __atom_getLayerType(layer);
+            var is3d = false;
+            try { is3d = !!layer.threeDLayer; } catch (_) {}
+            if (is3d || type === "camera" || type === "light") rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | type=' + type + " | 3D=" + (is3d ? "Y" : "N"));
+        }, 5000);
+        return ["3D/Camera/Light layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listParentingTrackMattes(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var parentText = "";
+            var matteText = "";
+            try { if (layer.parent) parentText = layer.parent.id + ' "' + layer.parent.name + '"'; } catch (_) {}
+            try { if (layer.trackMatteType && String(layer.trackMatteType) !== "TrackMatteType.NO_TRACK_MATTE") matteText = __atom_enumText(layer.trackMatteType); } catch (_) {}
+            if (parentText || matteText) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | parent=' + (parentText || "-") + " | trackMatte=" + (matteText || "-"));
+        }, 5000);
+        return ["Parenting/Track mattes: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listAudioLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var hasAudio = false, audioEnabled = false;
+            try { hasAudio = !!layer.hasAudio; } catch (_) {}
+            try { audioEnabled = !!layer.audioEnabled; } catch (_) {}
+            if (hasAudio || audioEnabled) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | source=' + __atom_layerSourceName(layer) + " | audioEnabled=" + (audioEnabled ? "Y" : "N"));
+        }, 5000);
+        return ["Audio layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listMasks(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var count = __atom_maskCount(layer);
+            if (count > 0) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | masks=' + count);
+        }, 5000);
+        return ["Masked layers: " + rows.length].concat(rows).join("\n");
     } catch (e) {
         return "Error: " + e.toString();
     }

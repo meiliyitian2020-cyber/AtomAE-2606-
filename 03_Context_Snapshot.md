@@ -33,6 +33,18 @@ C:\Users\theo.liu\Documents\TaoAtom
 - **下一步：** 拆分并替换旧 TaoAtom 页面状态机、交互流和组件组织，优先对齐竞品非商业主流程。
 # Verification Notes
 
+## 2026-06-04 - V6.7.0 AE verification passed
+- [x] V1 Fonts parity retest passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Fonts`. Result: `api=cep-node-win`, `count=865`, Python `winreg` baseline `865`, missing `0`, extra `0`, `limited=false`, no malformed names.
+- [x] V2 Comps passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Comps`. Result: `Compositions: offset=0 limit=1000 returned=166 total=166` with expected table header.
+- [x] V3 Footage passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Footage`. Result: `Footage items: returned=213 limit=1000` with expected table header.
+- [x] V4 Missing passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Missing`. Result: `Missing footage: 0`.
+- [x] V5 Text passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Text`. Result: `Text layers: 359`.
+- [x] V6 Effects passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Effects`. Result: `Effect usage: 266 layers with effects`.
+- [x] V7 Markers passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Markers`. Result: `Markers: 21`.
+- [x] V8 Render Queue passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Render Queue`. Result: `Render Queue: 0` with expected header.
+- [x] V9 Folders passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Folders`. Result: `Project folders: 43`.
+- [x] V10 Selection passed. Path: `AE > TaoAtom（重构ing）主面板 > Tools > Selection`. Result: selected layer table for active comp `版2-1x1`.
+
 ## 2026-06-04 18:02 - Pending AE verification queue
 - V1 Fonts parity retest: `AE > TaoAtom（重构ing）主面板 > Tools > Fonts`; expected `api=cep-node-win`, `count` close to Python `winreg` baseline `865`, `limited=false`, no malformed names such as `TrueType)`.
 - V2 Comps: `AE > TaoAtom（重构ing）主面板 > Tools > Comps`; expected composition table with `id | name | size | duration | fps | layers | workArea`.
@@ -52,3 +64,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - Fix applied: CEP Node fallback now reads Windows font registry via PowerShell UTF-8 JSON first, with `reg.exe` and folder scan retained as lower-priority fallbacks.
 - Local verification after fix: PowerShell JSON registry set vs Python `winreg` set matched exactly: `865/865`, missing `0`, extra `0`.
 - AE verification status: pending user re-test after reopening the TaoAtom panel.
+
+## 2026-06-04 21:20 - V6.7.1 pending AE verification queue
+- [ ] V6.7.1-01 Stats. Path: `AE > Window/Extensions > TaoAtom（重构ing > Tools > Stats`. Expected: log block starts with `Project stats`, then table header `items | comps | footage | folders | missing | layers | effects | expressions | keyframedLayers | masks`.
+- [ ] V6.7.1-02 Layer Types. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Layer Types`. Expected: log block starts with `Layer type summary: N types`, then `type | count` and rows such as `av`, `shape`, `text`, `camera`, or `light` if present.
+- [ ] V6.7.1-03 Precomps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Precomps`. Expected: log block starts with `Precomp usage: N`, followed by rows shaped like `Comp "..." [ID] | Layer ID "..." -> Source "..." [ID]` when precomp layers exist.
+- [ ] V6.7.1-04 Expr Errors. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Expr Errors`. Expected: log block starts with `Expression errors: N`; if N is 0 it should not error, if N > 0 rows include comp, layer, property path, and AE expression error text.
+- [ ] V6.7.1-05 Disabled. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Disabled`. Expected: log block starts with `Disabled layers: N`, followed by comp/layer rows and `type=...` values.
+- [ ] V6.7.1-06 Locked/Shy. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Locked/Shy`. Expected: log block starts with `Locked/Shy layers: N`, followed by rows containing `locked=Y/N | shy=Y/N`.
+- [ ] V6.7.1-07 3D Scene. Path: `AE > TaoAtom（重构ing 主面板 > Tools > 3D Scene`. Expected: log block starts with `3D/Camera/Light layers: N`, followed by rows with `type=... | 3D=Y/N` when present.
+- [ ] V6.7.1-08 Parent/Matte. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Parent/Matte`. Expected: log block starts with `Parenting/Track mattes: N`, followed by rows containing `parent=... | trackMatte=...` when relationships exist.
+- [ ] V6.7.1-09 Audio. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audio`. Expected: log block starts with `Audio layers: N`, followed by rows containing `source=... | audioEnabled=Y/N` when audio layers exist.
+- [ ] V6.7.1-10 Masks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Masks`. Expected: log block starts with `Masked layers: N`, followed by rows containing `masks=N` when masked layers exist.

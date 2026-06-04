@@ -68,3 +68,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`.
 - Local verification: `app.js`, `assets/main.js`, `assets/settings.js`, and `ProjectTools.jsx` syntax checks passed; AE host output remains pending real AE validation.
 - Status: developed, pending AE verification.
+
+## 2026-06-04 21:20 - V6.7.1 extended read-only diagnostics
+- Feature: Added ten non-mutating AE project diagnostic tools: Stats, Layer Types, Precomps, Expr Errors, Disabled, Locked/Shy, 3D Scene, Parent/Matte, Audio, and Masks.
+- Scope check: These tools only enumerate AE project state. They do not modify projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
+- Status: developed, pending AE verification.
