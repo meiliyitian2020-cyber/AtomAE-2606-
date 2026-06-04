@@ -21,10 +21,12 @@ import json
 import os
 import re
 import time
+from functools import partial
 from datetime import datetime, timedelta, timezone
 
 import requests
 
+print = partial(print, flush=True)
 
 STATE_FILE = os.path.expanduser(r"~\.codex_quota_continue_state.json")
 
@@ -35,6 +37,7 @@ RESET_DELAY_SECONDS = int(os.getenv("RESET_DELAY_SECONDS", "120"))
 
 CODEX_WINDOW_RE = os.getenv("CODEX_WINDOW_RE", r".*Codex.*")
 CONTINUE_TEXT = os.getenv("CONTINUE_TEXT", "继续")
+SELF_TEST = os.getenv("SELF_TEST", "").lower() in ("1", "true", "yes")
 
 
 def load_state():
@@ -252,6 +255,30 @@ def main():
     print("[config] poll_seconds=%s" % POLL_SECONDS)
     print("[config] delay_after_reset_seconds=%s" % RESET_DELAY_SECONDS)
     print("[config] codex_window_re=%s" % CODEX_WINDOW_RE)
+    print("[config] continue_text=%r" % CONTINUE_TEXT)
+
+    if SELF_TEST:
+        json_reset, json_source = find_reset_from_json({"status": "quota exhausted", "retry_after": 1})
+        log_reset, log_source = find_reset_from_logs("429 rate_limit retry_after=1")
+        print("[self-test] json_parser=%s source=%s" % ("OK" if json_reset else "FAIL", json_source or "-"))
+        print("[self-test] log_parser=%s source=%s" % ("OK" if log_reset else "FAIL", log_source or "-"))
+        try:
+            from pywinauto import Desktop
+            pattern = re.compile(CODEX_WINDOW_RE, re.I)
+            matches = []
+            for window in Desktop(backend="uia").windows():
+                try:
+                    title = window.window_text()
+                except Exception:
+                    title = ""
+                if title and pattern.match(title):
+                    matches.append(title)
+            print("[self-test] codex_windows=%s" % len(matches))
+            for title in matches[:5]:
+                print("[self-test] window=%r" % title)
+        except Exception as exc:
+            print("[self-test] window_scan_error=%s" % exc)
+        return
 
     while True:
         data, note = read_cc_switch_status()

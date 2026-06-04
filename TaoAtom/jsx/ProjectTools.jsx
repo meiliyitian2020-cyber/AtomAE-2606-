@@ -47,6 +47,16 @@
 //   atom_listCompConsumers(optionsJson)
 //   atom_listLayerSources(optionsJson)
 //   atom_listSolids(optionsJson)
+//   atom_listCompSettings(optionsJson)
+//   atom_listWorkAreas(optionsJson)
+//   atom_listLayerTiming(optionsJson)
+//   atom_listOutOfRangeLayers(optionsJson)
+//   atom_listTimeRemapLayers(optionsJson)
+//   atom_listFrameRateSummary(optionsJson)
+//   atom_listResolutionSummary(optionsJson)
+//   atom_listDurationSummary(optionsJson)
+//   atom_listNestedCompTiming(optionsJson)
+//   atom_listLayerBounds(optionsJson)
 
 function __atom_fmtTime(seconds) {
     var s = Number(seconds);
@@ -1624,6 +1634,178 @@ function atom_listSolids(optionsJson) {
             rows.push("Solid [" + item.id + '] "' + item.name + '" | ' + item.width + "x" + item.height + " | color=" + color);
         }
         return ["Solids: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listCompSettings(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 500, 1000);
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems && rows.length < limit; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            var renderer = "";
+            try { renderer = comp.renderer || ""; } catch (_) {}
+            rows.push("[" + comp.id + '] "' + comp.name + '" | ' + comp.width + "x" + comp.height + " | duration=" + __atom_fmtTime(comp.duration) + " | fps=" + __atom_roundNumber(comp.frameRate, 3) + " | pixelAspect=" + __atom_roundNumber(comp.pixelAspect, 3) + " | renderer=" + (renderer || "-"));
+        }
+        return ["Comp settings: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listWorkAreas(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            rows.push("[" + comp.id + '] "' + comp.name + '" | workArea=' + __atom_fmtTime(comp.workAreaStart) + "-" + __atom_fmtTime(comp.workAreaStart + comp.workAreaDuration) + " | duration=" + __atom_fmtTime(comp.duration));
+        }
+        return ["Comp work areas: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLayerTiming(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 500, 1000);
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            if (rows.length >= limit) return;
+            rows.push(__atom_layerRow(comp, layer) + " | start=" + __atom_fmtTime(layer.startTime) + " | in-out=" + __atom_fmtTime(layer.inPoint) + "-" + __atom_fmtTime(layer.outPoint) + " | stretch=" + __atom_roundNumber(layer.stretch, 3));
+        }, 5000);
+        return ["Layer timing: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listOutOfRangeLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var inPoint = Number(layer.inPoint);
+            var outPoint = Number(layer.outPoint);
+            if (inPoint < 0 || outPoint > comp.duration || outPoint <= inPoint) {
+                rows.push(__atom_layerRow(comp, layer) + " | compDuration=" + __atom_fmtTime(comp.duration) + " | in-out=" + __atom_fmtTime(inPoint) + "-" + __atom_fmtTime(outPoint));
+            }
+        }, 5000);
+        return ["Out-of-range layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listTimeRemapLayers(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var prop = null;
+            try { prop = layer.property("ADBE Time Remapping"); } catch (_) { prop = null; }
+            if (!prop) return;
+            var enabled = false;
+            try { enabled = !!layer.timeRemapEnabled; } catch (_) {}
+            if (enabled || (prop.numKeys || 0) > 0) rows.push(__atom_layerRow(comp, layer) + " | enabled=" + (enabled ? "Y" : "N") + " | keys=" + (prop.numKeys || 0));
+        }, 5000);
+        return ["Time remap layers: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listFrameRateSummary(optionsJson) {
+    try {
+        var counts = {};
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            var key = String(__atom_roundNumber(comp.frameRate, 3));
+            counts[key] = (counts[key] || 0) + 1;
+        }
+        var keys = [];
+        for (var key in counts) if (counts.hasOwnProperty(key)) keys.push(key);
+        keys.sort(function (a, b) { return Number(a) - Number(b); });
+        var lines = ["Frame rates: " + keys.length, "fps | comps"];
+        for (var j = 0; j < keys.length; j++) lines.push(keys[j] + " | " + counts[keys[j]]);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listResolutionSummary(optionsJson) {
+    try {
+        var counts = {};
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            var key = comp.width + "x" + comp.height;
+            counts[key] = (counts[key] || 0) + 1;
+        }
+        var keys = [];
+        for (var key in counts) if (counts.hasOwnProperty(key)) keys.push(key);
+        keys.sort();
+        var lines = ["Resolutions: " + keys.length, "size | comps"];
+        for (var j = 0; j < keys.length; j++) lines.push(keys[j] + " | " + counts[keys[j]]);
+        return lines.join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listDurationSummary(optionsJson) {
+    try {
+        var rows = [];
+        for (var i = 1; i <= app.project.numItems; i++) {
+            var comp = null;
+            try { comp = app.project.item(i); } catch (_) { comp = null; }
+            if (!comp || !(comp instanceof CompItem)) continue;
+            rows.push("[" + comp.id + '] "' + comp.name + '" | duration=' + __atom_fmtTime(comp.duration) + " | frames=" + Math.round(comp.duration * comp.frameRate));
+        }
+        return ["Comp durations: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listNestedCompTiming(optionsJson) {
+    try {
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            var source = null;
+            try { source = layer.source; } catch (_) { source = null; }
+            if (!source || !(source instanceof CompItem)) return;
+            rows.push(__atom_layerRow(comp, layer) + ' | source="' + source.name + '" [' + source.id + "] | layerDuration=" + __atom_fmtTime(layer.outPoint - layer.inPoint) + " | sourceDuration=" + __atom_fmtTime(source.duration) + " | stretch=" + __atom_roundNumber(layer.stretch, 3));
+        }, 5000);
+        return ["Nested comp timing: " + rows.length].concat(rows).join("\n");
+    } catch (e) {
+        return "Error: " + e.toString();
+    }
+}
+
+function atom_listLayerBounds(optionsJson) {
+    try {
+        var opts = __atom_parseOptions(optionsJson);
+        var limit = __atom_limitNumber(opts.limit, 300, 1000);
+        var rows = [];
+        __atom_eachLayer(function (comp, layer) {
+            if (rows.length >= limit) return;
+            var rect = null;
+            try { rect = layer.sourceRectAtTime(comp.time, false); } catch (_) { rect = null; }
+            if (!rect) return;
+            rows.push(__atom_layerRow(comp, layer) + " | bounds left/top/width/height=" + __atom_roundNumber(rect.left, 2) + "/" + __atom_roundNumber(rect.top, 2) + "/" + __atom_roundNumber(rect.width, 2) + "/" + __atom_roundNumber(rect.height, 2));
+        }, 5000);
+        return ["Layer bounds: " + rows.length].concat(rows).join("\n");
     } catch (e) {
         return "Error: " + e.toString();
     }

@@ -89,3 +89,11 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-04 23:10 - V6.7.4 timeline read-only diagnostics and quota monitor hardening
+- Feature: Added ten non-mutating AE timeline/comp diagnostics: Comp Settings, Work Areas, Timing, Out Range, Time Remap, FPS, Resolutions, Durations, Nested Timing, and Bounds.
+- Support tooling: Hardened `tools/codex_quota_continue_monitor.py` with flushed logs and `SELF_TEST=1` parser/window diagnostics.
+- Scope check: Diagnostics only enumerate comp/layer timing and size state. The quota monitor only waits for quota reset and sends the configured continue text; it does not bypass quotas, rotate accounts, create credentials, or touch authorization/payment logic.
+- Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`, `tools/codex_quota_continue_monitor.py`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and quota monitor Python self-test.
+- Status: developed, pending AE verification.

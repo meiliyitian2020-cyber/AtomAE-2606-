@@ -4816,7 +4816,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.3';",
+      "$.global.CEP_PanelVersion = 'V6.7.4';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -5096,6 +5096,46 @@
     return this.callTool("atom_listSolids", options || {});
   };
 
+  AEBridge.prototype.listCompSettings = function (options) {
+    return this.callTool("atom_listCompSettings", options || {});
+  };
+
+  AEBridge.prototype.listWorkAreas = function (options) {
+    return this.callTool("atom_listWorkAreas", options || {});
+  };
+
+  AEBridge.prototype.listLayerTiming = function (options) {
+    return this.callTool("atom_listLayerTiming", options || {});
+  };
+
+  AEBridge.prototype.listOutOfRangeLayers = function (options) {
+    return this.callTool("atom_listOutOfRangeLayers", options || {});
+  };
+
+  AEBridge.prototype.listTimeRemapLayers = function (options) {
+    return this.callTool("atom_listTimeRemapLayers", options || {});
+  };
+
+  AEBridge.prototype.listFrameRateSummary = function (options) {
+    return this.callTool("atom_listFrameRateSummary", options || {});
+  };
+
+  AEBridge.prototype.listResolutionSummary = function (options) {
+    return this.callTool("atom_listResolutionSummary", options || {});
+  };
+
+  AEBridge.prototype.listDurationSummary = function (options) {
+    return this.callTool("atom_listDurationSummary", options || {});
+  };
+
+  AEBridge.prototype.listNestedCompTiming = function (options) {
+    return this.callTool("atom_listNestedCompTiming", options || {});
+  };
+
+  AEBridge.prototype.listLayerBounds = function (options) {
+    return this.callTool("atom_listLayerBounds", options || {});
+  };
+
   AEBridge.prototype.saveProject = function () {
     var self = this;
     return this.requireInit()
@@ -5250,6 +5290,16 @@
       { name: "list_comp_consumers", description: "Read-only list of downstream comps consuming each source comp.", inputSchema: { type: "object", properties: {} } },
       { name: "list_layer_sources", description: "Read-only list of layer source items.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
       { name: "list_solids", description: "Read-only list of solid footage items.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_comp_settings", description: "Read-only list of comp dimensions, duration, fps, pixel aspect, and renderer.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_work_areas", description: "Read-only list of comp work area ranges.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_layer_timing", description: "Read-only list of layer start, in/out, and stretch values.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
+      { name: "list_out_of_range_layers", description: "Read-only list of layers extending beyond comp timing bounds.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_time_remap_layers", description: "Read-only list of time-remapped layers.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_frame_rate_summary", description: "Read-only summary of comp frame rates.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_resolution_summary", description: "Read-only summary of comp resolutions.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_duration_summary", description: "Read-only list of comp durations and frame counts.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_nested_comp_timing", description: "Read-only list of precomp layer timing vs source duration.", inputSchema: { type: "object", properties: {} } },
+      { name: "list_layer_bounds", description: "Read-only sourceRectAtTime bounds for layers that expose bounds.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
       { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
       { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
@@ -5705,6 +5755,16 @@
     if (name === "list_comp_consumers") return this.traceToolPromise(name, this.bridge.listCompConsumers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Comp consumers", text: String(text || "") }]); }));
     if (name === "list_layer_sources") return this.traceToolPromise(name, this.bridge.listLayerSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer sources", text: String(text || "") }]); }));
     if (name === "list_solids") return this.traceToolPromise(name, this.bridge.listSolids(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Solids", text: String(text || "") }]); }));
+    if (name === "list_comp_settings") return this.traceToolPromise(name, this.bridge.listCompSettings(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Comp settings", text: String(text || "") }]); }));
+    if (name === "list_work_areas") return this.traceToolPromise(name, this.bridge.listWorkAreas(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Comp work areas", text: String(text || "") }]); }));
+    if (name === "list_layer_timing") return this.traceToolPromise(name, this.bridge.listLayerTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer timing", text: String(text || "") }]); }));
+    if (name === "list_out_of_range_layers") return this.traceToolPromise(name, this.bridge.listOutOfRangeLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Out-of-range layers", text: String(text || "") }]); }));
+    if (name === "list_time_remap_layers") return this.traceToolPromise(name, this.bridge.listTimeRemapLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Time remap layers", text: String(text || "") }]); }));
+    if (name === "list_frame_rate_summary") return this.traceToolPromise(name, this.bridge.listFrameRateSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Frame rate summary", text: String(text || "") }]); }));
+    if (name === "list_resolution_summary") return this.traceToolPromise(name, this.bridge.listResolutionSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Resolution summary", text: String(text || "") }]); }));
+    if (name === "list_duration_summary") return this.traceToolPromise(name, this.bridge.listDurationSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duration summary", text: String(text || "") }]); }));
+    if (name === "list_nested_comp_timing") return this.traceToolPromise(name, this.bridge.listNestedCompTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Nested comp timing", text: String(text || "") }]); }));
+    if (name === "list_layer_bounds") return this.traceToolPromise(name, this.bridge.listLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer bounds", text: String(text || "") }]); }));
     if (name === "list_checkpoints") {
       return this.traceToolPromise(name, this.bridge.listCheckpoints(toolArgs).then(function (result) {
         var filtered = filterCheckpointManifest(result, toolArgs);
@@ -5989,7 +6049,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.3" }
+        serverInfo: { name: "atom-ae", version: "V6.7.4" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7864,6 +7924,46 @@
 
   bindButtonAction("solidsBtn", function () {
     return runReadonlyAeReport("Solids listed", bridge.listSolids({}));
+  });
+
+  bindButtonAction("compSettingsBtn", function () {
+    return runReadonlyAeReport("Comp settings listed", bridge.listCompSettings({ limit: 1000 }));
+  });
+
+  bindButtonAction("workAreasBtn", function () {
+    return runReadonlyAeReport("Comp work areas listed", bridge.listWorkAreas({}));
+  });
+
+  bindButtonAction("layerTimingBtn", function () {
+    return runReadonlyAeReport("Layer timing listed", bridge.listLayerTiming({ limit: 1000 }));
+  });
+
+  bindButtonAction("outOfRangeBtn", function () {
+    return runReadonlyAeReport("Out-of-range layers listed", bridge.listOutOfRangeLayers({}));
+  });
+
+  bindButtonAction("timeRemapBtn", function () {
+    return runReadonlyAeReport("Time remap layers listed", bridge.listTimeRemapLayers({}));
+  });
+
+  bindButtonAction("frameRatesBtn", function () {
+    return runReadonlyAeReport("Frame rate summary listed", bridge.listFrameRateSummary({}));
+  });
+
+  bindButtonAction("resolutionsBtn", function () {
+    return runReadonlyAeReport("Resolution summary listed", bridge.listResolutionSummary({}));
+  });
+
+  bindButtonAction("durationsBtn", function () {
+    return runReadonlyAeReport("Duration summary listed", bridge.listDurationSummary({}));
+  });
+
+  bindButtonAction("nestedTimingBtn", function () {
+    return runReadonlyAeReport("Nested comp timing listed", bridge.listNestedCompTiming({}));
+  });
+
+  bindButtonAction("layerBoundsBtn", function () {
+    return runReadonlyAeReport("Layer bounds listed", bridge.listLayerBounds({ limit: 1000 }));
   });
 
   bindButtonAction("expressionsBtn", function () {

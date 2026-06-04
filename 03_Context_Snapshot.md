@@ -100,3 +100,22 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.3-08 Consumers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Consumers`. Expected: log block starts with `Comp consumers: N`, followed by `Source comp "..." [ID] | consumers=N` sections.
 - [ ] V6.7.3-09 Sources. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Sources`. Expected: log block starts with `Layer sources: N`, followed by rows containing `source=[ID] "name" | sourceType=comp/footage/item`.
 - [ ] V6.7.3-10 Solids. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Solids`. Expected: log block starts with `Solids: N`, followed by rows containing `widthxheight | color=[...]`.
+
+## 2026-06-04 23:10 - V6.7.4 pending AE verification queue
+- [ ] V6.7.4-01 Comp Settings. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Comp Settings`. Expected: log block starts with `Comp settings: N`, followed by rows containing size, duration, fps, pixelAspect, and renderer.
+- [ ] V6.7.4-02 Work Areas. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Work Areas`. Expected: log block starts with `Comp work areas: N`, followed by `workArea=start-end | duration=N` rows.
+- [ ] V6.7.4-03 Timing. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Timing`. Expected: log block starts with `Layer timing: N`, followed by rows containing `start=... | in-out=... | stretch=...`.
+- [ ] V6.7.4-04 Out Range. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Out Range`. Expected: log block starts with `Out-of-range layers: N`; `0` is valid, otherwise rows include comp duration and in/out.
+- [ ] V6.7.4-05 Time Remap. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Time Remap`. Expected: log block starts with `Time remap layers: N`, followed by rows containing `enabled=Y/N | keys=N` when present.
+- [ ] V6.7.4-06 FPS. Path: `AE > TaoAtom（重构ing 主面板 > Tools > FPS`. Expected: log block starts with `Frame rates: N`, includes `fps | comps`.
+- [ ] V6.7.4-07 Resolutions. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Resolutions`. Expected: log block starts with `Resolutions: N`, includes `size | comps`.
+- [ ] V6.7.4-08 Durations. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Durations`. Expected: log block starts with `Comp durations: N`, followed by rows containing `duration=N | frames=N`.
+- [ ] V6.7.4-09 Nested Timing. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Nested Timing`. Expected: log block starts with `Nested comp timing: N`, followed by rows containing source comp duration and layer duration.
+- [ ] V6.7.4-10 Bounds. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Bounds`. Expected: log block starts with `Layer bounds: N`, followed by sourceRect bounds rows where AE exposes them.
+
+## 2026-06-04 23:10 - Codex quota continue monitor status
+- Script path: `tools/codex_quota_continue_monitor.py`.
+- Dependency check: `requests`, `pywinauto`, and `pyperclip` are installed.
+- Self-test result: `SELF_TEST=1` passed JSON retry parsing, log retry parsing, `CONTINUE_TEXT='继续'`, and matched one Codex window titled `Codex`.
+- Runtime status: background process restarted with `python -u`; live log path is `tools/codex_quota_continue_monitor.out.log`.
+- Current data-source issue: default `http://127.0.0.1:4000/status` returns HTTP 404, so automatic continue will not trigger until a valid CC Switch status URL or `CCSWITCH_LOG_FILE` is provided.
