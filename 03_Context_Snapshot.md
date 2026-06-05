@@ -307,3 +307,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.9-08 Surface Hidden. Path: apply any filter, then `AE > TaoAtom（重构ing 主面板 > Tools > Surface Hidden`. Expected: hidden button table reflects current filter state, or clear no-hidden row.
 - [ ] V6.8.9-09 Surface Acceptance. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Acceptance`. Expected: missing handlers, duplicate ids, long labels, duplicate labels, and primary flow checks show PASS or actionable CHECK.
 - [ ] V6.8.9-10 Export Surface Report. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Surface Report`. Expected: writes `_surface_report.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.9.0 pending AE verification queue
+- [ ] V6.9.0-01 Acceptance Overview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Overview`. Expected: integrated overview table lists audit, fixture, runtime, surface, and registry areas.
+- [ ] V6.9.0-02 Acceptance Audit. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Audit`. Expected: latest audit, failures, coverage, side effects, and evidence checks appear.
+- [ ] V6.9.0-03 Acceptance Fixture. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Fixture`. Expected: fixture checklist/gaps/text/timeline/scene checks appear.
+- [ ] V6.9.0-04 Acceptance Runtime. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Runtime`. Expected: runtime overview, models, MCP, bridge, and smoke checks appear.
+- [ ] V6.9.0-05 Acceptance Registry. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Registry`. Expected: registry overview, handlers, unbound, duplicates, and surface acceptance checks appear.
+- [ ] V6.9.0-06 Acceptance Routes. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Routes`. Expected: route overview/init/readonly/checkpoint guard/smoke checks appear.
+- [ ] V6.9.0-07 Acceptance Checkpoints. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Checkpoints`. Expected: checkpoint UX, explicit guard, route guard, smoke, and manifest view checks appear.
+- [ ] V6.9.0-08 Acceptance Preview. Path: run any Preview tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Preview`. Expected: preview evidence/files/missing/size/handoff checks appear.
+- [ ] V6.9.0-09 Acceptance Final. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Final`. Expected: final table aggregates audit, fixture, runtime, registry, routes, checkpoints, preview, and surface.
+- [ ] V6.9.0-10 Export Acceptance Pack. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Acceptance Pack`. Expected: writes `_acceptance_pack.json` under `.tool-exports`.

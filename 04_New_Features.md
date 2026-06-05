@@ -219,3 +219,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.9` checks passed; installed copy contains the product surface buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.9.0 integrated acceptance pack
+- Feature: Added ten integrated acceptance tools: Acceptance Overview, Acceptance Audit, Acceptance Fixture, Acceptance Runtime, Acceptance Registry, Acceptance Routes, Acceptance Checkpoints, Acceptance Preview, Acceptance Final, and Export Acceptance Pack.
+- Purpose: aggregate the audit, fixture, runtime, registry, route, checkpoint, preview, and surface evidence into a single acceptance workflow.
+- Safety boundary: these tools only aggregate existing read-only reports and optionally write a local `.tool-exports/*_acceptance_pack.json` file. They do not mutate AE projects, alter checkpoints, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.9.0` checks passed; installed copy contains the integrated acceptance buttons and handlers.
+- Status: developed, pending AE fixture verification.

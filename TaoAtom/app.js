@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.9", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.9",
+      version: "V6.9.0",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4613,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.9",
+      version: "V6.9.0",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4720,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.9", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.0", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4809,7 +4809,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.9",
+      version: "V6.9.0",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4916,7 +4916,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.9", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.0", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5010,7 +5010,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.9",
+      version: "V6.9.0",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5124,13 +5124,145 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.9",
+      version: "V6.9.0",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
       rows: surfaceRows()
     };
     return writeToolExport("surface_report", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function acceptanceSafeCall(label, fn) {
+    try {
+      return { label: label, ok: true, text: String(fn() || "") };
+    } catch (err) {
+      return { label: label, ok: false, text: String(err && err.message ? err.message : err) };
+    }
+  }
+
+  function acceptanceRows(items) {
+    var rows = [];
+    for (var i = 0; i < items.length; i++) rows.push([items[i].label, items[i].ok ? "PASS" : "CHECK", String(items[i].text || "").split(/\r?\n/)[0].slice(0, 180)]);
+    return rows;
+  }
+
+  function acceptanceOverviewText() {
+    var items = [
+      acceptanceSafeCall("audit latest", latestAuditText),
+      acceptanceSafeCall("fixture checklist", fixtureChecklistText),
+      acceptanceSafeCall("runtime smoke", runtimeSmokeText),
+      acceptanceSafeCall("surface acceptance", surfaceAcceptanceText),
+      acceptanceSafeCall("registry unbound", registryUnboundText)
+    ];
+    return buildPanelTable("Integrated acceptance overview", ["area", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceAuditText() {
+    var items = [
+      acceptanceSafeCall("latest audit", latestAuditText),
+      acceptanceSafeCall("audit failures", auditFailuresText),
+      acceptanceSafeCall("audit coverage", auditCoverageText),
+      acceptanceSafeCall("audit side effects", auditSideEffectsText),
+      acceptanceSafeCall("audit evidence", auditEvidenceText)
+    ];
+    return buildPanelTable("Integrated acceptance audit", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceFixtureText() {
+    var items = [
+      acceptanceSafeCall("fixture checklist", fixtureChecklistText),
+      acceptanceSafeCall("fixture gaps", fixtureGapsText),
+      acceptanceSafeCall("fixture text", fixtureTextText),
+      acceptanceSafeCall("fixture timeline", fixtureTimelineText),
+      acceptanceSafeCall("fixture scene", fixtureSceneText)
+    ];
+    return buildPanelTable("Integrated acceptance fixture", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceRuntimeText() {
+    var items = [
+      acceptanceSafeCall("runtime overview", runtimeOverviewText),
+      acceptanceSafeCall("runtime models", runtimeModelsText),
+      acceptanceSafeCall("runtime MCP", runtimeMcpText),
+      acceptanceSafeCall("runtime bridge", runtimeBridgeText),
+      acceptanceSafeCall("runtime smoke", runtimeSmokeText)
+    ];
+    return buildPanelTable("Integrated acceptance runtime", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceRegistryText() {
+    var items = [
+      acceptanceSafeCall("registry overview", registryOverviewText),
+      acceptanceSafeCall("registry handlers", registryHandlersText),
+      acceptanceSafeCall("registry unbound", registryUnboundText),
+      acceptanceSafeCall("registry duplicates", registryDuplicatesText),
+      acceptanceSafeCall("surface acceptance", surfaceAcceptanceText)
+    ];
+    return buildPanelTable("Integrated acceptance registry", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceRoutesText() {
+    var items = [
+      acceptanceSafeCall("route overview", routeOverviewText),
+      acceptanceSafeCall("route init", routeInitContractText),
+      acceptanceSafeCall("route readonly", routeReadonlyText),
+      acceptanceSafeCall("route checkpoint guard", routeCheckpointGuardText),
+      acceptanceSafeCall("route smoke", routeSmokeText)
+    ];
+    return buildPanelTable("Integrated acceptance routes", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceCheckpointsText() {
+    var items = [
+      acceptanceSafeCall("checkpoint UX", checkpointUxText),
+      acceptanceSafeCall("checkpoint explicit guard", checkpointExplicitGuardText),
+      acceptanceSafeCall("checkpoint route guard", checkpointRouteGuardText),
+      acceptanceSafeCall("checkpoint smoke", checkpointSmokeText),
+      acceptanceSafeCall("checkpoint manifest view", checkpointManifestViewText)
+    ];
+    return buildPanelTable("Integrated acceptance checkpoints", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptancePreviewText() {
+    var items = [
+      acceptanceSafeCall("preview evidence", previewEvidenceText),
+      acceptanceSafeCall("preview files", previewFilesText),
+      acceptanceSafeCall("preview missing", previewMissingText),
+      acceptanceSafeCall("preview size", previewSizeText),
+      acceptanceSafeCall("preview handoff", previewHandoffText)
+    ];
+    return buildPanelTable("Integrated acceptance preview", ["check", "status", "summary"], acceptanceRows(items));
+  }
+
+  function acceptanceFinalText() {
+    var items = [
+      acceptanceSafeCall("audit", acceptanceAuditText),
+      acceptanceSafeCall("fixture", acceptanceFixtureText),
+      acceptanceSafeCall("runtime", acceptanceRuntimeText),
+      acceptanceSafeCall("registry", acceptanceRegistryText),
+      acceptanceSafeCall("routes", acceptanceRoutesText),
+      acceptanceSafeCall("checkpoints", acceptanceCheckpointsText),
+      acceptanceSafeCall("preview", acceptancePreviewText),
+      acceptanceSafeCall("surface", surfaceAcceptanceText)
+    ];
+    return buildPanelTable("Integrated acceptance final", ["area", "status", "summary"], acceptanceRows(items));
+  }
+
+  function exportAcceptancePackText() {
+    var sections = {
+      overview: acceptanceSafeCall("overview", acceptanceOverviewText),
+      audit: acceptanceSafeCall("audit", acceptanceAuditText),
+      fixture: acceptanceSafeCall("fixture", acceptanceFixtureText),
+      runtime: acceptanceSafeCall("runtime", acceptanceRuntimeText),
+      registry: acceptanceSafeCall("registry", acceptanceRegistryText),
+      routes: acceptanceSafeCall("routes", acceptanceRoutesText),
+      checkpoints: acceptanceSafeCall("checkpoints", acceptanceCheckpointsText),
+      preview: acceptanceSafeCall("preview", acceptancePreviewText),
+      final: acceptanceSafeCall("final", acceptanceFinalText)
+    };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.0", sections: sections };
+    return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -6497,7 +6629,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.9';",
+      "$.global.CEP_PanelVersion = 'V6.9.0';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7910,7 +8042,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.9" }
+        serverInfo: { name: "atom-ae", version: "V6.9.0" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -10388,6 +10520,46 @@
 
   bindButtonAction("exportSurfaceReportBtn", function () {
     return exportSurfaceReportText();
+  });
+
+  bindButtonAction("acceptanceOverviewBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance overview listed", Promise.resolve(acceptanceOverviewText()));
+  });
+
+  bindButtonAction("acceptanceAuditBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance audit listed", Promise.resolve(acceptanceAuditText()));
+  });
+
+  bindButtonAction("acceptanceFixtureBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance fixture listed", Promise.resolve(acceptanceFixtureText()));
+  });
+
+  bindButtonAction("acceptanceRuntimeBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance runtime listed", Promise.resolve(acceptanceRuntimeText()));
+  });
+
+  bindButtonAction("acceptanceRegistryBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance registry listed", Promise.resolve(acceptanceRegistryText()));
+  });
+
+  bindButtonAction("acceptanceRoutesBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance routes listed", Promise.resolve(acceptanceRoutesText()));
+  });
+
+  bindButtonAction("acceptanceCheckpointsBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance checkpoints listed", Promise.resolve(acceptanceCheckpointsText()));
+  });
+
+  bindButtonAction("acceptancePreviewBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance preview listed", Promise.resolve(acceptancePreviewText()));
+  });
+
+  bindButtonAction("acceptanceFinalBtn", function () {
+    return runReadonlyAeReport("Integrated acceptance final listed", Promise.resolve(acceptanceFinalText()));
+  });
+
+  bindButtonAction("exportAcceptancePackBtn", function () {
+    return exportAcceptancePackText();
   });
 
   bindButtonAction("toolHealthBtn", function () {
