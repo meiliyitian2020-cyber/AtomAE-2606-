@@ -302,3 +302,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.9`; static scan confirmed `route_history`, `localAgentRouteHistoryText`, and no missing execute branches.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:15 - V7.0.0 exportable local route history
+- Feature: Added `export_route_history` natural-language intent, writing `_local_route_history.json` under `.tool-exports`.
+- Product direction: The Agent surface now has a machine-readable trace export for local/guarded routing behavior.
+- Safety boundary: Export is read-only local JSON evidence. It does not mutate AE projects, alter checkpoints, execute scripts, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.0`; static scan confirmed `export_route_history`, `exportLocalAgentRouteHistoryText`, and no missing execute branches.
+- Status: developed, pending AE verification.

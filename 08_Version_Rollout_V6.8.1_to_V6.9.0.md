@@ -328,3 +328,20 @@ Verification items:
 - [ ] History includes mode
 - [ ] History retained within runtime
 - [ ] History resets after reload
+
+### V7.0.0 - Exportable Local Route History
+
+Goal: export local/guarded Agent route history as machine-readable JSON evidence.
+
+Verification items:
+
+- [ ] Chinese export route history
+- [ ] English export route history
+- [ ] Export contains version
+- [ ] Export contains generatedAt
+- [ ] Export contains routes array
+- [ ] Export after overview
+- [ ] Export after guard
+- [ ] Export JSON parses
+- [ ] Export route card
+- [ ] Export remains read-only

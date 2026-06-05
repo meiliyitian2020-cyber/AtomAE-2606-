@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.9";
+  var TAOATOM_VERSION = "V7.0.0";
 
   function $(id) {
     return document.getElementById(id);
@@ -3725,7 +3725,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.9", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3911,7 +3911,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.9",
+      version: "V7.0.0",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4618,7 +4618,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.9",
+      version: "V7.0.0",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4725,7 +4725,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.9", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.0", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4814,7 +4814,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.9",
+      version: "V7.0.0",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4921,7 +4921,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.9", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.0", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5015,7 +5015,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.9",
+      version: "V7.0.0",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5146,7 +5146,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.9",
+      version: "V7.0.0",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5283,7 +5283,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.9", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.0", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6653,7 +6653,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.9';",
+      "$.global.CEP_PanelVersion = 'V7.0.0';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8066,7 +8066,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.9" }
+        serverInfo: { name: "atom-ae", version: "V7.0.0" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9262,6 +9262,7 @@
     }
     function match(re) { return re.test(text); }
     if (containsAny(["devtools", "dev tools", "\u5de5\u5177", "\u8bca\u65ad\u9762\u677f", "\u5f00\u53d1\u8005"])) return { id: "devtools", label: "Open DevTools" };
+    if (containsAny(["\u5bfc\u51fa\u8def\u7531\u5386\u53f2", "\u5bfc\u51fa\u8def\u7531\u8bb0\u5f55", "export route history", "export local routes"])) return { id: "export_route_history", label: "Export local route history" };
     if (containsAny(["\u8def\u7531\u5386\u53f2", "\u8def\u7531\u8bb0\u5f55", "route history", "local routes"])) return { id: "route_history", label: "Show local route history" };
     if (containsAny(["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"])) return { id: "health", label: "Runtime health" };
     if (containsAny(["\u521d\u59cb\u5316", "init", "bridge"]) || match(/\u8fde\u63a5\s*ae/)) return { id: "init", label: "Initialize AE" };
@@ -9296,6 +9297,7 @@
     var text = String(task || "").toLowerCase();
     var dictionary = {
       devtools: ["devtools", "dev tools", "\u5de5\u5177", "\u8bca\u65ad\u9762\u677f", "\u5f00\u53d1\u8005"],
+      export_route_history: ["\u5bfc\u51fa\u8def\u7531\u5386\u53f2", "\u5bfc\u51fa\u8def\u7531\u8bb0\u5f55", "export route history", "export local routes"],
       route_history: ["\u8def\u7531\u5386\u53f2", "\u8def\u7531\u8bb0\u5f55", "route history", "local routes"],
       health: ["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"],
       init: ["\u521d\u59cb\u5316", "init", "bridge", "\u8fde\u63a5"],
@@ -9372,6 +9374,14 @@
     }
     if (!rows.length) rows.push(["-", "-", "-", "-", "No local routes recorded in this panel runtime"]);
     return buildPanelTable("Local agent route history", ["#", "mode", "intent", "createdAt", "task"], rows);
+  }
+
+  function exportLocalAgentRouteHistoryText() {
+    return writeToolExport("local_route_history", "json", JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      version: TAOATOM_VERSION,
+      routes: localAgentRouteHistory
+    }, null, 2));
   }
 
   function runGuardedAgentIntent(task, guard) {
@@ -9492,6 +9502,7 @@
           return "DevTools opened.";
         }
         if (intent.id === "route_history") return localAgentRouteHistoryText();
+        if (intent.id === "export_route_history") return exportLocalAgentRouteHistoryText();
         if (intent.id === "health") {
           return runCurrentModelHealthCheck({ skipSave: false }).then(function () {
             return "Runtime health check completed.";

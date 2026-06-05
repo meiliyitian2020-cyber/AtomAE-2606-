@@ -432,3 +432,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.9-08 History includes mode. Path: mix local and guarded requests, then `路由历史`. Expected: mode column distinguishes `local_intent` and `guarded_intent`.
 - [ ] V6.9.9-09 History stays in current panel runtime. Path: run several routes without reload, then `路由历史`. Expected: route rows are retained.
 - [ ] V6.9.9-10 History resets after reload. Path: reload/reopen panel, then `路由历史`. Expected: previous runtime rows are gone.
+
+## 2026-06-05 15:15 - V7.0.0 pending AE verification queue
+- [ ] V7.0.0-01 Export route history Chinese. Path: enter `导出路由历史`, click Send. Expected: output writes `_local_route_history.json`.
+- [ ] V7.0.0-02 Export route history English. Path: enter `export route history`, click Send. Expected: output writes `_local_route_history.json`.
+- [ ] V7.0.0-03 Export contains version. Path: open exported JSON. Expected: `version` is `V7.0.0`.
+- [ ] V7.0.0-04 Export contains generatedAt. Path: open exported JSON. Expected: `generatedAt` exists.
+- [ ] V7.0.0-05 Export contains routes array. Path: open exported JSON. Expected: `routes` is an array.
+- [ ] V7.0.0-06 Export after overview. Path: run `项目概览`, then `导出路由历史`. Expected: routes array includes overview/local_intent.
+- [ ] V7.0.0-07 Export after guard. Path: run `删除图层`, then `导出路由历史`. Expected: routes array includes guarded_intent/guard_delete.
+- [ ] V7.0.0-08 Export path parses. Path: parse latest `_local_route_history.json` with Node/PowerShell. Expected: JSON parses.
+- [ ] V7.0.0-09 Export route card. Path: enter `导出路由历史`. Expected: route card shows `Intent: export_route_history`.
+- [ ] V7.0.0-10 Export stays read-only. Path: compare AE project after export. Expected: no project/layer/checkpoint mutation from exporting route history.
