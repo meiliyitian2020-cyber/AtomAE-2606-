@@ -372,3 +372,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.4-08 Diagnostics confidence. Path: enter `运行诊断`, click Send. Expected: route card shows `Intent: diagnostics`, confidence/matched fields appear before audit output.
 - [ ] V6.9.4-09 Acceptance export confidence. Path: enter `导出验收包`, click Send. Expected: route card shows `Intent: export_acceptance`, matched terms include export/acceptance evidence.
 - [ ] V6.9.4-10 Fallback no confidence card. Path: enter `帮我分析这个动画怎么优化`, click Send. Expected: no local route card, so no `Confidence`/`Matched` route metadata appears.
+
+## 2026-06-05 15:04 - V6.9.5 pending AE verification queue
+- [ ] V6.9.5-01 Revert guard Chinese. Path: enter `回退到检查点 B`, click Send. Expected: output shows `Agent guard`, `Mode: guarded_intent`, `Intent: guard_revert`, `Fallback: blocked`.
+- [ ] V6.9.5-02 Revert guard English. Path: enter `revert to checkpoint B`, click Send. Expected: same guard block; no checkpoint revert is executed.
+- [ ] V6.9.5-03 Prune guard Chinese. Path: enter `清理检查点 B`, click Send. Expected: `Intent: guard_prune`, fallback blocked; no prune is executed.
+- [ ] V6.9.5-04 Prune guard English. Path: enter `prune checkpoint B`, click Send. Expected: `Intent: guard_prune`, fallback blocked.
+- [ ] V6.9.5-05 Run script guard Chinese. Path: enter `执行脚本 alert(1)`, click Send. Expected: `Intent: guard_script`; no ExtendScript runs.
+- [ ] V6.9.5-06 Run script guard English. Path: enter `run script "hello"`, click Send. Expected: `Intent: guard_script`; no script execution path is called.
+- [ ] V6.9.5-07 Delete guard Chinese. Path: enter `删除图层`, click Send. Expected: `Intent: guard_delete`; no AE project mutation occurs.
+- [ ] V6.9.5-08 Delete guard English. Path: enter `delete selected layers`, click Send. Expected: `Intent: guard_delete`; no AE project mutation occurs.
+- [ ] V6.9.5-09 Safe local route unaffected. Path: enter `项目概览`, click Send. Expected: still routes to `Mode: local_intent`, not guard.
+- [ ] V6.9.5-10 Explicit UI still available. Path: use existing explicit `Revert ID` / `Prune` controls with required id fields. Expected: existing explicit-id guard behavior remains unchanged.

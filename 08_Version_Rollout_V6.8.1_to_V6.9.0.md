@@ -243,3 +243,20 @@ Verification items:
 - [ ] Diagnostics confidence evidence
 - [ ] Acceptance export confidence evidence
 - [ ] Unknown request has no confidence card
+
+### V6.9.5 - Guarded Natural-language Intents
+
+Goal: block broad destructive natural-language requests and require explicit guarded UI/tool paths.
+
+Verification items:
+
+- [ ] Chinese checkpoint revert guard
+- [ ] English checkpoint revert guard
+- [ ] Chinese checkpoint prune guard
+- [ ] English checkpoint prune guard
+- [ ] Chinese script execution guard
+- [ ] English script execution guard
+- [ ] Chinese delete/remove guard
+- [ ] English delete/remove guard
+- [ ] Safe overview route still works
+- [ ] Explicit guarded UI controls remain available

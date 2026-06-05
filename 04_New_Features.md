@@ -262,3 +262,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.4`; static scan confirmed `Confidence`, `Matched`, and `enrichLocalAgentIntent`.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:04 - V6.9.5 guarded natural-language intents
+- Feature: Added a guard preflight for destructive or explicit-confirmation natural-language requests: checkpoint revert, checkpoint prune, ExtendScript execution, and delete/remove operations.
+- Product direction: Ordinary users can type freely, but TaoAtom will not silently execute high-risk operations from broad natural language.
+- Safety boundary: Guarded intents produce an `Agent guard` block with `Fallback: blocked`. They do not execute revert, prune, script, delete, authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.5`; static scan confirmed `detectGuardedAgentIntent`, `guarded_intent`, and blocked fallback output.
+- Status: developed, pending AE verification.

@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.4";
+  var TAOATOM_VERSION = "V6.9.5";
 
   function $(id) {
     return document.getElementById(id);
@@ -3724,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.5", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.4",
+      version: "V6.9.5",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.4",
+      version: "V6.9.5",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.4", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.5", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.4",
+      version: "V6.9.5",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.4", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.5", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.4",
+      version: "V6.9.5",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.4",
+      version: "V6.9.5",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.4", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.5", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.4';",
+      "$.global.CEP_PanelVersion = 'V6.9.5';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.4" }
+        serverInfo: { name: "atom-ae", version: "V6.9.5" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9307,6 +9307,55 @@
     return intent;
   }
 
+  function detectGuardedAgentIntent(task) {
+    var text = String(task || "").toLowerCase();
+    function containsAny(words) {
+      for (var i = 0; i < words.length; i++) {
+        if (text.indexOf(String(words[i]).toLowerCase()) >= 0) return true;
+      }
+      return false;
+    }
+    if (containsAny(["revert", "\u56de\u9000", "\u6062\u590d\u5230", "\u64a4\u56de\u5230"])) return { id: "guard_revert", label: "Checkpoint revert requires explicit checkpoint id" };
+    if (containsAny(["prune", "\u6e05\u7406\u68c0\u67e5\u70b9", "\u5220\u9664\u68c0\u67e5\u70b9"])) return { id: "guard_prune", label: "Checkpoint prune requires explicit checkpoint id" };
+    if (containsAny(["run script", "extendscript", "\u6267\u884c\u811a\u672c", "\u8fd0\u884c\u811a\u672c"])) return { id: "guard_script", label: "Script execution requires explicit script input" };
+    if (containsAny(["delete", "remove", "\u5220\u9664", "\u79fb\u9664"])) return { id: "guard_delete", label: "Destructive project changes require explicit tool flow" };
+    return null;
+  }
+
+  function runGuardedAgentIntent(task, guard) {
+    var session = ensureCurrentSession(summarizeTitle(task));
+    appendSessionMessage(session, "user", task, { command: "guarded_agent_intent", toolName: guard.id });
+    updateSessionRuntimeState(session, {
+      status: "guarded_intent_blocked",
+      connectionStall: "none",
+      retryCount: 0,
+      lastError: "",
+      lastRunStartedAt: Date.now(),
+      lastRunFinishedAt: Date.now(),
+      lastModel: "guard",
+      lastModelId: guard.id
+    });
+    var result = {
+      summaryText: "Guarded intent blocked: " + guard.label,
+      blocks: [{
+        type: "kv",
+        title: "Agent guard",
+        entries: [
+          { label: "Mode", value: "guarded_intent" },
+          { label: "Intent", value: guard.id },
+          { label: "Reason", value: guard.label },
+          { label: "Fallback", value: "blocked" },
+          { label: "Task", value: task }
+        ]
+      }]
+    };
+    appendSessionMessage(session, "assistant", formatOutputValue(result), { command: "guarded_agent_intent", toolName: guard.id });
+    saveAppState();
+    renderSessionList();
+    setStatus("Guarded: " + guard.label, "warn");
+    return Promise.resolve(result);
+  }
+
   function runLocalAgentIntent(task, intent) {
     var session = ensureCurrentSession(summarizeTitle(task));
     appendSessionMessage(session, "user", task, { command: "local_agent_intent", toolName: intent.id });
@@ -9441,6 +9490,13 @@
     if (!task) {
       setStatus("请输入任务。");
       return Promise.resolve();
+    }
+    var guardedIntent = detectGuardedAgentIntent(task);
+    if (guardedIntent) {
+      clearPreviewGallery();
+      runner.resetLog();
+      setOutput("");
+      return runGuardedAgentIntent(task, guardedIntent);
     }
     var localIntent = enrichLocalAgentIntent(task, detectLocalAgentIntent(task));
     if (localIntent) {
