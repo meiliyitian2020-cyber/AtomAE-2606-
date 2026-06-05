@@ -283,3 +283,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.7-08 Preview Missing. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Missing`. Expected: has image/has json/latest exists checks show PASS or CHECK.
 - [ ] V6.8.7-09 Preview Handoff. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Handoff`. Expected: handoff steps for preview validation appear.
 - [ ] V6.8.7-10 Export Preview Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Preview Evidence`. Expected: writes `_preview_evidence.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.8 pending AE verification queue
+- [ ] V6.8.8-01 Runtime Overview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Overview`. Expected: output starts with `Runtime overview` and shows model, healthModel, session, status, stall, MCP running/port, and runtime log path.
+- [ ] V6.8.8-02 Runtime Detection. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Detection`. Expected: JSON-like local detection output appears for Codex/Claude/OpenCode/runtime paths.
+- [ ] V6.8.8-03 Runtime Models. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Models`. Expected: model health table lists codex, claude, and opencode with status/label/localOk/mcpOk/checkedAt.
+- [ ] V6.8.8-04 Runtime MCP. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime MCP`. Expected: running flag, port, tool count, and health URL appear.
+- [ ] V6.8.8-05 Runtime Bridge. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Bridge`. Expected: bridge initialized/CSInterface/lastCheckpointId state appears.
+- [ ] V6.8.8-06 Runtime Session. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Session`. Expected: session runtime status, stall, retry count, last error, start/finish times, and last model appear.
+- [ ] V6.8.8-07 Runtime Paths. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Paths`. Expected: extension root, tool export dir, runtime log, state/settings/history paths appear.
+- [ ] V6.8.8-08 Runtime Log Tail. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Log Tail`. Expected: latest runtime log tail appears, or a clear no-log message.
+- [ ] V6.8.8-09 Runtime Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Smoke`. Expected: CEP node, bridge object, MCP server, runtime state, and detection cache checks show PASS or actionable CHECK.
+- [ ] V6.8.8-10 Export Runtime Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Runtime Evidence`. Expected: writes `_runtime_evidence.json` under `.tool-exports`.

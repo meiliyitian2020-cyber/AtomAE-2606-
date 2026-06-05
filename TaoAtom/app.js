@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.7", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.8", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.7",
+      version: "V6.8.8",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4613,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.7",
+      version: "V6.8.8",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4720,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.7", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.8", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4809,7 +4809,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.7",
+      version: "V6.8.8",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4916,8 +4916,109 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.7", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.8", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function runtimeCurrentState() {
+    var session = getCurrentSession();
+    return {
+      session: session,
+      runtimeState: normalizeRuntimeState(session && session.runtimeState),
+      settings: getRuntimeSettings ? getRuntimeSettings() : {},
+      detection: appState && appState.settings ? appState.settings.lastDetection : null,
+      health: appState && appState.settings ? appState.settings.modelHealth || {} : {}
+    };
+  }
+
+  function runtimeOverviewText() {
+    var state = runtimeCurrentState();
+    return ["Runtime overview", "model=" + getPreferredModel(), "healthModel=" + getCurrentHealthModel(), "session=" + String(state.session && state.session.id || "-"), "status=" + String(state.runtimeState.status || "-"), "stall=" + String(state.runtimeState.connectionStall || "none"), "mcpRunning=" + (mcpServer && mcpServer.isRunning() ? "Y" : "N"), "mcpPort=" + String(mcpServer && mcpServer.port || 0), "log=" + String(runtimeLogger.getLogPath() || "-")].join("\n");
+  }
+
+  function runtimeDetectionText() {
+    var detection = runtimeCurrentState().detection || detectLocalTools();
+    return ["Runtime detection", JSON.stringify(detection, null, 2)].join("\n");
+  }
+
+  function runtimeModelsText() {
+    var health = runtimeCurrentState().health || {};
+    var rows = [];
+    var models = ["codex", "claude", "opencode"];
+    for (var i = 0; i < models.length; i++) {
+      var row = health[models[i]] || {};
+      rows.push([models[i], row.status || "-", row.label || "-", row.localOk === undefined ? "-" : String(!!row.localOk), row.mcpOk === undefined ? "-" : String(!!row.mcpOk), row.checkedAt ? new Date(Number(row.checkedAt)).toISOString() : "-"]);
+    }
+    return buildPanelTable("Runtime model health", ["model", "status", "label", "localOk", "mcpOk", "checkedAt"], rows);
+  }
+
+  function runtimeMcpText() {
+    return ["Runtime MCP", "running=" + (mcpServer && mcpServer.isRunning() ? "Y" : "N"), "port=" + String(mcpServer && mcpServer.port || 0), "tools=" + String(routeToolList().length), "healthUrl=" + ((mcpServer && mcpServer.port) ? "http://127.0.0.1:" + mcpServer.port + "/health" : "-")].join("\n");
+  }
+
+  function runtimeBridgeText() {
+    return bridgeStateText();
+  }
+
+  function runtimeSessionText() {
+    var state = runtimeCurrentState();
+    var rs = state.runtimeState || {};
+    return buildPanelTable("Runtime session state", ["field", "value"], [
+      ["sessionId", String(state.session && state.session.id || "-")],
+      ["status", String(rs.status || "-")],
+      ["connectionStall", String(rs.connectionStall || "none")],
+      ["retryCount", String(rs.retryCount || 0)],
+      ["lastError", String(rs.lastError || "")],
+      ["lastRunStartedAt", rs.lastRunStartedAt ? new Date(Number(rs.lastRunStartedAt)).toISOString() : "-"],
+      ["lastRunFinishedAt", rs.lastRunFinishedAt ? new Date(Number(rs.lastRunFinishedAt)).toISOString() : "-"],
+      ["lastModel", String(rs.lastModel || rs.lastModelId || "-")]
+    ]);
+  }
+
+  function runtimePathsText() {
+    var rows = [
+      ["extensionRoot", getExtensionRootPath ? getExtensionRootPath() : "-"],
+      ["toolExportDir", getToolExportDir()],
+      ["runtimeLog", runtimeLogger.getLogPath() || "-"],
+      ["statePath", statePath || "-"],
+      ["settingsPath", settingsPath || "-"],
+      ["historyPath", historyPath || "-"]
+    ];
+    return buildPanelTable("Runtime paths", ["name", "path"], rows);
+  }
+
+  function runtimeLogTailText() {
+    var logPath = runtimeLogger.getLogPath();
+    if (!logPath || !fs.existsSync(logPath)) return ["Runtime log tail", "No runtime log file found.", "path=" + String(logPath || "-")].join("\n");
+    var text = fs.readFileSync(logPath, "utf8");
+    var lines = text.split(/\r?\n/).filter(function (line) { return line.length; });
+    return ["Runtime log tail", "path=" + logPath, "lines=" + lines.length, ""].concat(lines.slice(-40)).join("\n");
+  }
+
+  function runtimeSmokeText() {
+    var state = runtimeCurrentState();
+    var rows = [
+      ["cep node", fs && path && processObj ? "PASS" : "CHECK", cepNodeHealthText().replace(/\n/g, " / ")],
+      ["bridge object", bridge ? "PASS" : "FAIL", runtimeBridgeText().replace(/\n/g, " / ")],
+      ["mcp server", mcpServer ? "PASS" : "FAIL", runtimeMcpText().replace(/\n/g, " / ")],
+      ["runtime state", state.runtimeState ? "PASS" : "CHECK", String(state.runtimeState.status || "-")],
+      ["detection cache", state.detection ? "PASS" : "CHECK", state.detection ? "available" : "run Health Check"]
+    ];
+    return buildPanelTable("Runtime smoke", ["check", "status", "detail"], rows);
+  }
+
+  function exportRuntimeEvidenceText() {
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: "V6.8.8",
+      overview: runtimeOverviewText(),
+      detection: runtimeCurrentState().detection || null,
+      health: runtimeCurrentState().health || {},
+      mcp: { running: !!(mcpServer && mcpServer.isRunning()), port: mcpServer && mcpServer.port || 0, tools: routeToolList().length },
+      bridge: { initialized: !!(bridge && bridge.initialized), jsxLoaded: !!(bridge && bridge.jsxLoaded), lastCheckpointId: String(bridge && bridge.lastCheckpointId || "") },
+      paths: { exportDir: getToolExportDir(), runtimeLog: runtimeLogger.getLogPath() || "", statePath: statePath || "", settingsPath: settingsPath || "", historyPath: historyPath || "" }
+    };
+    return writeToolExport("runtime_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -6284,7 +6385,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.7';",
+      "$.global.CEP_PanelVersion = 'V6.8.8';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7697,7 +7798,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.7" }
+        serverInfo: { name: "atom-ae", version: "V6.8.8" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -10095,6 +10196,46 @@
 
   bindButtonAction("exportPreviewEvidenceBtn", function () {
     return exportPreviewEvidenceText();
+  });
+
+  bindButtonAction("runtimeOverviewBtn", function () {
+    return runReadonlyAeReport("Runtime overview listed", Promise.resolve(runtimeOverviewText()));
+  });
+
+  bindButtonAction("runtimeDetectionBtn", function () {
+    return runReadonlyAeReport("Runtime detection listed", Promise.resolve(runtimeDetectionText()));
+  });
+
+  bindButtonAction("runtimeModelsBtn", function () {
+    return runReadonlyAeReport("Runtime model health listed", Promise.resolve(runtimeModelsText()));
+  });
+
+  bindButtonAction("runtimeMcpBtn", function () {
+    return runReadonlyAeReport("Runtime MCP listed", Promise.resolve(runtimeMcpText()));
+  });
+
+  bindButtonAction("runtimeBridgeBtn", function () {
+    return runReadonlyAeReport("Runtime bridge listed", Promise.resolve(runtimeBridgeText()));
+  });
+
+  bindButtonAction("runtimeSessionBtn", function () {
+    return runReadonlyAeReport("Runtime session listed", Promise.resolve(runtimeSessionText()));
+  });
+
+  bindButtonAction("runtimePathsBtn", function () {
+    return runReadonlyAeReport("Runtime paths listed", Promise.resolve(runtimePathsText()));
+  });
+
+  bindButtonAction("runtimeLogTailBtn", function () {
+    return runReadonlyAeReport("Runtime log tail listed", Promise.resolve(runtimeLogTailText()));
+  });
+
+  bindButtonAction("runtimeSmokeBtn", function () {
+    return runReadonlyAeReport("Runtime smoke listed", Promise.resolve(runtimeSmokeText()));
+  });
+
+  bindButtonAction("exportRuntimeEvidenceBtn", function () {
+    return exportRuntimeEvidenceText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

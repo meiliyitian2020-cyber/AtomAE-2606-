@@ -203,3 +203,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.7` checks passed; installed copy contains the preview evidence buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.8 runtime diagnostics handoff
+- Feature: Added ten runtime evidence tools: Runtime Overview, Runtime Detection, Runtime Models, Runtime MCP, Runtime Bridge, Runtime Session, Runtime Paths, Runtime Log Tail, Runtime Smoke, and Export Runtime Evidence.
+- Purpose: gather local runtime, MCP, bridge, model health, session runtime state, and log evidence into a panel-readable handoff.
+- Safety boundary: these tools only read local runtime state, cached detection, MCP metadata, bridge state, and runtime logs, and optionally write a local `.tool-exports/*_runtime_evidence.json` file. They do not start paid flows, alter authorization/trial/payment/license/seat/entitlement logic, or mutate AE projects.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.8` checks passed; installed copy contains the runtime evidence buttons and handlers.
+- Status: developed, pending AE fixture verification.
