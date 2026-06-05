@@ -41,7 +41,7 @@
       buttons[i].className = buttons[i].className.replace(/\s?is-active/g, "") + (active ? " is-active" : "");
       buttons[i].setAttribute("aria-pressed", active ? "true" : "false");
     }
-    setText("workflowViewLabel", next === "chat" ? "Chat" : next === "tools" ? "Tools" : next === "prompt" ? "Prompt" : next === "context" ? "Context" : "Logs");
+    setText("workflowViewLabel", next === "chat" ? "Chat" : next === "tools" ? "DevTools" : next === "prompt" ? "Prompt" : next === "context" ? "Context" : "Logs");
     try {
       window.dispatchEvent(new CustomEvent("taoatom:workflow-view", { detail: { view: next } }));
     } catch (_) {}
@@ -113,7 +113,17 @@
       ["runBtn", "Run ExtendScript"],
       ["previewCurrentBtn", "Preview current"],
       ["previewRangeBtn", "Preview range"],
-      ["previewCustomBtn", "Preview times"]
+      ["previewCustomBtn", "Preview times"],
+      ["agentQuickRunBtn", "Run agent"],
+      ["agentQuickInitBtn", "Initialize AE"],
+      ["agentQuickHealthBtn", "Health check"],
+      ["agentQuickOverviewBtn", "Project overview"],
+      ["agentQuickPreviewBtn", "Preview current"],
+      ["agentQuickCheckpointBtn", "Create checkpoint"],
+      ["agentQuickListCheckpointsBtn", "List checkpoints"],
+      ["agentQuickDiagnosticsBtn", "Run diagnostics"],
+      ["agentQuickAcceptanceBtn", "Acceptance final"],
+      ["agentQuickExportPackBtn", "Export acceptance pack"]
     ];
     for (var i = 0; i < actions.length; i++) {
       (function (id, label) {

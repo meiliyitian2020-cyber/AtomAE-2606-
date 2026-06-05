@@ -175,3 +175,20 @@ Verification items:
 - [ ] Acceptance No Side Effects
 - [ ] Acceptance Version
 - [ ] Acceptance Export Paths
+
+### V6.9.1 - Agent-first Product Surface
+
+Goal: move the normal user flow toward a small-button AE Agent surface while keeping the full diagnostic tool wall behind DevTools.
+
+Verification items:
+
+- [ ] Agent-first default view
+- [ ] Quick Run Agent
+- [ ] Quick Init AE
+- [ ] Quick Health
+- [ ] Quick Overview
+- [ ] Quick Preview
+- [ ] Quick Checkpoint and History
+- [ ] DevTools handoff
+- [ ] Agent filter default
+- [ ] Acceptance export readability

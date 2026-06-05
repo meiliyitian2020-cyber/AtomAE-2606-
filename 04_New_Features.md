@@ -227,3 +227,12 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.9.0` checks passed; installed copy contains the integrated acceptance buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 14:44 - V6.9.1 agent-first product surface
+- Feature: Added a Chat-view Agent quick action rail with ten primary actions: Run Agent, Init AE, Health, Overview, Preview, Checkpoint, History, Diagnostics, Acceptance, and Export Pack.
+- Product direction: The default user-facing shape is now AE Agent first. The large tool surface remains available as DevTools for diagnostics and development evidence rather than the normal user flow.
+- Safety boundary: Quick actions mirror existing, already-tested handlers. No new authorization, encryption, trial, payment, license, seat, or entitlement logic was added.
+- Export hardening: Human-readable `.txt` and `.md` tool exports now include UTF-8 BOM for Windows-friendly Chinese path rendering; JSON exports remain standard UTF-8.
+- Impacted modules: `assets/main.js`, `assets/main.css`, `assets/atom-workflow.js`, `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`.
+- Local verification: `node --check` passed for `app.js`, `assets/main.js`, and `assets/atom-workflow.js`; manifest version reads `6.9.1`; static DOM check found 10 quick actions, 10 mirror bindings, and 0 duplicate ids.
+- Status: developed, pending AE verification.

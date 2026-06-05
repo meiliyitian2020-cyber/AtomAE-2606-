@@ -374,9 +374,41 @@ body[data-workflow-view="prompt"] [data-workflow-panel="tools"] {
   grid-auto-rows: max-content;
 }
 
+.workflow-chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.agent-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 8px 8px;
+  border-top: 1px solid var(--line);
+  background: #17171c;
+}
+
+.agent-quick-actions button {
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 7px;
+  border-radius: 5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-quick-actions button:first-child {
+  color: #fff;
+  border-color: rgba(255, 60, 120, .7);
+  background: var(--accent);
+}
+
 .tool-filterbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(54px, max-content));
+  grid-template-columns: minmax(0, 1fr) repeat(4, minmax(52px, max-content));
   gap: 6px;
   align-items: center;
 }

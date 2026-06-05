@@ -6,6 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
+  var TAOATOM_VERSION = "V6.9.1";
 
   function $(id) {
     return document.getElementById(id);
@@ -3582,8 +3583,11 @@
   function writeToolExport(kind, ext, content) {
     var dir = getToolExportDir();
     var stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    var filePath = path.join(dir, stamp + "_" + safeFileName(kind || "tool_export") + "." + String(ext || "txt").replace(/^\.+/, ""));
-    fs.writeFileSync(filePath, String(content || ""), "utf8");
+    var cleanExt = String(ext || "txt").replace(/^\.+/, "");
+    var filePath = path.join(dir, stamp + "_" + safeFileName(kind || "tool_export") + "." + cleanExt);
+    var text = String(content || "");
+    if (/^(md|txt)$/i.test(cleanExt) && text.charAt(0) !== "\ufeff") text = "\ufeff" + text;
+    fs.writeFileSync(filePath, text, "utf8");
     return {
       summaryText: "Export written",
       blocks: [{
@@ -3613,7 +3617,7 @@
       var label = String(buttons[i].textContent || "").trim();
       if (!id || !label || seen[id]) continue;
       seen[id] = true;
-      lines.push("- [ ] Path: AE > TaoAtom（重构ing 主面板 > Tools > " + label + " | Button id: `" + id + "` | Expected: output appears in log/result area and is not blank.");
+      lines.push("- [ ] Path: AE > TaoAtom main panel > DevTools > " + label + " | Button id: `" + id + "` | Expected: output appears in log/result area and is not blank.");
     }
     return lines.join("\n");
   }
@@ -3720,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.1", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3894,8 +3898,8 @@
       md: base + ".md"
     };
     fs.writeFileSync(paths.json, JSON.stringify(report, null, 2), "utf8");
-    fs.writeFileSync(paths.txt, buildDiagnosticTextReport(report), "utf8");
-    fs.writeFileSync(paths.md, buildDiagnosticMarkdownReport(report), "utf8");
+    fs.writeFileSync(paths.txt, "\ufeff" + buildDiagnosticTextReport(report), "utf8");
+    fs.writeFileSync(paths.md, "\ufeff" + buildDiagnosticMarkdownReport(report), "utf8");
     return paths;
   }
 
@@ -3906,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.0",
+      version: "V6.9.1",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.0",
+      version: "V6.9.1",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.0", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.1", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4809,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.0",
+      version: "V6.9.1",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4916,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.0", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.1", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5010,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.0",
+      version: "V6.9.1",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5079,7 +5083,7 @@
   }
 
   function surfaceFiltersText() {
-    var modes = ["all", "ae", "export", "active", "selected", "naming", "checkpoint"];
+    var modes = ["agent", "all", "ae", "export", "active", "selected", "naming", "checkpoint"];
     var rows = [];
     var current = getToolFilterMode();
     for (var i = 0; i < modes.length; i++) rows.push([modes[i], modes[i] === current ? "active" : "available", $("toolFilter" + modes[i].charAt(0).toUpperCase() + modes[i].slice(1) + "Btn") ? "Y" : "N"]);
@@ -5088,16 +5092,32 @@
 
   function surfacePrimaryFlowText() {
     var required = [
-      ["init", "initBtn"],
-      ["health", "healthCheckBtn"],
-      ["overview", "overviewBtn"],
-      ["run all diagnostics", "runAllDiagnosticsBtn"],
-      ["latest audit", "latestAuditBtn"],
-      ["export evidence", "exportRuntimeEvidenceBtn"]
+      ["run agent", "agentQuickRunBtn"],
+      ["init", "agentQuickInitBtn"],
+      ["health", "agentQuickHealthBtn"],
+      ["overview", "agentQuickOverviewBtn"],
+      ["preview", "agentQuickPreviewBtn"],
+      ["checkpoint", "agentQuickCheckpointBtn"],
+      ["checkpoint history", "agentQuickListCheckpointsBtn"],
+      ["diagnostics", "agentQuickDiagnosticsBtn"],
+      ["acceptance", "agentQuickAcceptanceBtn"],
+      ["export pack", "agentQuickExportPackBtn"]
     ];
     var rows = [];
     for (var i = 0; i < required.length; i++) rows.push([required[i][0], required[i][1], $(required[i][1]) ? "PASS" : "MISSING"]);
     return buildPanelTable("Product surface primary flow", ["step", "buttonId", "status"], rows);
+  }
+
+  function surfaceAgentModeText() {
+    var mode = getToolFilterMode();
+    var quick = document.querySelectorAll(".agent-quick-actions button[id]");
+    var rows = [
+      ["default filter", "agent", mode === "agent" ? "PASS" : "CHECK"],
+      ["quick actions", "10", quick.length === 10 ? "PASS" : "CHECK"],
+      ["devtools tab", "available", document.querySelector('[data-workflow-view-target="tools"]') ? "PASS" : "CHECK"],
+      ["chat composer", "available", $("taskInput") && $("agentRunBtn") ? "PASS" : "CHECK"]
+    ];
+    return buildPanelTable("Agent-first surface", ["check", "expected", "status"], rows);
   }
 
   function surfaceHiddenText() {
@@ -5112,11 +5132,12 @@
     var longLabels = surfaceLongLabelsText();
     var duplicates = surfaceDuplicateLabelsText();
     var rows = [
-      ["no missing handlers", missingHandlersText().indexOf("All") >= 0 || missingHandlersText().indexOf("No") >= 0 ? "PASS" : "CHECK", missingHandlersText().split(/\r?\n/)[0]],
+      ["agent quick actions", surfaceAgentModeText().indexOf("CHECK") < 0 ? "PASS" : "CHECK", "10 quick actions plus DevTools handoff"],
+      ["no missing handlers", /:\s*0/.test(missingHandlersText().split(/\r?\n/)[0]) ? "PASS" : "CHECK", missingHandlersText().split(/\r?\n/)[0]],
       ["duplicate ids", duplicateIdsText().indexOf("0") >= 0 || duplicateIdsText().indexOf("- | 0") >= 0 ? "PASS" : "CHECK", duplicateIdsText().split(/\r?\n/)[0]],
       ["long labels", longLabels.indexOf("No labels") >= 0 ? "PASS" : "CHECK", longLabels.split(/\r?\n/)[0]],
       ["duplicate labels", duplicates.indexOf("No duplicate") >= 0 ? "PASS" : "CHECK", duplicates.split(/\r?\n/)[0]],
-      ["primary flow", surfacePrimaryFlowText().indexOf("MISSING") < 0 ? "PASS" : "CHECK", "Init/Health/Overview/Audit/Evidence"]
+      ["primary flow", surfacePrimaryFlowText().indexOf("MISSING") < 0 ? "PASS" : "CHECK", "Agent quick action rail"]
     ];
     return buildPanelTable("Product surface acceptance", ["check", "status", "detail"], rows);
   }
@@ -5124,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.0",
+      version: "V6.9.1",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5261,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.0", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.1", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5656,6 +5677,7 @@
     var label = String(button && button.textContent || "").toLowerCase();
     var text = id + " " + label;
     var tags = ["ae"];
+    if (/^(initbtn|overviewbtn|healthcheckbtn|detectbtn|checkpointbtn|listcheckpointsbtn|previewcurrentbtn|runalldiagnosticsbtn|acceptancefinalbtn|exportacceptancepackbtn|opendashboardbtn)$/.test(id)) tags.push("agent");
     if (/export|copyresult|clearresult|runtime|session|settings|checklist|toolindex|visible/.test(text)) tags.push("export");
     if (/runall|diagnostic|audit/.test(text)) tags.push("audit");
     if (/active/.test(text)) tags.push("active");
@@ -5670,7 +5692,7 @@
 
   function getToolFilterMode() {
     var status = $("toolFilterStatus");
-    return status ? String(status.getAttribute("data-filter-mode") || "all") : "all";
+    return status ? String(status.getAttribute("data-filter-mode") || "agent") : "agent";
   }
 
   function setToolFilterMode(mode) {
@@ -5716,6 +5738,7 @@
     if ($("toolFilterEmpty")) $("toolFilterEmpty").hidden = visibleButtons > 0;
     if ($("toolFilterStatus")) $("toolFilterStatus").textContent = "Showing " + visibleButtons + " / " + totalButtons + " tools" + (query ? " for \"" + query + "\"" : "") + (mode !== "all" ? " in " + mode : "") + ".";
     var modeButtons = {
+      agent: $("toolFilterAgentBtn"),
       all: $("toolFilterAllBtn"),
       ae: $("toolFilterAeBtn"),
       export: $("toolFilterExportBtn"),
@@ -6629,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.0';",
+      "$.global.CEP_PanelVersion = 'V6.9.1';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8042,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.0" }
+        serverInfo: { name: "atom-ae", version: "V6.9.1" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9644,6 +9667,17 @@
     el.addEventListener("click", buttonAction(handler));
   }
 
+  function bindButtonMirror(id, targetId) {
+    var el = $(id);
+    if (!el) return;
+    el.__taoatomBound = true;
+    el.addEventListener("click", function () {
+      var target = $(targetId);
+      if (!target) throw new Error("Missing mirrored action: " + targetId);
+      target.click();
+    });
+  }
+
   function bindChangeHandler(id, handler) {
     var el = $(id);
     if (!el) return;
@@ -9652,6 +9686,11 @@
 
   bindChangeHandler("toolFilterInput", applyToolFilter);
   if ($("toolFilterInput")) $("toolFilterInput").addEventListener("keyup", applyToolFilter);
+  bindButtonAction("toolFilterAgentBtn", function () {
+    if ($("toolFilterInput")) $("toolFilterInput").value = "";
+    setToolFilterMode("agent");
+    return { __preserveOutput: true };
+  });
   bindButtonAction("toolFilterAllBtn", function () {
     if ($("toolFilterInput")) $("toolFilterInput").value = "";
     setToolFilterMode("all");
@@ -10561,6 +10600,17 @@
   bindButtonAction("exportAcceptancePackBtn", function () {
     return exportAcceptancePackText();
   });
+
+  bindButtonMirror("agentQuickRunBtn", "agentRunBtn");
+  bindButtonMirror("agentQuickInitBtn", "initBtn");
+  bindButtonMirror("agentQuickHealthBtn", "detectBtn");
+  bindButtonMirror("agentQuickOverviewBtn", "overviewBtn");
+  bindButtonMirror("agentQuickPreviewBtn", "previewCurrentBtn");
+  bindButtonMirror("agentQuickCheckpointBtn", "checkpointBtn");
+  bindButtonMirror("agentQuickListCheckpointsBtn", "listCheckpointsBtn");
+  bindButtonMirror("agentQuickDiagnosticsBtn", "runAllDiagnosticsBtn");
+  bindButtonMirror("agentQuickAcceptanceBtn", "acceptanceFinalBtn");
+  bindButtonMirror("agentQuickExportPackBtn", "exportAcceptancePackBtn");
 
   bindButtonAction("toolHealthBtn", function () {
     return runReadonlyAeReport("Tool health listed", Promise.resolve(panelToolHealthText()));

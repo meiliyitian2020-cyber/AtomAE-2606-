@@ -319,3 +319,20 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.0-08 Acceptance Preview. Path: run any Preview tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Preview`. Expected: preview evidence/files/missing/size/handoff checks appear.
 - [ ] V6.9.0-09 Acceptance Final. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Acceptance Final`. Expected: final table aggregates audit, fixture, runtime, registry, routes, checkpoints, preview, and surface.
 - [ ] V6.9.0-10 Export Acceptance Pack. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Acceptance Pack`. Expected: writes `_acceptance_pack.json` under `.tool-exports`.
+
+## 2026-06-05 14:44 - V6.9.0 final diagnostic acceptance verified
+- [x] V6.9.0 Run All Diagnostics verified. Latest file: `C:\Users\theo.liu\AppData\Roaming\Adobe\CEP\extensions\TaoAtom（重构ing\.tool-exports\2026-06-05T06-28-58-089Z_project_audit.json`. Result: schema `taoatom.projectAudit.v1`, version `V6.9.0`, `96/96 ok`, `errorCount=0`.
+- [x] V6.9.0 Export Acceptance Pack verified. Latest file: `C:\Users\theo.liu\AppData\Roaming\Adobe\CEP\extensions\TaoAtom（重构ing\.tool-exports\2026-06-05T06-29-09-918Z_acceptance_pack.json`. Result: 9/9 acceptance sections `ok=true`, final section all PASS.
+- [ ] Follow-up quality issue: human-readable `.md/.txt` exports need Windows-friendly UTF-8 BOM so Chinese paths are readable in PowerShell/Notepad.
+
+## 2026-06-05 14:44 - V6.9.1 pending AE verification queue
+- [ ] V6.9.1-01 Agent-first default view. Path: `AE > TaoAtom（重构ing）主面板`. Expected: panel opens on Chat, composer remains primary, and a 10-button quick action rail is visible under the conversation.
+- [ ] V6.9.1-02 Quick Run Agent. Path: type a simple natural-language request in the composer, then click `Run Agent` in the quick action rail. Expected: same behavior as the send button; status changes to Agent workflow state and output/log updates.
+- [ ] V6.9.1-03 Quick Init AE. Path: click `Init AE` in the quick action rail. Expected: AE bridge initializes using the existing `Init AE` path with no new error.
+- [ ] V6.9.1-04 Quick Health. Path: click `Health` in the quick action rail. Expected: model health pill updates using the same health-check path as the top health button.
+- [ ] V6.9.1-05 Quick Overview. Path: open or create an AE project, then click `Overview` in the quick action rail. Expected: project overview appears in the output/log area.
+- [ ] V6.9.1-06 Quick Preview. Path: open a comp, then click `Preview` in the quick action rail. Expected: preview frame output is produced using the existing `Preview Now` path.
+- [ ] V6.9.1-07 Quick Checkpoint. Path: click `Checkpoint`, then click `History`. Expected: checkpoint is created through the existing checkpoint path and the manifest/list view updates.
+- [ ] V6.9.1-08 DevTools handoff. Path: click top tab `DevTools`. Expected: Tools view opens, View label shows `DevTools`, and the default filter is `Agent`.
+- [ ] V6.9.1-09 Agent filter. Path: in `DevTools`, inspect visible tools. Expected: only agent/core operational buttons are visible by default; clicking `All` restores the full diagnostic tool list.
+- [ ] V6.9.1-10 Acceptance export readability. Path: click quick `Diagnostics`, then quick `Export Pack`; open the latest exported `.md/.txt` audit files in PowerShell or Notepad. Expected: Chinese project path is readable, not mojibake; acceptance JSON still parses normally.
