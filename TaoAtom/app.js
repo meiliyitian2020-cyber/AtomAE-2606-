@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.5", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.6", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.5",
+      version: "V6.8.6",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4613,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.5",
+      version: "V6.8.6",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4720,107 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.5", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.6", tools: payload }, null, 2));
+  }
+
+  function checkpointSnapshot() {
+    var session = getCurrentSession();
+    var checkpointState = normalizeCheckpointState(session && session.checkpointState);
+    var pending = normalizePendingRewind(session && session.pendingRewind);
+    var footers = normalizeFooterList(checkpointState.footerList);
+    return { session: session, checkpointState: checkpointState, pending: pending, footers: footers };
+  }
+
+  function checkpointUxText() {
+    var snap = checkpointSnapshot();
+    return ["Checkpoint UX", "session=" + String(snap.session && snap.session.id || "-"), "activeId=" + String(snap.checkpointState.activeId || "-"), "anchorMessageId=" + String(snap.checkpointState.anchorMessageId || "-"), "followLatest=" + String(!!snap.checkpointState.followLatest), "footerCount=" + String(snap.footers.length), "pendingRewind=" + String(snap.pending && snap.pending.checkpointId || "-")].join("\n");
+  }
+
+  function checkpointTimelineText() {
+    var snap = checkpointSnapshot();
+    var rows = [];
+    for (var i = 0; i < snap.footers.length; i++) rows.push([snap.footers[i].id, snap.footers[i].label, snap.footers[i].anchorMessageId, snap.footers[i].renderAfterMessageId]);
+    if (!rows.length) rows.push(["-", "No checkpoint footer entries", "-", "-"]);
+    return buildPanelTable("Checkpoint timeline", ["id", "label", "anchor", "renderAfter"], rows);
+  }
+
+  function checkpointPendingText() {
+    var snap = checkpointSnapshot();
+    var p = snap.pending || {};
+    return ["Checkpoint pending rewind", "checkpointId=" + String(p.checkpointId || "-"), "anchorMessageId=" + String(p.anchorMessageId || "-"), "parentSessionId=" + String(p.parentSessionId || "-")].join("\n");
+  }
+
+  function checkpointInputsText() {
+    var rows = [
+      ["label", "checkpointLabel", $("checkpointLabel") ? $("checkpointLabel").value : ""],
+      ["prune ids", "pruneCheckpointIdsInput", $("pruneCheckpointIdsInput") ? $("pruneCheckpointIdsInput").value : ""],
+      ["revert id", "revertCheckpointIdInput", $("revertCheckpointIdInput") ? $("revertCheckpointIdInput").value : ""]
+    ];
+    return buildPanelTable("Checkpoint explicit inputs", ["field", "id", "value"], rows);
+  }
+
+  function checkpointManifestViewText() {
+    var summary = $("checkpointManifestSummary");
+    var list = $("checkpointManifestList");
+    return ["Checkpoint manifest view", "summary=" + String(summary ? summary.textContent || "" : "-"), "rowNodes=" + String(list ? list.querySelectorAll(".checkpoint-item").length : 0), "empty=" + String(list ? !!list.querySelector(".checkpoint-empty") : true)].join("\n");
+  }
+
+  function checkpointManifestRowsText() {
+    var list = $("checkpointManifestList");
+    var rows = [];
+    if (list) {
+      var items = list.querySelectorAll(".checkpoint-item");
+      for (var i = 0; i < items.length; i++) {
+        var title = items[i].querySelector(".checkpoint-title");
+        var meta = items[i].querySelector(".checkpoint-meta");
+        rows.push([i + 1, title ? title.textContent : "", meta ? meta.textContent : ""]);
+      }
+    }
+    if (!rows.length) rows.push(["-", "No manifest rows currently rendered", "-"]);
+    return buildPanelTable("Checkpoint manifest rows", ["index", "title", "meta"], rows);
+  }
+
+  function checkpointExplicitGuardText() {
+    var pruneValue = $("pruneCheckpointIdsInput") ? String($("pruneCheckpointIdsInput").value || "").trim() : "";
+    var revertValue = $("revertCheckpointIdInput") ? String($("revertCheckpointIdInput").value || "").trim() : "";
+    return buildPanelTable("Checkpoint explicit id guard", ["action", "input", "status"], [
+      ["prune", pruneValue || "-", pruneValue ? "explicit id present" : "blocked until explicit id"],
+      ["revert", revertValue || "-", revertValue ? "explicit id present" : "blocked until explicit id"]
+    ]);
+  }
+
+  function checkpointRouteGuardText() {
+    return routeCheckpointGuardText();
+  }
+
+  function checkpointSmokeText() {
+    var snap = checkpointSnapshot();
+    var rows = [
+      ["session", snap.session ? "PASS" : "CHECK", String(snap.session && snap.session.id || "-")],
+      ["state normalized", snap.checkpointState ? "PASS" : "FAIL", ""],
+      ["explicit prune guard", $("pruneCheckpointIdsInput") ? "PASS" : "CHECK", "input present"],
+      ["explicit revert guard", $("revertCheckpointIdInput") ? "PASS" : "CHECK", "input present"],
+      ["route guard", routeCheckpointGuardText().indexOf("checkpointId") >= 0 ? "PASS" : "CHECK", "checkpoint route requirements"]
+    ];
+    return buildPanelTable("Checkpoint smoke", ["check", "status", "detail"], rows);
+  }
+
+  function exportCheckpointStateText() {
+    var snap = checkpointSnapshot();
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: "V6.8.6",
+      sessionId: snap.session && snap.session.id || "",
+      checkpointState: snap.checkpointState,
+      pendingRewind: snap.pending,
+      footers: snap.footers,
+      inputs: {
+        label: $("checkpointLabel") ? $("checkpointLabel").value : "",
+        pruneIds: $("pruneCheckpointIdsInput") ? $("pruneCheckpointIdsInput").value : "",
+        revertId: $("revertCheckpointIdInput") ? $("revertCheckpointIdInput").value : ""
+      }
+    };
+    return writeToolExport("checkpoint_state", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -6087,7 +6187,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.5';",
+      "$.global.CEP_PanelVersion = 'V6.8.6';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7500,7 +7600,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.5" }
+        serverInfo: { name: "atom-ae", version: "V6.8.6" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9818,6 +9918,46 @@
 
   bindButtonAction("exportRouteMapBtn", function () {
     return exportRouteMapText();
+  });
+
+  bindButtonAction("checkpointUxBtn", function () {
+    return runReadonlyAeReport("Checkpoint UX listed", Promise.resolve(checkpointUxText()));
+  });
+
+  bindButtonAction("checkpointTimelineBtn", function () {
+    return runReadonlyAeReport("Checkpoint timeline listed", Promise.resolve(checkpointTimelineText()));
+  });
+
+  bindButtonAction("checkpointPendingBtn", function () {
+    return runReadonlyAeReport("Checkpoint pending rewind listed", Promise.resolve(checkpointPendingText()));
+  });
+
+  bindButtonAction("checkpointInputsBtn", function () {
+    return runReadonlyAeReport("Checkpoint inputs listed", Promise.resolve(checkpointInputsText()));
+  });
+
+  bindButtonAction("checkpointManifestViewBtn", function () {
+    return runReadonlyAeReport("Checkpoint manifest view listed", Promise.resolve(checkpointManifestViewText()));
+  });
+
+  bindButtonAction("checkpointManifestRowsBtn", function () {
+    return runReadonlyAeReport("Checkpoint manifest rows listed", Promise.resolve(checkpointManifestRowsText()));
+  });
+
+  bindButtonAction("checkpointExplicitGuardBtn", function () {
+    return runReadonlyAeReport("Checkpoint explicit guard listed", Promise.resolve(checkpointExplicitGuardText()));
+  });
+
+  bindButtonAction("checkpointRouteGuardBtn", function () {
+    return runReadonlyAeReport("Checkpoint route guard listed", Promise.resolve(checkpointRouteGuardText()));
+  });
+
+  bindButtonAction("checkpointSmokeBtn", function () {
+    return runReadonlyAeReport("Checkpoint smoke listed", Promise.resolve(checkpointSmokeText()));
+  });
+
+  bindButtonAction("exportCheckpointStateBtn", function () {
+    return exportCheckpointStateText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

@@ -259,3 +259,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.5-08 Route Preview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Preview`. Expected: preview route shows properties such as compId, times, range, count, diff, roi, and maxWidth.
 - [ ] V6.8.5-09 Route Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Smoke`. Expected: tool list, init present, readonly present, and guarded present all show PASS.
 - [ ] V6.8.5-10 Export Route Map. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Route Map`. Expected: writes `_agent_route_map.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.6 pending AE verification queue
+- [ ] V6.8.6-01 Checkpoint UX. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint UX`. Expected: output starts with `Checkpoint UX` and shows session, activeId, anchorMessageId, followLatest, footerCount, and pendingRewind.
+- [ ] V6.8.6-02 Checkpoint Timeline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Timeline`. Expected: table lists footer checkpoint id, label, anchor, and renderAfter, or a clear empty row.
+- [ ] V6.8.6-03 Checkpoint Pending. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Pending`. Expected: pending rewind checkpointId/anchorMessageId/parentSessionId are shown.
+- [ ] V6.8.6-04 Checkpoint Inputs. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Inputs`. Expected: current label/prune/revert input values are shown without executing them.
+- [ ] V6.8.6-05 Checkpoint Manifest View. Path: run `List Checkpoints`, then `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Manifest View`. Expected: manifest summary text and rendered row count are shown.
+- [ ] V6.8.6-06 Checkpoint Manifest Rows. Path: run `List Checkpoints`, then `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Manifest Rows`. Expected: rendered checkpoint row titles and metadata are listed, or clear empty row.
+- [ ] V6.8.6-07 Checkpoint Explicit Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Explicit Guard`. Expected: blank prune/revert ids report `blocked until explicit id`; filled ids report `explicit id present`.
+- [ ] V6.8.6-08 Checkpoint Route Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Route Guard`. Expected: MCP checkpoint routes show required explicit ids.
+- [ ] V6.8.6-09 Checkpoint Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Smoke`. Expected: session/state/input guard/route guard checks show PASS or actionable CHECK.
+- [ ] V6.8.6-10 Export Checkpoint State. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Checkpoint State`. Expected: writes `_checkpoint_state.json` under `.tool-exports`.

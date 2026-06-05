@@ -187,3 +187,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.5` checks passed; installed copy contains the route buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.6 checkpoint UX hardening
+- Feature: Added ten checkpoint UX checks: Checkpoint UX, Checkpoint Timeline, Checkpoint Pending, Checkpoint Inputs, Checkpoint Manifest View, Checkpoint Manifest Rows, Checkpoint Explicit Guard, Checkpoint Route Guard, Checkpoint Smoke, and Export Checkpoint State.
+- Purpose: make checkpoint session state, footer timeline, pending rewind state, manifest rendering, explicit id guards, and route requirements inspectable without mutating the AE project.
+- Safety boundary: these tools only read panel/session state, current inputs, manifest DOM, and route metadata, and optionally write a local `.tool-exports/*_checkpoint_state.json` file. They do not create, delete, revert, modify checkpoints, mutate AE projects, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.6` checks passed; installed copy contains the checkpoint UX buttons and handlers.
+- Status: developed, pending AE fixture verification.
