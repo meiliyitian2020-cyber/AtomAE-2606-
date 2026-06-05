@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.3", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.3",
+      version: "V6.8.4",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4493,6 +4493,131 @@
       fixtureRisksText()
     ].join("\n");
     return writeToolExport("fixture_plan", "md", body);
+  }
+
+  function registryRows() {
+    var buttons = document.querySelectorAll("button[id]");
+    var rows = [];
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      var parent = btn.parentElement;
+      rows.push({
+        id: String(btn.id || ""),
+        label: String(btn.textContent || "").trim(),
+        bound: !!btn.__taoatomBound,
+        hidden: !!btn.hidden || (btn.offsetParent === null && !/dialog/i.test(String(btn.closest && btn.closest("dialog")))),
+        tags: btn.getAttribute("data-tool-tags") || classifyToolButton(btn),
+        group: parent ? String(parent.className || parent.tagName || "") : "",
+        control: /^toolFilter/.test(String(btn.id || ""))
+      });
+    }
+    return rows;
+  }
+
+  function registryOverviewText() {
+    var rows = registryRows();
+    var bound = 0, hidden = 0, controls = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].bound) bound++;
+      if (rows[i].hidden) hidden++;
+      if (rows[i].control) controls++;
+    }
+    return ["Tool registry overview", "buttons=" + rows.length, "bound=" + bound, "unbound=" + String(rows.length - bound), "hidden=" + hidden, "filterControls=" + controls, "filterMode=" + getToolFilterMode()].join("\n");
+  }
+
+  function registryButtonsText() {
+    var rows = registryRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) table.push([rows[i].id, rows[i].label, rows[i].bound ? "Y" : "N", rows[i].hidden ? "Y" : "N", rows[i].tags]);
+    return buildPanelTable("Tool registry buttons", ["id", "label", "bound", "hidden", "tags"], table);
+  }
+
+  function registryHandlersText() {
+    var rows = registryRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) {
+      table.push([rows[i].id, rows[i].label, rows[i].bound ? "bound" : (rows[i].control ? "control" : "missing"), rows[i].group]);
+    }
+    return buildPanelTable("Tool registry handlers", ["id", "label", "handler", "group"], table);
+  }
+
+  function registryUnboundText() {
+    var rows = registryRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i].bound && !rows[i].control) table.push([rows[i].id, rows[i].label, rows[i].group]);
+    }
+    if (!table.length) table.push(["-", "All non-filter buttons are bound", "-"]);
+    return buildPanelTable("Tool registry unbound buttons", ["id", "label", "group"], table);
+  }
+
+  function registryTagsText() {
+    var rows = registryRows();
+    var counts = {};
+    for (var i = 0; i < rows.length; i++) {
+      var parts = String(rows[i].tags || "").split(/\s+/);
+      for (var p = 0; p < parts.length; p++) if (parts[p]) counts[parts[p]] = (counts[parts[p]] || 0) + 1;
+    }
+    var table = [];
+    for (var key in counts) if (counts.hasOwnProperty(key)) table.push([key, counts[key]]);
+    table.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
+    return buildPanelTable("Tool registry tags", ["tag", "count"], table);
+  }
+
+  function registryGroupsText() {
+    var rows = registryRows();
+    var counts = {};
+    for (var i = 0; i < rows.length; i++) {
+      var group = rows[i].group || "-";
+      if (!counts[group]) counts[group] = { total: 0, bound: 0 };
+      counts[group].total++;
+      if (rows[i].bound) counts[group].bound++;
+    }
+    var table = [];
+    for (var key in counts) if (counts.hasOwnProperty(key)) table.push([key, counts[key].total, counts[key].bound, counts[key].total - counts[key].bound]);
+    return buildPanelTable("Tool registry groups", ["group", "buttons", "bound", "unbound"], table);
+  }
+
+  function registryMirrorText() {
+    var rows = registryRows();
+    var byId = {};
+    for (var i = 0; i < rows.length; i++) {
+      if (!byId[rows[i].id]) byId[rows[i].id] = [];
+      byId[rows[i].id].push(rows[i].group);
+    }
+    var table = [];
+    for (var id in byId) {
+      if (!byId.hasOwnProperty(id)) continue;
+      table.push([id, byId[id].length, byId[id].join(" / "), byId[id].length > 1 ? "mirrored" : "single"]);
+    }
+    return buildPanelTable("Tool registry mirror", ["id", "instances", "groups", "status"], table);
+  }
+
+  function registryDuplicatesText() {
+    var nodes = document.querySelectorAll("[id]");
+    var counts = {};
+    for (var i = 0; i < nodes.length; i++) counts[String(nodes[i].id || "")] = (counts[String(nodes[i].id || "")] || 0) + 1;
+    var table = [];
+    for (var id in counts) if (counts.hasOwnProperty(id) && counts[id] > 1) table.push([id, counts[id]]);
+    if (!table.length) table.push(["-", "0"]);
+    return buildPanelTable("Tool registry duplicate ids", ["id", "count"], table);
+  }
+
+  function registryFilterMapText() {
+    var rows = registryRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) table.push([rows[i].id, rows[i].label, rows[i].tags, rows[i].hidden ? "hidden" : "visible"]);
+    return buildPanelTable("Tool registry filter map", ["id", "label", "tags", "visibility"], table);
+  }
+
+  function exportRegistryText() {
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: "V6.8.4",
+      location: String(window && window.location && window.location.href || ""),
+      rows: registryRows()
+    };
+    return writeToolExport("tool_registry", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -5859,7 +5984,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.3';",
+      "$.global.CEP_PanelVersion = 'V6.8.4';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7272,7 +7397,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.3" }
+        serverInfo: { name: "atom-ae", version: "V6.8.4" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9510,6 +9635,46 @@
 
   bindButtonAction("exportFixturePlanBtn", function () {
     return exportFixturePlanText();
+  });
+
+  bindButtonAction("registryOverviewBtn", function () {
+    return runReadonlyAeReport("Tool registry overview listed", Promise.resolve(registryOverviewText()));
+  });
+
+  bindButtonAction("registryButtonsBtn", function () {
+    return runReadonlyAeReport("Tool registry buttons listed", Promise.resolve(registryButtonsText()));
+  });
+
+  bindButtonAction("registryHandlersBtn", function () {
+    return runReadonlyAeReport("Tool registry handlers listed", Promise.resolve(registryHandlersText()));
+  });
+
+  bindButtonAction("registryUnboundBtn", function () {
+    return runReadonlyAeReport("Tool registry unbound buttons listed", Promise.resolve(registryUnboundText()));
+  });
+
+  bindButtonAction("registryTagsBtn", function () {
+    return runReadonlyAeReport("Tool registry tags listed", Promise.resolve(registryTagsText()));
+  });
+
+  bindButtonAction("registryGroupsBtn", function () {
+    return runReadonlyAeReport("Tool registry groups listed", Promise.resolve(registryGroupsText()));
+  });
+
+  bindButtonAction("registryMirrorBtn", function () {
+    return runReadonlyAeReport("Tool registry mirror listed", Promise.resolve(registryMirrorText()));
+  });
+
+  bindButtonAction("registryDuplicatesBtn", function () {
+    return runReadonlyAeReport("Tool registry duplicate ids listed", Promise.resolve(registryDuplicatesText()));
+  });
+
+  bindButtonAction("registryFilterMapBtn", function () {
+    return runReadonlyAeReport("Tool registry filter map listed", Promise.resolve(registryFilterMapText()));
+  });
+
+  bindButtonAction("exportRegistryBtn", function () {
+    return exportRegistryText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

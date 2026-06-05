@@ -235,3 +235,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.3-08 Fixture Naming. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Naming`. Expected: output includes naming summary plus duplicate/non-ASCII name evidence from latest audit.
 - [ ] V6.8.3-09 Fixture Risks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Risks`. Expected: table reports audit errors, side effects, failures, and coverage gaps.
 - [ ] V6.8.3-10 Export Fixture Plan. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Fixture Plan`. Expected: writes `_fixture_plan.md` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.4 pending AE verification queue
+- [ ] V6.8.4-01 Registry Overview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Overview`. Expected: output starts with `Tool registry overview` and reports buttons/bound/unbound/hidden/filterControls.
+- [ ] V6.8.4-02 Registry Buttons. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Buttons`. Expected: table lists button id, label, bound, hidden, and tags.
+- [ ] V6.8.4-03 Registry Handlers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Handlers`. Expected: table marks each button as `bound`, `control`, or `missing`.
+- [ ] V6.8.4-04 Registry Unbound. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Unbound`. Expected: healthy panel shows `All non-filter buttons are bound`; otherwise rows identify missing bindings.
+- [ ] V6.8.4-05 Registry Tags. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Tags`. Expected: tag/count table appears.
+- [ ] V6.8.4-06 Registry Groups. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Groups`. Expected: group table reports buttons/bound/unbound.
+- [ ] V6.8.4-07 Registry Mirror. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Mirror`. Expected: table lists ids and instance count, showing whether a button appears once or is mirrored.
+- [ ] V6.8.4-08 Registry Duplicates. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Duplicates`. Expected: no duplicate ids, or explicit duplicate id/count rows.
+- [ ] V6.8.4-09 Registry Filter Map. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Filter Map`. Expected: table maps each button to tags and current visibility.
+- [ ] V6.8.4-10 Export Registry. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Registry`. Expected: writes `_tool_registry.json` under `.tool-exports`.

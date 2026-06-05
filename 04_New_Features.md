@@ -171,3 +171,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.3` checks passed; installed copy contains the fixture helper buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.4 tool registry hardening
+- Feature: Added ten tool registry checks: Registry Overview, Registry Buttons, Registry Handlers, Registry Unbound, Registry Tags, Registry Groups, Registry Mirror, Registry Duplicates, Registry Filter Map, and Export Registry.
+- Purpose: make panel button registration, handler coverage, tags, groups, duplicate ids, and filter visibility auditable from the panel.
+- Safety boundary: these tools only inspect the current panel DOM and optionally write a local `.tool-exports/*_tool_registry.json` file. They do not modify AE projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.4` checks passed; installed copy contains the registry buttons and handlers.
+- Status: developed, pending AE fixture verification.
