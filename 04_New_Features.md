@@ -155,3 +155,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.1` checks passed; installed copy contains all ten audit review buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.2 audit baseline compare
+- Feature: Added ten baseline tools: Save Baseline, Baseline Summary, Compare Baseline, Count Drift, Coverage Drift, Selected Drift, Error Drift, Export Diff, Baseline Path, and Baseline Reset Guard.
+- Purpose: allow a known-good Project Audit JSON to become a local baseline and compare later runs against it.
+- Safety boundary: these tools only read/write local `.tool-exports` baseline/diff files. There is no delete/reset action, no AE mutation, no checkpoint mutation, and no authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.2` checks passed; installed copy contains the baseline buttons and handlers.
+- Status: developed, pending AE fixture verification.

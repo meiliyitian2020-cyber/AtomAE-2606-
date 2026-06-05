@@ -211,3 +211,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.1-08 Audit Timeline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Timeline`. Expected: shows time stretch, time remap, motion blur, and keyframe evidence.
 - [ ] V6.8.1-09 Audit Media. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Media`. Expected: shows audio, footage, sources, and masks evidence.
 - [ ] V6.8.1-10 Audit Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Evidence`. Expected: matching JSON/TXT/MD audit evidence files exist.
+
+## 2026-06-05 - V6.8.2 pending AE verification queue
+- [ ] V6.8.2-01 Save Baseline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Save Baseline`. Expected: latest audit is saved to `.tool-exports/baselines/project_audit_baseline.json`.
+- [ ] V6.8.2-02 Baseline Summary. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Baseline Summary`. Expected: shows baseline path, savedAt, sourcePath, schema, version, projectPath, total, ok, and error.
+- [ ] V6.8.2-03 Compare Baseline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Compare Baseline`. Expected: baseline/current total, ok, error, statusDrift, and outputDrift table appears.
+- [ ] V6.8.2-04 Count Drift. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Count Drift`. Expected: text/masks/parent/audio/3D/time stretch/time remap/motion blur counts compare baseline vs current.
+- [ ] V6.8.2-05 Coverage Drift. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Coverage Drift`. Expected: current coverage status is `PASS` for the healthy fixture.
+- [ ] V6.8.2-06 Selected Drift. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Selected Drift`. Expected: selected summary/key output drift rows appear and current selected scope remains `PASS`.
+- [ ] V6.8.2-07 Error Drift. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Error Drift`. Expected: current error count remains 0 and no current failure rows.
+- [ ] V6.8.2-08 Export Diff. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Diff`. Expected: writes `_audit_diff.json` under `.tool-exports`.
+- [ ] V6.8.2-09 Baseline Path. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Baseline Path`. Expected: shows baseline file path and `exists=Y` after Save Baseline.
+- [ ] V6.8.2-10 Baseline Reset Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Baseline Reset Guard`. Expected: explains that no reset/delete action is bound and baseline replacement requires Save Baseline.

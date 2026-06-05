@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.1", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.2", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.1",
+      version: "V6.8.2",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4201,6 +4201,182 @@
       ["md", base + ".md", fs.existsSync(base + ".md") ? "Y" : "N"]
     ];
     return buildPanelTable("Audit evidence files", ["kind", "path", "exists"], rows);
+  }
+
+  function getAuditBaselineDir() {
+    var dir = path.join(getToolExportDir(), "baselines");
+    ensureDirSync(dir);
+    return dir;
+  }
+
+  function getAuditBaselinePath() {
+    return path.join(getAuditBaselineDir(), "project_audit_baseline.json");
+  }
+
+  function readAuditBaseline() {
+    if (!fs || !path) throw new Error("CEP Node fs/path is required to read audit baseline.");
+    var filePath = getAuditBaselinePath();
+    if (!fs.existsSync(filePath)) throw new Error("No audit baseline found. Click Save Baseline first.");
+    return { path: filePath, report: JSON.parse(fs.readFileSync(filePath, "utf8")) };
+  }
+
+  function saveAuditBaselineText() {
+    var ctx = readLatestProjectAudit();
+    var filePath = getAuditBaselinePath();
+    var payload = {
+      savedAt: new Date().toISOString(),
+      sourcePath: ctx.file.path,
+      report: ctx.report
+    };
+    fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), "utf8");
+    return ["Audit baseline saved", "path=" + filePath, "source=" + ctx.file.path, "total=" + ctx.results.length, "ok=" + String(ctx.report.okCount || 0), "error=" + String(ctx.report.errorCount || 0)].join("\n");
+  }
+
+  function auditReportResultsMap(report) {
+    var rows = report && report.results instanceof Array ? report.results : [];
+    var map = {};
+    for (var i = 0; i < rows.length; i++) map[String(rows[i].id || "")] = rows[i];
+    return map;
+  }
+
+  function auditReportCount(report, id, label) {
+    var map = auditReportResultsMap(report);
+    var row = map[id] || {};
+    var text = String(row.outputText || "");
+    var re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)");
+    var m = text.match(re);
+    return m ? Number(m[1]) : null;
+  }
+
+  function compareAuditReports() {
+    var latest = readLatestProjectAudit();
+    var baseline = readAuditBaseline();
+    var baseReport = baseline.report.report || baseline.report;
+    var current = latest.report;
+    var baseMap = auditReportResultsMap(baseReport);
+    var currentMap = auditReportResultsMap(current);
+    var ids = {};
+    var key;
+    for (key in baseMap) if (baseMap.hasOwnProperty(key)) ids[key] = true;
+    for (key in currentMap) if (currentMap.hasOwnProperty(key)) ids[key] = true;
+    var statusRows = [];
+    var outputRows = [];
+    for (key in ids) {
+      if (!ids.hasOwnProperty(key)) continue;
+      var b = baseMap[key] || {};
+      var c = currentMap[key] || {};
+      if (String(b.status || "") !== String(c.status || "")) statusRows.push([key, String(b.status || "-"), String(c.status || "-")]);
+      var bChars = Number(b.outputChars || String(b.outputText || "").length || 0);
+      var cChars = Number(c.outputChars || String(c.outputText || "").length || 0);
+      if (Math.abs(cChars - bChars) > 0) outputRows.push([key, bChars, cChars, cChars - bChars]);
+    }
+    return {
+      latest: latest,
+      baseline: baseline,
+      baseReport: baseReport,
+      current: current,
+      statusRows: statusRows,
+      outputRows: outputRows
+    };
+  }
+
+  function auditBaselineSummaryText() {
+    var baseline = readAuditBaseline();
+    var report = baseline.report.report || baseline.report;
+    return ["Audit baseline summary", "path=" + baseline.path, "savedAt=" + String(baseline.report.savedAt || ""), "sourcePath=" + String(baseline.report.sourcePath || ""), "schema=" + String(report.schema || ""), "version=" + String(report.version || ""), "projectPath=" + String(report.projectPath || ""), "total=" + String(report.total || 0), "ok=" + String(report.okCount || 0), "error=" + String(report.errorCount || 0)].join("\n");
+  }
+
+  function compareAuditBaselineText() {
+    var diff = compareAuditReports();
+    var rows = [
+      ["total", String(diff.baseReport.total || 0), String(diff.current.total || 0), Number(diff.current.total || 0) - Number(diff.baseReport.total || 0)],
+      ["ok", String(diff.baseReport.okCount || 0), String(diff.current.okCount || 0), Number(diff.current.okCount || 0) - Number(diff.baseReport.okCount || 0)],
+      ["error", String(diff.baseReport.errorCount || 0), String(diff.current.errorCount || 0), Number(diff.current.errorCount || 0) - Number(diff.baseReport.errorCount || 0)],
+      ["statusDrift", "0", String(diff.statusRows.length), diff.statusRows.length],
+      ["outputDrift", "0", String(diff.outputRows.length), diff.outputRows.length]
+    ];
+    return buildPanelTable("Audit baseline compare", ["metric", "baseline", "current", "delta"], rows);
+  }
+
+  function auditCountDriftText() {
+    var diff = compareAuditReports();
+    var ids = [
+      ["text", "text_layers", "Text layers:"],
+      ["masks", "masks", "Masked layers:"],
+      ["parent/matte", "parent_matte", "Parenting/Track mattes:"],
+      ["audio", "audio", "Audio layers:"],
+      ["3d/camera/light", "three_d_scene", "3D/Camera/Light layers:"],
+      ["time stretch", "time_stretch", "Time-stretched layers:"],
+      ["time remap", "time_remap", "Time remap layers:"],
+      ["motion blur", "motion_blur", "Motion blur layers:"]
+    ];
+    var rows = [];
+    for (var i = 0; i < ids.length; i++) {
+      var b = auditReportCount(diff.baseReport, ids[i][1], ids[i][2]);
+      var c = auditReportCount(diff.current, ids[i][1], ids[i][2]);
+      rows.push([ids[i][0], b === null ? "-" : b, c === null ? "-" : c, (b === null || c === null) ? "-" : c - b]);
+    }
+    return buildPanelTable("Audit count drift", ["metric", "baseline", "current", "delta"], rows);
+  }
+
+  function auditCoverageDriftText() {
+    var diff = compareAuditReports();
+    var latestCtx = diff.latest;
+    var rows = [
+      ["coverage status", "baseline saved", "current checked", diff.current.errorCount ? "CHECK" : "PASS"],
+      ["current coverage", "-", "-", auditCoverageText().replace(/\n/g, " / ").slice(0, 900)]
+    ];
+    rows.push(["latest path", "-", latestCtx.file.path, ""]);
+    return buildPanelTable("Audit coverage drift", ["check", "baseline", "current", "status"], rows);
+  }
+
+  function auditSelectedDriftText() {
+    var diff = compareAuditReports();
+    var baseMap = auditReportResultsMap(diff.baseReport);
+    var currentMap = auditReportResultsMap(diff.current);
+    var rows = [
+      ["selected_summary_chars", Number((baseMap.selected_summary || {}).outputChars || 0), Number((currentMap.selected_summary || {}).outputChars || 0), Number((currentMap.selected_summary || {}).outputChars || 0) - Number((baseMap.selected_summary || {}).outputChars || 0)],
+      ["selected_keys_chars", Number((baseMap.selected_keys || {}).outputChars || 0), Number((currentMap.selected_keys || {}).outputChars || 0), Number((currentMap.selected_keys || {}).outputChars || 0) - Number((baseMap.selected_keys || {}).outputChars || 0)],
+      ["selected_scope_current", "-", "-", auditSelectedText().replace(/\n/g, " / ").slice(0, 900)]
+    ];
+    return buildPanelTable("Audit selected drift", ["metric", "baseline", "current", "delta/status"], rows);
+  }
+
+  function auditErrorDriftText() {
+    var diff = compareAuditReports();
+    return buildPanelTable("Audit error drift", ["metric", "baseline", "current"], [
+      ["errorCount", String(diff.baseReport.errorCount || 0), String(diff.current.errorCount || 0)],
+      ["statusDriftRows", "0", String(diff.statusRows.length)],
+      ["currentFailures", "-", auditFailuresText().replace(/\n/g, " / ").slice(0, 900)]
+    ]);
+  }
+
+  function exportAuditDiffText() {
+    var diff = compareAuditReports();
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      baselinePath: diff.baseline.path,
+      latestPath: diff.latest.file.path,
+      compare: {
+        baselineTotal: diff.baseReport.total || 0,
+        currentTotal: diff.current.total || 0,
+        baselineOk: diff.baseReport.okCount || 0,
+        currentOk: diff.current.okCount || 0,
+        baselineError: diff.baseReport.errorCount || 0,
+        currentError: diff.current.errorCount || 0,
+        statusRows: diff.statusRows,
+        outputRows: diff.outputRows
+      }
+    };
+    return writeToolExport("audit_diff", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function auditBaselinePathText() {
+    return ["Audit baseline path", getAuditBaselinePath(), "exists=" + (fs.existsSync(getAuditBaselinePath()) ? "Y" : "N")].join("\n");
+  }
+
+  function auditBaselineResetGuardText() {
+    return ["Audit baseline reset guard", "No reset/delete action is bound to this button.", "To replace the baseline, click Save Baseline after generating and verifying a new audit.", "Baseline path: " + getAuditBaselinePath()].join("\n");
   }
 
   function parseTimesInput(raw) {
@@ -5567,7 +5743,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.1';",
+      "$.global.CEP_PanelVersion = 'V6.8.2';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -6980,7 +7156,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.1" }
+        serverInfo: { name: "atom-ae", version: "V6.8.2" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9138,6 +9314,46 @@
 
   bindButtonAction("auditEvidenceBtn", function () {
     return runReadonlyAeReport("Audit evidence listed", Promise.resolve(auditEvidenceText()));
+  });
+
+  bindButtonAction("saveAuditBaselineBtn", function () {
+    return runReadonlyAeReport("Audit baseline saved", Promise.resolve(saveAuditBaselineText()));
+  });
+
+  bindButtonAction("auditBaselineSummaryBtn", function () {
+    return runReadonlyAeReport("Audit baseline summary listed", Promise.resolve(auditBaselineSummaryText()));
+  });
+
+  bindButtonAction("compareAuditBaselineBtn", function () {
+    return runReadonlyAeReport("Audit baseline compared", Promise.resolve(compareAuditBaselineText()));
+  });
+
+  bindButtonAction("auditCountDriftBtn", function () {
+    return runReadonlyAeReport("Audit count drift listed", Promise.resolve(auditCountDriftText()));
+  });
+
+  bindButtonAction("auditCoverageDriftBtn", function () {
+    return runReadonlyAeReport("Audit coverage drift listed", Promise.resolve(auditCoverageDriftText()));
+  });
+
+  bindButtonAction("auditSelectedDriftBtn", function () {
+    return runReadonlyAeReport("Audit selected drift listed", Promise.resolve(auditSelectedDriftText()));
+  });
+
+  bindButtonAction("auditErrorDriftBtn", function () {
+    return runReadonlyAeReport("Audit error drift listed", Promise.resolve(auditErrorDriftText()));
+  });
+
+  bindButtonAction("exportAuditDiffBtn", function () {
+    return exportAuditDiffText();
+  });
+
+  bindButtonAction("auditBaselinePathBtn", function () {
+    return runReadonlyAeReport("Audit baseline path listed", Promise.resolve(auditBaselinePathText()));
+  });
+
+  bindButtonAction("auditBaselineResetGuardBtn", function () {
+    return runReadonlyAeReport("Audit baseline reset guard listed", Promise.resolve(auditBaselineResetGuardText()));
   });
 
   bindButtonAction("toolHealthBtn", function () {
