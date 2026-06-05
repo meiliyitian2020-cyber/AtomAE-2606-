@@ -294,3 +294,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.8`; static scan confirmed `localAgentRouteHistory`, `recordLocalAgentRoute`, and `Route #`.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:13 - V6.9.9 natural-language local route history
+- Feature: Added a `route_history` natural-language intent and local route history output table.
+- Product direction: Users can ask what TaoAtom just routed locally, improving transparency for Agent behavior.
+- Safety boundary: The route history is in-memory and read-only. It does not persist sensitive data, mutate AE projects, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.9`; static scan confirmed `route_history`, `localAgentRouteHistoryText`, and no missing execute branches.
+- Status: developed, pending AE verification.

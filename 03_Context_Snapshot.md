@@ -420,3 +420,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.8-08 Route number on checkpoint list. Path: enter `列出检查点`, click Send. Expected: local route card includes `Route #`.
 - [ ] V6.9.8-09 Route number persists within panel session. Path: run several local/guard routes without reloading. Expected: route numbers continue increasing.
 - [ ] V6.9.8-10 Route number resets after panel reload. Path: close/reopen panel, run `项目概览`. Expected: route number starts from `1` for the new panel runtime.
+
+## 2026-06-05 15:13 - V6.9.9 pending AE verification queue
+- [ ] V6.9.9-01 Empty route history. Path: reload panel, enter `路由历史`, click Send before other local routes. Expected: output table says no local routes recorded or shows only the history route itself.
+- [ ] V6.9.9-02 History after overview. Path: enter `项目概览`, then `路由历史`. Expected: table includes an overview/local_intent row.
+- [ ] V6.9.9-03 History after guard. Path: enter `删除图层`, then `路由历史`. Expected: table includes guarded_intent / guard_delete.
+- [ ] V6.9.9-04 History English alias. Path: enter `route history`, click Send. Expected: route history output appears.
+- [ ] V6.9.9-05 History local route card. Path: enter `路由历史`. Expected: route card shows `Intent: route_history`.
+- [ ] V6.9.9-06 History includes createdAt. Path: inspect route history table. Expected: each route row has createdAt timestamp.
+- [ ] V6.9.9-07 History includes task preview. Path: inspect route history table after several requests. Expected: task column shows the typed request preview.
+- [ ] V6.9.9-08 History includes mode. Path: mix local and guarded requests, then `路由历史`. Expected: mode column distinguishes `local_intent` and `guarded_intent`.
+- [ ] V6.9.9-09 History stays in current panel runtime. Path: run several routes without reload, then `路由历史`. Expected: route rows are retained.
+- [ ] V6.9.9-10 History resets after reload. Path: reload/reopen panel, then `路由历史`. Expected: previous runtime rows are gone.

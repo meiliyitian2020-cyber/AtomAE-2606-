@@ -311,3 +311,20 @@ Verification items:
 - [ ] Checkpoint list route number
 - [ ] Route number increments within session
 - [ ] Route number resets after panel reload
+
+### V6.9.9 - Natural-language Local Route History
+
+Goal: let users ask for recent local Agent routing history from the chat surface.
+
+Verification items:
+
+- [ ] Empty route history
+- [ ] History after overview
+- [ ] History after guard
+- [ ] English route history alias
+- [ ] Route history intent card
+- [ ] History includes createdAt
+- [ ] History includes task preview
+- [ ] History includes mode
+- [ ] History retained within runtime
+- [ ] History resets after reload
