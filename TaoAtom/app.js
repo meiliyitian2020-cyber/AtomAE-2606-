@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.3";
+  var TAOATOM_VERSION = "V6.9.4";
 
   function $(id) {
     return document.getElementById(id);
@@ -3724,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.3", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.3",
+      version: "V6.9.4",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.3",
+      version: "V6.9.4",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.3", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.4", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.3",
+      version: "V6.9.4",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.3", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.4", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.3",
+      version: "V6.9.4",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.3",
+      version: "V6.9.4",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.3", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.4", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.3';",
+      "$.global.CEP_PanelVersion = 'V6.9.4';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.3" }
+        serverInfo: { name: "atom-ae", version: "V6.9.4" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9279,6 +9279,34 @@
     return null;
   }
 
+  function enrichLocalAgentIntent(task, intent) {
+    if (!intent) return null;
+    var text = String(task || "").toLowerCase();
+    var dictionary = {
+      devtools: ["devtools", "dev tools", "\u5de5\u5177", "\u8bca\u65ad\u9762\u677f", "\u5f00\u53d1\u8005"],
+      health: ["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"],
+      init: ["\u521d\u59cb\u5316", "init", "bridge", "\u8fde\u63a5"],
+      export_acceptance: ["\u5bfc\u51fa", "\u9a8c\u6536", "export", "acceptance", "\u9a8c\u6536\u5305"],
+      acceptance: ["\u9a8c\u6536", "acceptance"],
+      diagnostics: ["\u8bca\u65ad", "audit", "diagnostic", "run all"],
+      preview: ["\u9884\u89c8", "preview", "\u622a\u56fe", "\u753b\u9762"],
+      checkpoint_create: ["\u521b\u5efa", "create", "\u68c0\u67e5\u70b9", "checkpoint", "\u4fdd\u5b58\u7248\u672c"],
+      checkpoint_list: ["\u5217\u51fa", "list", "\u68c0\u67e5\u70b9", "checkpoint", "history", "\u5386\u53f2\u7248\u672c"],
+      fonts: ["\u5b57\u4f53", "font", "fonts"],
+      layers: ["\u56fe\u5c42", "layers", "layer list", "\u5217\u51fa", "\u5c42"],
+      search: ["\u641c\u7d22", "\u67e5\u627e", "search", "find"],
+      overview: ["\u6982\u89c8", "overview", "\u9879\u76ee\u60c5\u51b5", "\u5de5\u7a0b\u60c5\u51b5", "project summary"]
+    };
+    var words = dictionary[intent.id] || [];
+    var matched = [];
+    for (var i = 0; i < words.length; i++) {
+      if (text.indexOf(String(words[i]).toLowerCase()) >= 0) matched.push(words[i]);
+    }
+    intent.matchedTerms = matched;
+    intent.confidence = matched.length >= 2 ? "high" : (matched.length === 1 ? "medium" : "low");
+    return intent;
+  }
+
   function runLocalAgentIntent(task, intent) {
     var session = ensureCurrentSession(summarizeTitle(task));
     appendSessionMessage(session, "user", task, { command: "local_agent_intent", toolName: intent.id });
@@ -9305,6 +9333,8 @@
               { label: "Mode", value: "local_intent" },
               { label: "Intent", value: intent.id },
               { label: "Label", value: intent.label },
+              { label: "Confidence", value: String(intent.confidence || "-") },
+              { label: "Matched", value: (intent.matchedTerms && intent.matchedTerms.length) ? intent.matchedTerms.join(", ") : "-" },
               { label: "Fallback", value: "not used" },
               { label: "Task", value: task }
             ]
@@ -9412,7 +9442,7 @@
       setStatus("请输入任务。");
       return Promise.resolve();
     }
-    var localIntent = detectLocalAgentIntent(task);
+    var localIntent = enrichLocalAgentIntent(task, detectLocalAgentIntent(task));
     if (localIntent) {
       clearPreviewGallery();
       runner.resetLog();

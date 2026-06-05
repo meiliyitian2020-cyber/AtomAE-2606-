@@ -254,3 +254,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; static scan confirmed `Agent route`, `Fallback`, and `local_intent` output markers.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:01 - V6.9.4 local route confidence evidence
+- Feature: Local Agent route cards now include `Confidence` and `Matched` fields derived from the matched natural-language terms.
+- Product direction: Users can see why TaoAtom chose a local AE route instead of wondering whether the model guessed or a button was silently clicked.
+- Safety boundary: This is trace metadata only. It does not add destructive natural-language actions, checkpoint revert/prune routing, run-script routing, or any authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.4`; static scan confirmed `Confidence`, `Matched`, and `enrichLocalAgentIntent`.
+- Status: developed, pending AE verification.

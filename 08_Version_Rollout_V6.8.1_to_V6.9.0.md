@@ -226,3 +226,20 @@ Verification items:
 - [ ] Route card for Diagnostics
 - [ ] Route card for Acceptance export
 - [ ] Unknown request has no local route card
+
+### V6.9.4 - Local Route Confidence Evidence
+
+Goal: show confidence and matched terms for every local natural-language route.
+
+Verification items:
+
+- [ ] Init confidence evidence
+- [ ] Overview confidence evidence
+- [ ] Layers confidence evidence
+- [ ] Search confidence evidence
+- [ ] Preview confidence evidence
+- [ ] Checkpoint create confidence evidence
+- [ ] Checkpoint list confidence evidence
+- [ ] Diagnostics confidence evidence
+- [ ] Acceptance export confidence evidence
+- [ ] Unknown request has no confidence card

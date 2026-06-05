@@ -360,3 +360,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.3-08 Route card for diagnostics. Path: enter `诊断`, click Send. Expected: route metadata shows `Intent: diagnostics`; Project Audit export paths are visible.
 - [ ] V6.9.3-09 Route card for acceptance export. Path: enter `导出验收包`, click Send. Expected: route metadata shows `Intent: export_acceptance`; Export path points to `_acceptance_pack.json`.
 - [ ] V6.9.3-10 No route card on fallback. Path: enter `帮我分析这个动画怎么优化`. Expected: no `Mode: local_intent` route card; normal Agent runtime path starts.
+
+## 2026-06-05 15:01 - V6.9.4 pending AE verification queue
+- [ ] V6.9.4-01 Init confidence. Path: enter `初始化 AE`, click Send. Expected: Agent route card includes `Confidence` and `Matched`; matched terms include init/初始化 related terms.
+- [ ] V6.9.4-02 Overview confidence. Path: enter `项目概览`, click Send. Expected: route card shows `Intent: overview`, `Confidence` is not blank, `Matched` is not `-`.
+- [ ] V6.9.4-03 Layers confidence. Path: enter `列出图层`, click Send. Expected: route card shows `Intent: layers`, matched terms include layer/list related evidence.
+- [ ] V6.9.4-04 Search confidence. Path: enter `搜索 粒子`, click Send. Expected: route card shows `Intent: search`, matched terms include search/find evidence and output uses query `粒子`.
+- [ ] V6.9.4-05 Preview confidence. Path: enter `预览当前画面`, click Send. Expected: route card shows `Intent: preview`, matched terms include preview/画面 evidence.
+- [ ] V6.9.4-06 Checkpoint create confidence. Path: enter `创建检查点`, click Send. Expected: route card shows `Intent: checkpoint_create`, confidence/matched fields appear.
+- [ ] V6.9.4-07 Checkpoint list confidence. Path: enter `列出检查点`, click Send. Expected: route card shows `Intent: checkpoint_list`, confidence/matched fields appear.
+- [ ] V6.9.4-08 Diagnostics confidence. Path: enter `运行诊断`, click Send. Expected: route card shows `Intent: diagnostics`, confidence/matched fields appear before audit output.
+- [ ] V6.9.4-09 Acceptance export confidence. Path: enter `导出验收包`, click Send. Expected: route card shows `Intent: export_acceptance`, matched terms include export/acceptance evidence.
+- [ ] V6.9.4-10 Fallback no confidence card. Path: enter `帮我分析这个动画怎么优化`, click Send. Expected: no local route card, so no `Confidence`/`Matched` route metadata appears.
