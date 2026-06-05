@@ -3618,6 +3618,111 @@
     return lines.join("\n");
   }
 
+  function collectPanelButtonRows() {
+    var buttons = document.querySelectorAll("button[id]");
+    var rows = [];
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      rows.push({
+        id: String(btn.id || ""),
+        label: String(btn.textContent || "").trim(),
+        hidden: !!btn.hidden,
+        tags: btn.getAttribute("data-tool-tags") || classifyToolButton(btn)
+      });
+    }
+    return rows;
+  }
+
+  function buildPanelTable(title, headers, rows) {
+    var lines = [title, headers.join(" | ")];
+    for (var i = 0; i < rows.length; i++) lines.push(rows[i].join(" | "));
+    return lines.join("\n");
+  }
+
+  function panelToolHealthText() {
+    var rows = collectPanelButtonRows();
+    var hidden = 0;
+    for (var i = 0; i < rows.length; i++) if (rows[i].hidden) hidden++;
+    return ["Tool health", "buttons=" + rows.length, "hidden=" + hidden, "filterMode=" + getToolFilterMode(), "outputBlocks=" + (Array.isArray(outputState.blocks) ? outputState.blocks.length : 0)].join("\n");
+  }
+
+  function duplicateIdsText() {
+    var nodes = document.querySelectorAll("[id]");
+    var seen = {};
+    var dupes = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var id = String(nodes[i].id || "");
+      if (!id) continue;
+      if (!seen[id]) seen[id] = 0;
+      seen[id]++;
+    }
+    for (var key in seen) if (seen.hasOwnProperty(key) && seen[key] > 1) dupes.push([key, seen[key]]);
+    return buildPanelTable("Duplicate DOM ids: " + dupes.length, ["id", "count"], dupes);
+  }
+
+  function missingHandlersText() {
+    var rows = collectPanelButtonRows();
+    var missing = [];
+    for (var i = 0; i < rows.length; i++) {
+      var el = $(rows[i].id);
+      if (!el) continue;
+      var likelyControlOnly = /^toolFilter/.test(rows[i].id);
+      if (!likelyControlOnly && !el.__taoatomBound) missing.push([rows[i].id, rows[i].label]);
+    }
+    return buildPanelTable("Buttons without registered TaoAtom handler: " + missing.length, ["id", "label"], missing);
+  }
+
+  function hiddenToolsText() {
+    var rows = collectPanelButtonRows();
+    var hidden = [];
+    for (var i = 0; i < rows.length; i++) if (rows[i].hidden) hidden.push([rows[i].id, rows[i].label, rows[i].tags]);
+    return buildPanelTable("Hidden tools: " + hidden.length, ["id", "label", "tags"], hidden);
+  }
+
+  function tagSummaryText() {
+    var rows = collectPanelButtonRows();
+    var counts = {};
+    for (var i = 0; i < rows.length; i++) {
+      var tags = String(rows[i].tags || "").split(/\s+/);
+      for (var t = 0; t < tags.length; t++) {
+        if (!tags[t]) continue;
+        counts[tags[t]] = (counts[tags[t]] || 0) + 1;
+      }
+    }
+    var out = [];
+    for (var key in counts) if (counts.hasOwnProperty(key)) out.push([key, counts[key]]);
+    out.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
+    return buildPanelTable("Tool tag summary: " + out.length, ["tag", "count"], out);
+  }
+
+  function outputHealthText() {
+    var visible = getVisibleToolText();
+    return ["Output health", "summaryLength=" + String(outputState.summaryText || "").length, "rawLength=" + String(outputState.rawText || "").length, "blockCount=" + (Array.isArray(outputState.blocks) ? outputState.blocks.length : 0), "visibleLength=" + visible.length].join("\n");
+  }
+
+  function cepNodeHealthText() {
+    return ["CEP Node health", "fs=" + (!!fs ? "OK" : "missing"), "path=" + (!!path ? "OK" : "missing"), "os=" + (!!os ? "OK" : "missing"), "process=" + (!!processObj ? "OK" : "missing"), "platform=" + (processObj && processObj.platform ? processObj.platform : "-")].join("\n");
+  }
+
+  function bridgeStateText() {
+    return ["AE Bridge state", "initialized=" + (bridge && bridge.initialized ? "Y" : "N"), "hasCSInterface=" + (bridge && bridge.csInterface ? "Y" : "N"), "lastCheckpointId=" + String(bridge && bridge.lastCheckpointId || "")].join("\n");
+  }
+
+  function exportDirText() {
+    try {
+      var dir = getToolExportDir();
+      return ["Export directory", dir, "exists=" + (fs && fs.existsSync(dir) ? "Y" : "N")].join("\n");
+    } catch (e) {
+      return "Export directory error: " + (e && e.message ? e.message : String(e || ""));
+    }
+  }
+
+  function panelVersionText() {
+    var browserVersion = "";
+    try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+  }
+
   function parseTimesInput(raw) {
     var text = String(raw || "").trim();
     if (!text) return [];
@@ -4981,7 +5086,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.9';",
+      "$.global.CEP_PanelVersion = 'V6.8.0';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -6394,7 +6499,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.9" }
+        serverInfo: { name: "atom-ae", version: "V6.8.0" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7992,6 +8097,7 @@
   function bindButtonAction(id, handler) {
     var el = $(id);
     if (!el) return;
+    el.__taoatomBound = true;
     el.addEventListener("click", buttonAction(handler));
   }
 
@@ -8507,6 +8613,46 @@
 
   bindButtonAction("nameSummaryBtn", function () {
     return runReadonlyAeReport("Name summary listed", bridge.listNameSummary({}));
+  });
+
+  bindButtonAction("toolHealthBtn", function () {
+    return runReadonlyAeReport("Tool health listed", Promise.resolve(panelToolHealthText()));
+  });
+
+  bindButtonAction("duplicateIdsBtn", function () {
+    return runReadonlyAeReport("Duplicate DOM ids listed", Promise.resolve(duplicateIdsText()));
+  });
+
+  bindButtonAction("missingHandlersBtn", function () {
+    return runReadonlyAeReport("Missing handlers listed", Promise.resolve(missingHandlersText()));
+  });
+
+  bindButtonAction("hiddenToolsBtn", function () {
+    return runReadonlyAeReport("Hidden tools listed", Promise.resolve(hiddenToolsText()));
+  });
+
+  bindButtonAction("tagSummaryBtn", function () {
+    return runReadonlyAeReport("Tool tag summary listed", Promise.resolve(tagSummaryText()));
+  });
+
+  bindButtonAction("outputHealthBtn", function () {
+    return runReadonlyAeReport("Output health listed", Promise.resolve(outputHealthText()));
+  });
+
+  bindButtonAction("cepNodeHealthBtn", function () {
+    return runReadonlyAeReport("CEP Node health listed", Promise.resolve(cepNodeHealthText()));
+  });
+
+  bindButtonAction("bridgeStateBtn", function () {
+    return runReadonlyAeReport("Bridge state listed", Promise.resolve(bridgeStateText()));
+  });
+
+  bindButtonAction("exportDirBtn", function () {
+    return runReadonlyAeReport("Export directory listed", Promise.resolve(exportDirText()));
+  });
+
+  bindButtonAction("panelVersionBtn", function () {
+    return runReadonlyAeReport("Panel version listed", Promise.resolve(panelVersionText()));
   });
 
   bindButtonAction("expressionsBtn", function () {

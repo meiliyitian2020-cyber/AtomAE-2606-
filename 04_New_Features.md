@@ -132,3 +132,10 @@
 - Impacted modules: `assets/main.js`, `assets/main.css`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and filter UI wiring grep checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 02:00 - V6.8.0 panel and tool health self-checks
+- Feature: Added ten front-end self-check tools: Tool Health, Duplicate IDs, Missing Handlers, Hidden Tools, Tag Summary, Output Health, CEP Node, Bridge State, Export Dir, and Panel Version.
+- Scope check: These tools only inspect panel DOM/runtime state and local export directory availability. They do not modify AE projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `assets/main.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and self-check UI wiring grep checks.
+- Status: developed, pending AE verification.

@@ -179,3 +179,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.9-08 Checkpoint filter. Path: click `Checkpoint`. Expected: Create/List/Revert/Prune checkpoint-related controls remain visible where button labels match.
 - [ ] V6.7.9-09 Empty state. Path: type a nonsense query such as `zzzzzz-no-tool`. Expected: all tool rows hide and `No tools match the current filter.` appears.
 - [ ] V6.7.9-10 Button behavior after filter. Path: filter `font`, click `Fonts`. Expected: filter does not break tool execution; Fonts still outputs to log/result area.
+
+## 2026-06-05 02:00 - V6.8.0 pending AE verification queue
+- [ ] V6.8.0-01 Tool Health. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Tool Health`. Expected: log starts with `Tool health`, includes buttons/hidden/filterMode/outputBlocks.
+- [ ] V6.8.0-02 Duplicate IDs. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Duplicate IDs`. Expected: log starts with `Duplicate DOM ids: N`; ideally `0`.
+- [ ] V6.8.0-03 Missing Handlers. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Missing Handlers`. Expected: log starts with `Buttons without registered TaoAtom handler: N`; filter buttons may be excluded.
+- [ ] V6.8.0-04 Hidden Tools. Path: apply any filter, then `AE > TaoAtom（重构ing 主面板 > Tools > Hidden Tools`. Expected: log lists hidden tool button ids/labels/tags.
+- [ ] V6.8.0-05 Tag Summary. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Tag Summary`. Expected: log starts with `Tool tag summary: N`, includes tag/count table.
+- [ ] V6.8.0-06 Output Health. Path: run any tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Output Health`. Expected: log starts with `Output health`, includes summary/raw/block/visible lengths.
+- [ ] V6.8.0-07 CEP Node. Path: `AE > TaoAtom（重构ing 主面板 > Tools > CEP Node`. Expected: log starts with `CEP Node health`, `fs/path/os/process=OK`.
+- [ ] V6.8.0-08 Bridge State. Path: after Init AE, click `Bridge State`. Expected: log starts with `AE Bridge state`, includes initialized/hasCSInterface/lastCheckpointId.
+- [ ] V6.8.0-09 Export Dir. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Dir`. Expected: log starts with `Export directory`, path exists under extension root `.tool-exports`.
+- [ ] V6.8.0-10 Panel Version. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Panel Version`. Expected: log starts with `Panel version`, includes `manifest=V6.8.0` and page location.
