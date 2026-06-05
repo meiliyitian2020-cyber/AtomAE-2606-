@@ -193,3 +193,21 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.0-10 Panel Version. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Panel Version`. Expected: log starts with `Panel version`, includes `manifest=V6.8.0` and page location.
 - [ ] Audit-01 Run All Diagnostics. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Run All Diagnostics`. Expected: panel summary says `Project audit complete: X/Y ok, Z errors.` and `.tool-exports` contains matching `_project_audit.json`, `_project_audit.txt`, and `_project_audit.md`.
 - [ ] Audit-02 JSON machine check. Path: open the exported `_project_audit.json`. Expected: schema is `taoatom.projectAudit.v1`; each result has id/label/group/status/durationMs/outputChars/outputText; destructive tools are absent.
+
+## 2026-06-05 - Project Audit AE fixture verification passed
+- [x] Audit-01 Run All Diagnostics passed. Latest verified path: `AE > TaoAtom（重构ing 主面板 > Tools > Run All Diagnostics`. Result file: `C:\Users\theo.liu\AppData\Roaming\Adobe\CEP\extensions\TaoAtom（重构ing\.tool-exports\2026-06-05T02-25-46-036Z_project_audit.json`. Summary: `96/96 ok`, `errorCount=0`, no checkpoint/save/run-script/preview side-effect tools.
+- [x] Audit-02 JSON machine check passed. Schema: `taoatom.projectAudit.v1`; version: `V6.8.0`; project path: `C:\Users\theo.liu\Documents\TaoAtom\校验用的工程\校验工程.aep`; all result rows contain id/label/group/status/durationMs/outputChars/outputText.
+- [x] Audit-03 Fixture coverage passed for text, masks, parent/matte, audio, effects, expressions, expression errors, keyframes, precomps, comp deps, solids, 3D/camera/light, guide layer, time stretch, time remap, motion blur, and selected layer context.
+- [x] Audit-04 Selected keyframe scope retest passed after fix. Selected ids were `118`, `104`, `51`; `Sel Keys` only returned layer `51`, which is the only selected layer with keyframes.
+
+## 2026-06-05 - V6.8.1 pending AE verification queue
+- [ ] V6.8.1-01 Latest Audit. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Latest Audit`. Expected: shows latest `_project_audit.json` path, schema, version `V6.8.1`, project path, total, ok, error, and duration.
+- [ ] V6.8.1-02 Audit Summary. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Summary`. Expected: group table lists core/project/quality/footage/dependency/timeline/active/selected/naming/inspect/panel with ok/error counts.
+- [ ] V6.8.1-03 Audit Failures. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Failures`. Expected: `Audit failures: 0` after a healthy fixture run.
+- [ ] V6.8.1-04 Audit Coverage. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Coverage`. Expected: text, masks, parent/matte, audio, effects, expressions, keyframes, precomps, 3d/camera/light, and timeline checks show `PASS`.
+- [ ] V6.8.1-05 Audit Selected. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Selected`. Expected: selected count is nonzero; selected key scope is `PASS` and reports no extra unselected key layer ids.
+- [ ] V6.8.1-06 Audit Side Effects. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Side Effects`. Expected: `Audit side-effect tools present: 0`.
+- [ ] V6.8.1-07 Audit Text. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Text`. Expected: shows `Text layers: 3`, `active_text` rows, and `layer_types` includes `text | 3`.
+- [ ] V6.8.1-08 Audit Timeline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Timeline`. Expected: shows time stretch, time remap, motion blur, and keyframe evidence.
+- [ ] V6.8.1-09 Audit Media. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Media`. Expected: shows audio, footage, sources, and masks evidence.
+- [ ] V6.8.1-10 Audit Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Audit Evidence`. Expected: matching JSON/TXT/MD audit evidence files exist.

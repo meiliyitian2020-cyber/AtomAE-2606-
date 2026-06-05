@@ -146,4 +146,12 @@
 - Safety boundary: it does not run destructive or state-changing actions such as checkpoint create/prune/revert, save project, run script, or preview rendering.
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`.
 - Local verification: source and deployed AE extension copies passed `node --check`; manifest version check passed; installed AE extension copy contains the new button and handler.
+- Status: developed, AE fixture verification passed on 2026-06-05. Latest verified audit: `96/96 ok`, `errorCount=0`, selected keyframe scope retest passed.
+
+## 2026-06-05 - V6.8.1 audit review tools
+- Feature: Added ten Project Audit review tools: Latest Audit, Audit Summary, Audit Failures, Audit Coverage, Audit Selected, Audit Side Effects, Audit Text, Audit Timeline, Audit Media, and Audit Evidence.
+- Purpose: let the panel read the latest `*_project_audit.json` and run semantic review checks without requiring manual JSON handoff.
+- Safety boundary: these tools only read local `.tool-exports` files. They do not call AE, mutate projects, create/prune/revert checkpoints, save files, render previews, or touch authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.1` checks passed; installed copy contains all ten audit review buttons and handlers.
 - Status: developed, pending AE fixture verification.

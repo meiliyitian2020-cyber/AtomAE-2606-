@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.1", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.0",
+      version: "V6.8.1",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4014,6 +4014,193 @@
           }
         };
       });
+  }
+
+  function listProjectAuditExports() {
+    if (!fs || !path) throw new Error("CEP Node fs/path is required to read audit exports.");
+    var dir = getToolExportDir();
+    if (!fs.existsSync(dir)) return [];
+    var files = fs.readdirSync(dir);
+    var out = [];
+    for (var i = 0; i < files.length; i++) {
+      var name = String(files[i] || "");
+      if (!/_project_audit\.json$/i.test(name)) continue;
+      var filePath = path.join(dir, name);
+      var stat = null;
+      try { stat = fs.statSync(filePath); } catch (_) { stat = null; }
+      if (stat && stat.isFile()) out.push({ path: filePath, name: name, mtimeMs: stat.mtimeMs || stat.mtime.getTime(), size: stat.size || 0 });
+    }
+    out.sort(function (a, b) { return b.mtimeMs - a.mtimeMs; });
+    return out;
+  }
+
+  function readLatestProjectAudit() {
+    var files = listProjectAuditExports();
+    if (!files.length) throw new Error("No project audit JSON export found. Run All Diagnostics first.");
+    var latest = files[0];
+    var report = JSON.parse(fs.readFileSync(latest.path, "utf8"));
+    var results = Array.isArray(report.results) ? report.results : [];
+    var byId = {};
+    for (var i = 0; i < results.length; i++) byId[String(results[i].id || "")] = results[i];
+    return { file: latest, report: report, results: results, byId: byId, allFiles: files };
+  }
+
+  function auditOutput(ctx, id) {
+    var row = ctx.byId[String(id || "")] || {};
+    return String(row.outputText || "");
+  }
+
+  function auditCount(ctx, id, label) {
+    var text = auditOutput(ctx, id);
+    var re = new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(\\d+)");
+    var m = text.match(re);
+    return m ? Number(m[1]) : null;
+  }
+
+  function auditLineCount(ctx, id, pattern) {
+    var text = auditOutput(ctx, id);
+    var re = new RegExp(pattern, "gm");
+    var count = 0;
+    while (re.exec(text)) count++;
+    return count;
+  }
+
+  function auditFirstLines(ctx, id, limit) {
+    var raw = auditOutput(ctx, id).replace(/\r/g, "").split("\n");
+    var lines = [];
+    for (var i = 0; i < raw.length && lines.length < (limit || 12); i++) {
+      var line = String(raw[i] || "").replace(/^\s+|\s+$/g, "");
+      if (line) lines.push(line);
+    }
+    return lines.join("\n");
+  }
+
+  function auditTable(title, rows) {
+    return buildPanelTable(title, ["check", "status", "evidence"], rows);
+  }
+
+  function latestAuditText() {
+    var ctx = readLatestProjectAudit();
+    return [
+      "Latest project audit",
+      "path=" + ctx.file.path,
+      "size=" + ctx.file.size,
+      "generatedAt=" + String(ctx.report.generatedAt || ""),
+      "schema=" + String(ctx.report.schema || ""),
+      "version=" + String(ctx.report.version || ""),
+      "projectPath=" + String(ctx.report.projectPath || ""),
+      "total=" + String(ctx.report.total || ctx.results.length),
+      "ok=" + String(ctx.report.okCount || 0),
+      "error=" + String(ctx.report.errorCount || 0),
+      "durationMs=" + String(ctx.report.durationMs || 0)
+    ].join("\n");
+  }
+
+  function auditSummaryText() {
+    var ctx = readLatestProjectAudit();
+    var groups = {};
+    for (var i = 0; i < ctx.results.length; i++) {
+      var group = String(ctx.results[i].group || "-");
+      if (!groups[group]) groups[group] = { total: 0, ok: 0, error: 0 };
+      groups[group].total++;
+      if (ctx.results[i].status === "ok") groups[group].ok++;
+      else groups[group].error++;
+    }
+    var rows = [];
+    for (var key in groups) if (groups.hasOwnProperty(key)) rows.push([key, groups[key].total, groups[key].ok, groups[key].error]);
+    rows.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
+    return buildPanelTable("Audit summary", ["group", "total", "ok", "error"], rows);
+  }
+
+  function auditFailuresText() {
+    var ctx = readLatestProjectAudit();
+    var rows = [];
+    for (var i = 0; i < ctx.results.length; i++) {
+      if (ctx.results[i].status === "ok") continue;
+      rows.push([ctx.results[i].id, ctx.results[i].label, String(ctx.results[i].error || "").slice(0, 300)]);
+    }
+    return buildPanelTable("Audit failures: " + rows.length, ["id", "label", "error"], rows);
+  }
+
+  function auditCoverageText() {
+    var ctx = readLatestProjectAudit();
+    var checks = [
+      ["text", auditCount(ctx, "text_layers", "Text layers:") >= 1, "Text layers: " + auditCount(ctx, "text_layers", "Text layers:")],
+      ["masks", auditCount(ctx, "masks", "Masked layers:") >= 1, "Masked layers: " + auditCount(ctx, "masks", "Masked layers:")],
+      ["parent/matte", auditCount(ctx, "parent_matte", "Parenting/Track mattes:") >= 1, "Parenting/Track mattes: " + auditCount(ctx, "parent_matte", "Parenting/Track mattes:")],
+      ["audio", auditCount(ctx, "audio", "Audio layers:") >= 1, "Audio layers: " + auditCount(ctx, "audio", "Audio layers:")],
+      ["effects", /Effect usage:\s*[1-9]/.test(auditOutput(ctx, "effects")), String((auditOutput(ctx, "effects").match(/Effect usage:[^\n]*/) || [""])[0])],
+      ["expressions", /Expressions:\s*[1-9]/.test(auditOutput(ctx, "expressions")), String((auditOutput(ctx, "expressions").match(/Expressions:\s*\d+/) || [""])[0])],
+      ["keyframes", /\(\d+\s+keys\)/.test(auditOutput(ctx, "keyframes")), "key rows=" + auditLineCount(ctx, "keyframes", "^Layer\\s+\\d+")],
+      ["precomps", auditCount(ctx, "precomps", "Precomp usage:") >= 1, "Precomp usage: " + auditCount(ctx, "precomps", "Precomp usage:")],
+      ["3d/camera/light", auditCount(ctx, "three_d_scene", "3D/Camera/Light layers:") >= 1, "3D/Camera/Light layers: " + auditCount(ctx, "three_d_scene", "3D/Camera/Light layers:")],
+      ["timeline", auditCount(ctx, "time_remap", "Time remap layers:") >= 1 && auditCount(ctx, "time_stretch", "Time-stretched layers:") >= 1, "remap=" + auditCount(ctx, "time_remap", "Time remap layers:") + " stretch=" + auditCount(ctx, "time_stretch", "Time-stretched layers:")]
+    ];
+    var rows = [];
+    for (var i = 0; i < checks.length; i++) rows.push([checks[i][0], checks[i][1] ? "PASS" : "CHECK", checks[i][2]]);
+    return auditTable("Audit fixture coverage", rows);
+  }
+
+  function auditSelectedText() {
+    var ctx = readLatestProjectAudit();
+    var selected = [];
+    var summary = auditOutput(ctx, "selected_summary").split(/\r?\n/);
+    for (var i = 0; i < summary.length; i++) {
+      var sm = String(summary[i] || "").match(/^(\d+)\s*\|/);
+      if (sm) selected.push(sm[1]);
+    }
+    var keyIds = [];
+    var keys = auditOutput(ctx, "selected_keys").split(/\r?\n/);
+    for (var j = 0; j < keys.length; j++) {
+      var km = String(keys[j] || "").match(/^Layer\s+(\d+)\s+/);
+      if (km) keyIds.push(km[1]);
+    }
+    var extra = [];
+    for (var k = 0; k < keyIds.length; k++) if (selected.indexOf(keyIds[k]) === -1) extra.push(keyIds[k]);
+    var rows = [
+      ["selected count", selected.length ? "PASS" : "CHECK", selected.join(", ") || "-"],
+      ["selected key scope", extra.length ? "CHECK" : "PASS", extra.length ? ("extra=" + extra.join(", ")) : ("keyLayerIds=" + (keyIds.join(", ") || "-"))],
+      ["selected summary", /selected=\d+/.test(auditOutput(ctx, "selected_summary")) ? "PASS" : "CHECK", auditFirstLines(ctx, "selected_summary", 5).replace(/\n/g, " / ")],
+      ["selected fx", /selected=\d+/.test(auditOutput(ctx, "selected_fx")) ? "PASS" : "CHECK", auditFirstLines(ctx, "selected_fx", 5).replace(/\n/g, " / ")]
+    ];
+    return auditTable("Audit selected scope", rows);
+  }
+
+  function auditSideEffectsText() {
+    var ctx = readLatestProjectAudit();
+    var rows = [];
+    var re = /checkpoint|prune|revert|save|run script|preview/i;
+    for (var i = 0; i < ctx.results.length; i++) {
+      var label = String(ctx.results[i].id || "") + " " + String(ctx.results[i].label || "");
+      if (re.test(label)) rows.push([ctx.results[i].id, ctx.results[i].label, ctx.results[i].group]);
+    }
+    return buildPanelTable("Audit side-effect tools present: " + rows.length, ["id", "label", "group"], rows);
+  }
+
+  function auditTextCoverageText() {
+    var ctx = readLatestProjectAudit();
+    return ["Audit text coverage", auditFirstLines(ctx, "text_layers", 8), "", auditFirstLines(ctx, "active_text", 8), "", auditFirstLines(ctx, "layer_types", 8)].join("\n");
+  }
+
+  function auditTimelineCoverageText() {
+    var ctx = readLatestProjectAudit();
+    return ["Audit timeline coverage", auditFirstLines(ctx, "time_stretch", 6), "", auditFirstLines(ctx, "time_remap", 6), "", auditFirstLines(ctx, "motion_blur", 6), "", auditFirstLines(ctx, "keyframes", 10)].join("\n");
+  }
+
+  function auditMediaCoverageText() {
+    var ctx = readLatestProjectAudit();
+    return ["Audit media coverage", auditFirstLines(ctx, "audio", 10), "", auditFirstLines(ctx, "footage", 10), "", auditFirstLines(ctx, "sources", 10), "", auditFirstLines(ctx, "masks", 6)].join("\n");
+  }
+
+  function auditEvidenceText() {
+    var ctx = readLatestProjectAudit();
+    var base = ctx.file.path.replace(/_project_audit\.json$/i, "_project_audit");
+    var rows = [
+      ["json", ctx.file.path, fs.existsSync(ctx.file.path) ? "Y" : "N"],
+      ["txt", base + ".txt", fs.existsSync(base + ".txt") ? "Y" : "N"],
+      ["md", base + ".md", fs.existsSync(base + ".md") ? "Y" : "N"]
+    ];
+    return buildPanelTable("Audit evidence files", ["kind", "path", "exists"], rows);
   }
 
   function parseTimesInput(raw) {
@@ -5380,7 +5567,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.0';",
+      "$.global.CEP_PanelVersion = 'V6.8.1';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -6793,7 +6980,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.0" }
+        serverInfo: { name: "atom-ae", version: "V6.8.1" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8911,6 +9098,46 @@
 
   bindButtonAction("runAllDiagnosticsBtn", function () {
     return runAllDiagnostics();
+  });
+
+  bindButtonAction("latestAuditBtn", function () {
+    return runReadonlyAeReport("Latest audit listed", Promise.resolve(latestAuditText()));
+  });
+
+  bindButtonAction("auditSummaryBtn", function () {
+    return runReadonlyAeReport("Audit summary listed", Promise.resolve(auditSummaryText()));
+  });
+
+  bindButtonAction("auditFailuresBtn", function () {
+    return runReadonlyAeReport("Audit failures listed", Promise.resolve(auditFailuresText()));
+  });
+
+  bindButtonAction("auditCoverageBtn", function () {
+    return runReadonlyAeReport("Audit coverage listed", Promise.resolve(auditCoverageText()));
+  });
+
+  bindButtonAction("auditSelectedBtn", function () {
+    return runReadonlyAeReport("Audit selected scope listed", Promise.resolve(auditSelectedText()));
+  });
+
+  bindButtonAction("auditSideEffectsBtn", function () {
+    return runReadonlyAeReport("Audit side-effect boundary listed", Promise.resolve(auditSideEffectsText()));
+  });
+
+  bindButtonAction("auditTextBtn", function () {
+    return runReadonlyAeReport("Audit text coverage listed", Promise.resolve(auditTextCoverageText()));
+  });
+
+  bindButtonAction("auditTimelineBtn", function () {
+    return runReadonlyAeReport("Audit timeline coverage listed", Promise.resolve(auditTimelineCoverageText()));
+  });
+
+  bindButtonAction("auditMediaBtn", function () {
+    return runReadonlyAeReport("Audit media coverage listed", Promise.resolve(auditMediaCoverageText()));
+  });
+
+  bindButtonAction("auditEvidenceBtn", function () {
+    return runReadonlyAeReport("Audit evidence listed", Promise.resolve(auditEvidenceText()));
   });
 
   bindButtonAction("toolHealthBtn", function () {

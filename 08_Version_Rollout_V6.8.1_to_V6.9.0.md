@@ -1,0 +1,177 @@
+# V6.8.1 to V6.9.0 Rollout Plan
+
+## Rule
+
+Each small version must contain 10 manual verification items, a local restore commit/tag, and a pushed remote branch/tag. The fixture AE project is not committed.
+
+## Planned Versions
+
+### V6.8.1 - Audit Review Tools
+
+Goal: read the latest `*_project_audit.json` from `.tool-exports` and validate it inside TaoAtom.
+
+Verification items:
+
+- [ ] Latest Audit
+- [ ] Audit Summary
+- [ ] Audit Failures
+- [ ] Audit Coverage
+- [ ] Audit Selected
+- [ ] Audit Side Effects
+- [ ] Audit Text
+- [ ] Audit Timeline
+- [ ] Audit Media
+- [ ] Audit Evidence
+
+### V6.8.2 - Audit Baseline Compare
+
+Goal: save a verified audit as a baseline and compare later runs against it.
+
+Verification items:
+
+- [ ] Save Baseline
+- [ ] Baseline Summary
+- [ ] Compare Baseline
+- [ ] Count Drift
+- [ ] Coverage Drift
+- [ ] Selected Drift
+- [ ] Error Drift
+- [ ] Export Diff
+- [ ] Baseline Path
+- [ ] Baseline Reset Guard
+
+### V6.8.3 - Fixture Builder Helpers
+
+Goal: guide creation of a complete AE fixture from inside the panel.
+
+Verification items:
+
+- [ ] Fixture Checklist
+- [ ] Fixture Missing
+- [ ] Fixture Text
+- [ ] Fixture Media
+- [ ] Fixture Timeline
+- [ ] Fixture 3D
+- [ ] Fixture Selected
+- [ ] Fixture Naming
+- [ ] Fixture Risk
+- [ ] Fixture Export
+
+### V6.8.4 - Tool Registry Hardening
+
+Goal: make tool definitions queryable, grouped, and easier for Agent dispatch.
+
+Verification items:
+
+- [ ] Registry JSON
+- [ ] Registry Groups
+- [ ] Registry Readonly
+- [ ] Registry Side Effects
+- [ ] Registry Agent Names
+- [ ] Registry Missing Bridge
+- [ ] Registry Missing Button
+- [ ] Registry Duplicate Label
+- [ ] Registry Export
+- [ ] Registry Search
+
+### V6.8.5 - Agent Tool Routing Prep
+
+Goal: prepare a cleaner layer between Chat intent and AE tools.
+
+Verification items:
+
+- [ ] Intent Overview
+- [ ] Intent Layers
+- [ ] Intent Expressions
+- [ ] Intent Keyframes
+- [ ] Intent Audit
+- [ ] Intent Checkpoints
+- [ ] Intent Preview
+- [ ] Intent Readonly Guard
+- [ ] Intent Unknown
+- [ ] Intent Export
+
+### V6.8.6 - Checkpoint UX Hardening
+
+Goal: make checkpoint state safer and clearer without changing destructive guardrails.
+
+Verification items:
+
+- [ ] Checkpoint State
+- [ ] Checkpoint Manifest
+- [ ] Checkpoint Explicit ID
+- [ ] Checkpoint Empty Guard
+- [ ] Checkpoint Revert Preview
+- [ ] Checkpoint Prune Preview
+- [ ] Checkpoint Path
+- [ ] Checkpoint Export
+- [ ] Checkpoint Timeline
+- [ ] Checkpoint Error
+
+### V6.8.7 - Preview Evidence Handoff
+
+Goal: standardize preview-frame evidence with audit/export records.
+
+Verification items:
+
+- [ ] Preview Current Evidence
+- [ ] Preview Range Evidence
+- [ ] Preview Times Evidence
+- [ ] Preview Paths
+- [ ] Preview Gallery
+- [ ] Preview Missing Active Comp
+- [ ] Preview Export JSON
+- [ ] Preview Export Markdown
+- [ ] Preview Size Guard
+- [ ] Preview Error
+
+### V6.8.8 - Runtime Diagnostics Handoff
+
+Goal: make runtime health evidence exportable and comparable.
+
+Verification items:
+
+- [ ] Runtime Summary
+- [ ] Codex Runtime
+- [ ] Claude Runtime
+- [ ] OpenCode Runtime
+- [ ] Local Command
+- [ ] CEP Bridge
+- [ ] MCP State
+- [ ] Runtime Export JSON
+- [ ] Runtime Export Markdown
+- [ ] Runtime No License Logic
+
+### V6.8.9 - Product Surface Cleanup
+
+Goal: separate user-facing core tools from advanced diagnostic tools.
+
+Verification items:
+
+- [ ] Core Mode
+- [ ] Advanced Mode
+- [ ] Audit Mode
+- [ ] Export Mode
+- [ ] Selected Mode
+- [ ] Naming Mode
+- [ ] Empty Mode
+- [ ] Mode Persistence
+- [ ] Tool Visibility
+- [ ] Agent Hidden Tools
+
+### V6.9.0 - Integrated Acceptance Pack
+
+Goal: combine audit, baseline, runtime, checkpoint, and preview evidence into a single acceptance package.
+
+Verification items:
+
+- [ ] Acceptance Run
+- [ ] Acceptance JSON
+- [ ] Acceptance Markdown
+- [ ] Acceptance Audit
+- [ ] Acceptance Runtime
+- [ ] Acceptance Checkpoint
+- [ ] Acceptance Preview
+- [ ] Acceptance No Side Effects
+- [ ] Acceptance Version
+- [ ] Acceptance Export Paths
