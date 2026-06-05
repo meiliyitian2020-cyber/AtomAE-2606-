@@ -195,3 +195,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.6` checks passed; installed copy contains the checkpoint UX buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.7 preview evidence handoff
+- Feature: Added ten preview evidence tools: Preview Evidence, Preview Files, Preview Latest, Preview Images, Preview JSON, Preview Pairs, Preview Size, Preview Missing, Preview Handoff, and Export Preview Evidence.
+- Purpose: turn preview exports into a file evidence checklist for visual validation handoff.
+- Safety boundary: these tools only read local `.tool-exports` preview/image/json files and optionally write a local `.tool-exports/*_preview_evidence.json` file. They do not render frames, mutate AE projects, alter checkpoints, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.7` checks passed; installed copy contains the preview evidence buttons and handlers.
+- Status: developed, pending AE fixture verification.

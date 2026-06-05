@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.6", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.7", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.6",
+      version: "V6.8.7",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4613,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.6",
+      version: "V6.8.7",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4720,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.6", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.7", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4809,7 +4809,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.6",
+      version: "V6.8.7",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4821,6 +4821,103 @@
       }
     };
     return writeToolExport("checkpoint_state", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function previewEvidenceFiles() {
+    var dir = getToolExportDir();
+    var out = [];
+    if (!fs.existsSync(dir)) return out;
+    var names = fs.readdirSync(dir);
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      var full = path.join(dir, name);
+      var stat;
+      try { stat = fs.statSync(full); } catch (_) { stat = null; }
+      if (!stat || !stat.isFile()) continue;
+      var lower = name.toLowerCase();
+      var isPreview = lower.indexOf("preview") >= 0 || /\.(png|jpg|jpeg|webp)$/i.test(name);
+      if (!isPreview) continue;
+      out.push({ name: name, path: full, ext: path.extname(name).toLowerCase(), size: stat.size || 0, mtimeMs: stat.mtimeMs || stat.mtime.getTime() });
+    }
+    out.sort(function (a, b) { return b.mtimeMs - a.mtimeMs; });
+    return out;
+  }
+
+  function previewFilesByExt(exts) {
+    var files = previewEvidenceFiles();
+    var out = [];
+    for (var i = 0; i < files.length; i++) if (exts.indexOf(files[i].ext) >= 0) out.push(files[i]);
+    return out;
+  }
+
+  function previewFilesTable(title, files) {
+    var rows = [];
+    for (var i = 0; i < files.length; i++) rows.push([files[i].name, files[i].ext || "-", files[i].size, new Date(files[i].mtimeMs).toISOString(), files[i].path]);
+    if (!rows.length) rows.push(["-", "-", "0", "-", "No preview evidence files found"]);
+    return buildPanelTable(title, ["name", "ext", "bytes", "mtime", "path"], rows);
+  }
+
+  function previewEvidenceText() {
+    var files = previewEvidenceFiles();
+    var images = previewFilesByExt([".png", ".jpg", ".jpeg", ".webp"]);
+    var json = previewFilesByExt([".json"]);
+    return ["Preview evidence", "exportDir=" + getToolExportDir(), "files=" + files.length, "images=" + images.length, "json=" + json.length, "latest=" + String(files[0] && files[0].path || "-")].join("\n");
+  }
+
+  function previewFilesText() {
+    return previewFilesTable("Preview evidence files", previewEvidenceFiles());
+  }
+
+  function previewLatestText() {
+    return previewFilesTable("Latest preview evidence", previewEvidenceFiles().slice(0, 5));
+  }
+
+  function previewImagesText() {
+    return previewFilesTable("Preview image files", previewFilesByExt([".png", ".jpg", ".jpeg", ".webp"]));
+  }
+
+  function previewJsonText() {
+    return previewFilesTable("Preview JSON files", previewFilesByExt([".json"]));
+  }
+
+  function previewPairsText() {
+    var files = previewEvidenceFiles();
+    var buckets = {};
+    for (var i = 0; i < files.length; i++) {
+      var stem = files[i].name.replace(/\.[^.]+$/, "").replace(/_(frame|result|metadata|preview).*$/i, "");
+      if (!buckets[stem]) buckets[stem] = [];
+      buckets[stem].push(files[i].ext || "-");
+    }
+    var rows = [];
+    for (var key in buckets) if (buckets.hasOwnProperty(key)) rows.push([key, buckets[key].join(","), buckets[key].length]);
+    if (!rows.length) rows.push(["-", "-", "0"]);
+    return buildPanelTable("Preview evidence pairs", ["stem", "extensions", "count"], rows);
+  }
+
+  function previewSizeText() {
+    var files = previewEvidenceFiles();
+    var total = 0;
+    for (var i = 0; i < files.length; i++) total += Number(files[i].size || 0);
+    return ["Preview evidence size", "files=" + files.length, "totalBytes=" + total, "exportDir=" + getToolExportDir()].join("\n");
+  }
+
+  function previewMissingText() {
+    var images = previewFilesByExt([".png", ".jpg", ".jpeg", ".webp"]);
+    var json = previewFilesByExt([".json"]);
+    return buildPanelTable("Preview evidence missing checks", ["check", "status", "detail"], [
+      ["has image", images.length ? "PASS" : "CHECK", String(images.length)],
+      ["has json", json.length ? "PASS" : "CHECK", String(json.length)],
+      ["latest exists", previewEvidenceFiles().length ? "PASS" : "CHECK", String(previewEvidenceFiles()[0] && previewEvidenceFiles()[0].path || "-")]
+    ]);
+  }
+
+  function previewHandoffText() {
+    return ["Preview handoff", "1. Run Preview Current, Preview Range, or Preview Times in AE.", "2. Click Preview Evidence to confirm export files.", "3. Use Preview Images / Preview JSON to inspect paths.", "4. Use Export Preview Evidence to create a shareable local evidence JSON."].join("\n");
+  }
+
+  function exportPreviewEvidenceText() {
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.7", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -6187,7 +6284,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.6';",
+      "$.global.CEP_PanelVersion = 'V6.8.7';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7600,7 +7697,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.6" }
+        serverInfo: { name: "atom-ae", version: "V6.8.7" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9958,6 +10055,46 @@
 
   bindButtonAction("exportCheckpointStateBtn", function () {
     return exportCheckpointStateText();
+  });
+
+  bindButtonAction("previewEvidenceBtn", function () {
+    return runReadonlyAeReport("Preview evidence listed", Promise.resolve(previewEvidenceText()));
+  });
+
+  bindButtonAction("previewFilesBtn", function () {
+    return runReadonlyAeReport("Preview evidence files listed", Promise.resolve(previewFilesText()));
+  });
+
+  bindButtonAction("previewLatestBtn", function () {
+    return runReadonlyAeReport("Latest preview evidence listed", Promise.resolve(previewLatestText()));
+  });
+
+  bindButtonAction("previewImagesBtn", function () {
+    return runReadonlyAeReport("Preview image files listed", Promise.resolve(previewImagesText()));
+  });
+
+  bindButtonAction("previewJsonBtn", function () {
+    return runReadonlyAeReport("Preview JSON files listed", Promise.resolve(previewJsonText()));
+  });
+
+  bindButtonAction("previewPairsBtn", function () {
+    return runReadonlyAeReport("Preview evidence pairs listed", Promise.resolve(previewPairsText()));
+  });
+
+  bindButtonAction("previewSizeBtn", function () {
+    return runReadonlyAeReport("Preview evidence size listed", Promise.resolve(previewSizeText()));
+  });
+
+  bindButtonAction("previewMissingBtn", function () {
+    return runReadonlyAeReport("Preview evidence missing checks listed", Promise.resolve(previewMissingText()));
+  });
+
+  bindButtonAction("previewHandoffBtn", function () {
+    return runReadonlyAeReport("Preview handoff listed", Promise.resolve(previewHandoffText()));
+  });
+
+  bindButtonAction("exportPreviewEvidenceBtn", function () {
+    return exportPreviewEvidenceText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

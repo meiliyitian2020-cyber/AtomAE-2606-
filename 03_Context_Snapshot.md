@@ -271,3 +271,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.6-08 Checkpoint Route Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Route Guard`. Expected: MCP checkpoint routes show required explicit ids.
 - [ ] V6.8.6-09 Checkpoint Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Checkpoint Smoke`. Expected: session/state/input guard/route guard checks show PASS or actionable CHECK.
 - [ ] V6.8.6-10 Export Checkpoint State. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Checkpoint State`. Expected: writes `_checkpoint_state.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.7 pending AE verification queue
+- [ ] V6.8.7-01 Preview Evidence. Path: run any Preview tool, then `AE > TaoAtom（重构ing 主面板 > Tools > Preview Evidence`. Expected: exportDir, file count, image count, JSON count, and latest path appear.
+- [ ] V6.8.7-02 Preview Files. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Files`. Expected: table lists preview evidence files with name/ext/bytes/mtime/path.
+- [ ] V6.8.7-03 Preview Latest. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Latest`. Expected: latest preview evidence rows appear.
+- [ ] V6.8.7-04 Preview Images. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Images`. Expected: image files such as png/jpg/webp are listed, or clear empty row before previews exist.
+- [ ] V6.8.7-05 Preview JSON. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview JSON`. Expected: preview JSON evidence files are listed, or clear empty row.
+- [ ] V6.8.7-06 Preview Pairs. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Pairs`. Expected: related preview stems and extensions are grouped.
+- [ ] V6.8.7-07 Preview Size. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Size`. Expected: total preview file count and total bytes are shown.
+- [ ] V6.8.7-08 Preview Missing. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Missing`. Expected: has image/has json/latest exists checks show PASS or CHECK.
+- [ ] V6.8.7-09 Preview Handoff. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Preview Handoff`. Expected: handoff steps for preview validation appear.
+- [ ] V6.8.7-10 Export Preview Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Preview Evidence`. Expected: writes `_preview_evidence.json` under `.tool-exports`.
