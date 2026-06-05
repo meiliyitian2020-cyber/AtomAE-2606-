@@ -379,3 +379,20 @@ Verification items:
 - [ ] Local route counted
 - [ ] Version field V7.0.2
 - [ ] Panel version V7.0.2
+
+### V7.0.3 - Acceptance Pack Route-history Evidence
+
+Goal: include local Agent route history metadata in the integrated acceptance package.
+
+Verification items:
+
+- [ ] Acceptance Pack localRoutes section
+- [ ] Acceptance Pack routeHistory count
+- [ ] Acceptance Pack maxRoutes
+- [ ] Acceptance Pack version V7.0.3
+- [ ] localRoutes section text
+- [ ] Guard route appears in acceptance pack
+- [ ] Read-only route appears in acceptance pack
+- [ ] Acceptance Final still passes
+- [ ] Acceptance JSON parses
+- [ ] Panel version V7.0.3

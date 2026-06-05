@@ -468,3 +468,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V7.0.2-08 Local route counted. Path: run `列出图层`, then export history. Expected: count includes local route.
 - [ ] V7.0.2-09 Version field updated. Path: open exported JSON. Expected: `version` is `V7.0.2`.
 - [ ] V7.0.2-10 Panel version updated. Path: `DevTools > Panel Version`. Expected: V7.0.2 / 7.0.2.
+
+## 2026-06-05 15:21 - V7.0.3 pending AE verification queue
+- [ ] V7.0.3-01 Acceptance Pack local routes section. Path: run `项目概览`, then quick `Export Pack`. Expected: `_acceptance_pack.json` includes `sections.localRoutes`.
+- [ ] V7.0.3-02 Acceptance Pack routeHistory metadata. Path: open `_acceptance_pack.json`. Expected: top-level `routeHistory.count` exists.
+- [ ] V7.0.3-03 Acceptance Pack maxRoutes. Path: open `_acceptance_pack.json`. Expected: `routeHistory.maxRoutes` is `50`.
+- [ ] V7.0.3-04 Acceptance Pack version. Path: open `_acceptance_pack.json`. Expected: `version` is `V7.0.3`.
+- [ ] V7.0.3-05 Local routes section text. Path: inspect `sections.localRoutes.text`. Expected: contains `Local agent route history count=`.
+- [ ] V7.0.3-06 Local routes after guard. Path: run `删除图层`, then quick `Export Pack`. Expected: localRoutes section includes guarded_intent row.
+- [ ] V7.0.3-07 Local routes after read-only route. Path: run `列出图层`, then quick `Export Pack`. Expected: localRoutes section includes local_intent row.
+- [ ] V7.0.3-08 Acceptance Final still pass. Path: quick `Acceptance`. Expected: normal final acceptance rows still PASS.
+- [ ] V7.0.3-09 JSON parse. Path: parse latest `_acceptance_pack.json`. Expected: JSON parses and includes sections plus routeHistory.
+- [ ] V7.0.3-10 Panel version updated. Path: `DevTools > Panel Version`. Expected: V7.0.3 / 7.0.3.

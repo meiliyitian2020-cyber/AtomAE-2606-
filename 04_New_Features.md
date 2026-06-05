@@ -326,3 +326,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.2`; static scan confirmed count, maxRoutes, and history header metadata.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:21 - V7.0.3 acceptance pack route-history evidence
+- Feature: Acceptance Pack export now includes top-level routeHistory metadata and a `localRoutes` section summarizing the current local/guarded Agent route history.
+- Product direction: A single acceptance export now covers diagnostics, runtime, surface, checkpoint/preview evidence, and Agent routing trace.
+- Safety boundary: This is read-only evidence aggregation. It does not mutate AE projects, checkpoints, scripts, authorization, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.3`; static scan confirmed localRoutes section and routeHistory metadata.
+- Status: developed, pending AE verification.
