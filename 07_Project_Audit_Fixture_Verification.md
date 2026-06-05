@@ -42,7 +42,7 @@ Expected exported files under the extension `.tool-exports` directory:
 The JSON file must contain:
 
 - `schema`: `taoatom.projectAudit.v1`
-- `version`: current panel version, for example `V6.8.8`
+- `version`: current panel version, for example `V6.8.9`
 - `projectPath`
 - `total`
 - `okCount`

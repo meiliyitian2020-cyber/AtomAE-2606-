@@ -295,3 +295,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.8-08 Runtime Log Tail. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Log Tail`. Expected: latest runtime log tail appears, or a clear no-log message.
 - [ ] V6.8.8-09 Runtime Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Runtime Smoke`. Expected: CEP node, bridge object, MCP server, runtime state, and detection cache checks show PASS or actionable CHECK.
 - [ ] V6.8.8-10 Export Runtime Evidence. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Runtime Evidence`. Expected: writes `_runtime_evidence.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.9 pending AE verification queue
+- [ ] V6.8.9-01 Surface Overview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Overview`. Expected: output starts with `Product surface overview` and shows total/visible/hidden/bound/filterMode/activeView.
+- [ ] V6.8.9-02 Surface Categories. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Categories`. Expected: category/count table appears.
+- [ ] V6.8.9-03 Surface Labels. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Labels`. Expected: label/id/character count/tag table appears.
+- [ ] V6.8.9-04 Surface Long Labels. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Long Labels`. Expected: labels over 24 chars are listed, or `No labels over 24 chars`.
+- [ ] V6.8.9-05 Surface Duplicate Labels. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Duplicate Labels`. Expected: duplicate label rows appear, or `No duplicate labels`.
+- [ ] V6.8.9-06 Surface Filters. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Filters`. Expected: all/ae/export/active/selected/naming/checkpoint filters show availability and button presence.
+- [ ] V6.8.9-07 Surface Primary Flow. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Primary Flow`. Expected: Init, Health, Overview, Run All Diagnostics, Latest Audit, and Export Runtime Evidence buttons show PASS.
+- [ ] V6.8.9-08 Surface Hidden. Path: apply any filter, then `AE > TaoAtom（重构ing 主面板 > Tools > Surface Hidden`. Expected: hidden button table reflects current filter state, or clear no-hidden row.
+- [ ] V6.8.9-09 Surface Acceptance. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Surface Acceptance`. Expected: missing handlers, duplicate ids, long labels, duplicate labels, and primary flow checks show PASS or actionable CHECK.
+- [ ] V6.8.9-10 Export Surface Report. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Surface Report`. Expected: writes `_surface_report.json` under `.tool-exports`.

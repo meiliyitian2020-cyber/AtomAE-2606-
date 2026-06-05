@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.8", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.9", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.8",
+      version: "V6.8.9",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,7 +4613,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.8",
+      version: "V6.8.9",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4720,7 +4720,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.8", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.9", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4809,7 +4809,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.8",
+      version: "V6.8.9",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4916,7 +4916,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.8", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.8.9", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5010,7 +5010,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.8",
+      version: "V6.8.9",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5019,6 +5019,118 @@
       paths: { exportDir: getToolExportDir(), runtimeLog: runtimeLogger.getLogPath() || "", statePath: statePath || "", settingsPath: settingsPath || "", historyPath: historyPath || "" }
     };
     return writeToolExport("runtime_evidence", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function surfaceRows() {
+    return registryRows ? registryRows() : collectPanelButtonRows();
+  }
+
+  function surfaceOverviewText() {
+    var rows = surfaceRows();
+    var visible = 0, bound = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i].hidden) visible++;
+      if (rows[i].bound) bound++;
+    }
+    return ["Product surface overview", "buttons=" + rows.length, "visible=" + visible, "hidden=" + String(rows.length - visible), "bound=" + bound, "filterMode=" + getToolFilterMode(), "activeView=" + String(appState && appState.ui && appState.ui.activeView || "-")].join("\n");
+  }
+
+  function surfaceCategoriesText() {
+    var rows = surfaceRows();
+    var counts = {};
+    for (var i = 0; i < rows.length; i++) {
+      var tags = String(rows[i].tags || "").split(/\s+/);
+      for (var t = 0; t < tags.length; t++) if (tags[t]) counts[tags[t]] = (counts[tags[t]] || 0) + 1;
+    }
+    var table = [];
+    for (var key in counts) if (counts.hasOwnProperty(key)) table.push([key, counts[key]]);
+    table.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
+    return buildPanelTable("Product surface categories", ["category", "count"], table);
+  }
+
+  function surfaceLabelsText() {
+    var rows = surfaceRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) table.push([rows[i].label, rows[i].id, rows[i].label.length, rows[i].tags || "-"]);
+    return buildPanelTable("Product surface labels", ["label", "id", "chars", "tags"], table);
+  }
+
+  function surfaceLongLabelsText() {
+    var rows = surfaceRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) if (String(rows[i].label || "").length > 24) table.push([rows[i].label, rows[i].id, rows[i].label.length]);
+    if (!table.length) table.push(["-", "No labels over 24 chars", "0"]);
+    return buildPanelTable("Product surface long labels", ["label", "id", "chars"], table);
+  }
+
+  function surfaceDuplicateLabelsText() {
+    var rows = surfaceRows();
+    var counts = {};
+    for (var i = 0; i < rows.length; i++) {
+      var label = String(rows[i].label || "");
+      if (!label) continue;
+      if (!counts[label]) counts[label] = [];
+      counts[label].push(rows[i].id);
+    }
+    var table = [];
+    for (var key in counts) if (counts.hasOwnProperty(key) && counts[key].length > 1) table.push([key, counts[key].length, counts[key].join(",")]);
+    if (!table.length) table.push(["-", "0", "No duplicate labels"]);
+    return buildPanelTable("Product surface duplicate labels", ["label", "count", "ids"], table);
+  }
+
+  function surfaceFiltersText() {
+    var modes = ["all", "ae", "export", "active", "selected", "naming", "checkpoint"];
+    var rows = [];
+    var current = getToolFilterMode();
+    for (var i = 0; i < modes.length; i++) rows.push([modes[i], modes[i] === current ? "active" : "available", $("toolFilter" + modes[i].charAt(0).toUpperCase() + modes[i].slice(1) + "Btn") ? "Y" : "N"]);
+    return buildPanelTable("Product surface filters", ["filter", "state", "buttonPresent"], rows);
+  }
+
+  function surfacePrimaryFlowText() {
+    var required = [
+      ["init", "initBtn"],
+      ["health", "healthCheckBtn"],
+      ["overview", "overviewBtn"],
+      ["run all diagnostics", "runAllDiagnosticsBtn"],
+      ["latest audit", "latestAuditBtn"],
+      ["export evidence", "exportRuntimeEvidenceBtn"]
+    ];
+    var rows = [];
+    for (var i = 0; i < required.length; i++) rows.push([required[i][0], required[i][1], $(required[i][1]) ? "PASS" : "MISSING"]);
+    return buildPanelTable("Product surface primary flow", ["step", "buttonId", "status"], rows);
+  }
+
+  function surfaceHiddenText() {
+    var rows = surfaceRows();
+    var table = [];
+    for (var i = 0; i < rows.length; i++) if (rows[i].hidden) table.push([rows[i].id, rows[i].label, rows[i].tags || "-"]);
+    if (!table.length) table.push(["-", "No hidden buttons", "-"]);
+    return buildPanelTable("Product surface hidden buttons", ["id", "label", "tags"], table);
+  }
+
+  function surfaceAcceptanceText() {
+    var longLabels = surfaceLongLabelsText();
+    var duplicates = surfaceDuplicateLabelsText();
+    var rows = [
+      ["no missing handlers", missingHandlersText().indexOf("All") >= 0 || missingHandlersText().indexOf("No") >= 0 ? "PASS" : "CHECK", missingHandlersText().split(/\r?\n/)[0]],
+      ["duplicate ids", duplicateIdsText().indexOf("0") >= 0 || duplicateIdsText().indexOf("- | 0") >= 0 ? "PASS" : "CHECK", duplicateIdsText().split(/\r?\n/)[0]],
+      ["long labels", longLabels.indexOf("No labels") >= 0 ? "PASS" : "CHECK", longLabels.split(/\r?\n/)[0]],
+      ["duplicate labels", duplicates.indexOf("No duplicate") >= 0 ? "PASS" : "CHECK", duplicates.split(/\r?\n/)[0]],
+      ["primary flow", surfacePrimaryFlowText().indexOf("MISSING") < 0 ? "PASS" : "CHECK", "Init/Health/Overview/Audit/Evidence"]
+    ];
+    return buildPanelTable("Product surface acceptance", ["check", "status", "detail"], rows);
+  }
+
+  function exportSurfaceReportText() {
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: "V6.8.9",
+      overview: surfaceOverviewText(),
+      categories: surfaceCategoriesText(),
+      acceptance: surfaceAcceptanceText(),
+      rows: surfaceRows()
+    };
+    return writeToolExport("surface_report", "json", JSON.stringify(payload, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -6385,7 +6497,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.8';",
+      "$.global.CEP_PanelVersion = 'V6.8.9';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7798,7 +7910,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.8" }
+        serverInfo: { name: "atom-ae", version: "V6.8.9" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -10236,6 +10348,46 @@
 
   bindButtonAction("exportRuntimeEvidenceBtn", function () {
     return exportRuntimeEvidenceText();
+  });
+
+  bindButtonAction("surfaceOverviewBtn", function () {
+    return runReadonlyAeReport("Product surface overview listed", Promise.resolve(surfaceOverviewText()));
+  });
+
+  bindButtonAction("surfaceCategoriesBtn", function () {
+    return runReadonlyAeReport("Product surface categories listed", Promise.resolve(surfaceCategoriesText()));
+  });
+
+  bindButtonAction("surfaceLabelsBtn", function () {
+    return runReadonlyAeReport("Product surface labels listed", Promise.resolve(surfaceLabelsText()));
+  });
+
+  bindButtonAction("surfaceLongLabelsBtn", function () {
+    return runReadonlyAeReport("Product surface long labels listed", Promise.resolve(surfaceLongLabelsText()));
+  });
+
+  bindButtonAction("surfaceDuplicateLabelsBtn", function () {
+    return runReadonlyAeReport("Product surface duplicate labels listed", Promise.resolve(surfaceDuplicateLabelsText()));
+  });
+
+  bindButtonAction("surfaceFiltersBtn", function () {
+    return runReadonlyAeReport("Product surface filters listed", Promise.resolve(surfaceFiltersText()));
+  });
+
+  bindButtonAction("surfacePrimaryFlowBtn", function () {
+    return runReadonlyAeReport("Product surface primary flow listed", Promise.resolve(surfacePrimaryFlowText()));
+  });
+
+  bindButtonAction("surfaceHiddenBtn", function () {
+    return runReadonlyAeReport("Product surface hidden buttons listed", Promise.resolve(surfaceHiddenText()));
+  });
+
+  bindButtonAction("surfaceAcceptanceBtn", function () {
+    return runReadonlyAeReport("Product surface acceptance listed", Promise.resolve(surfaceAcceptanceText()));
+  });
+
+  bindButtonAction("exportSurfaceReportBtn", function () {
+    return exportSurfaceReportText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

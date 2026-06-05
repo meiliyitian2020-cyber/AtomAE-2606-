@@ -211,3 +211,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.8` checks passed; installed copy contains the runtime evidence buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.9 product surface cleanup checks
+- Feature: Added ten product surface checks: Surface Overview, Surface Categories, Surface Labels, Surface Long Labels, Surface Duplicate Labels, Surface Filters, Surface Primary Flow, Surface Hidden, Surface Acceptance, and Export Surface Report.
+- Purpose: make the expanding Tools surface auditable for labels, categories, filter coverage, primary workflow presence, hidden controls, duplicate labels, and acceptance readiness.
+- Safety boundary: these tools only inspect the current panel DOM and optionally write a local `.tool-exports/*_surface_report.json` file. They do not mutate AE projects, alter checkpoints, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.9` checks passed; installed copy contains the product surface buttons and handlers.
+- Status: developed, pending AE fixture verification.
