@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.2", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.3", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.2",
+      version: "V6.8.3",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4377,6 +4377,122 @@
 
   function auditBaselineResetGuardText() {
     return ["Audit baseline reset guard", "No reset/delete action is bound to this button.", "To replace the baseline, click Save Baseline after generating and verifying a new audit.", "Baseline path: " + getAuditBaselinePath()].join("\n");
+  }
+
+  function auditResultById(report, id) {
+    return auditReportResultsMap(report)[id] || {};
+  }
+
+  function auditOutputText(report, id) {
+    return String(auditResultById(report, id).outputText || "");
+  }
+
+  function fixtureCoverageRows(report) {
+    var specs = [
+      ["text", "text_layers", "Text layers:", 3, "Text layers"],
+      ["masks", "masks", "Masked layers:", 1, "Masks"],
+      ["parent/matte", "parent_matte", "Parenting/Track mattes:", 1, "Parent or track matte"],
+      ["audio", "audio", "Audio layers:", 1, "Audio source/layer"],
+      ["effects", "effects", "Effects:", 1, "Effect stack"],
+      ["expressions", "expressions", "Expressions:", 1, "Expression properties"],
+      ["keyframes", "keyframes", "Keyframed properties:", 1, "Animated properties"],
+      ["3d/camera/light", "three_d_scene", "3D/Camera/Light layers:", 1, "3D/camera/light"],
+      ["time stretch", "time_stretch", "Time-stretched layers:", 1, "Time stretch"],
+      ["time remap", "time_remap", "Time remap layers:", 1, "Time remap"],
+      ["motion blur", "motion_blur", "Motion blur layers:", 1, "Motion blur"],
+      ["selection", "selected_summary", "selected=", 1, "Selected layers"]
+    ];
+    var rows = [];
+    for (var i = 0; i < specs.length; i++) {
+      var count = auditReportCount(report, specs[i][1], specs[i][2]);
+      var status = count === null ? "CHECK" : (count >= specs[i][3] ? "PASS" : "MISSING");
+      rows.push([specs[i][0], specs[i][4], specs[i][3], count === null ? "-" : count, status]);
+    }
+    return rows;
+  }
+
+  function fixtureChecklistText() {
+    var ctx = readLatestProjectAudit();
+    var rows = fixtureCoverageRows(ctx.report);
+    rows.unshift(["audit", "latest report", "1", ctx.file.path, (ctx.report.errorCount || 0) ? "CHECK" : "PASS"]);
+    return buildPanelTable("Fixture coverage checklist", ["area", "expected", "min", "observed", "status"], rows);
+  }
+
+  function fixtureGapsText() {
+    var ctx = readLatestProjectAudit();
+    var coverageRows = fixtureCoverageRows(ctx.report);
+    var rows = [];
+    for (var i = 0; i < coverageRows.length; i++) {
+      if (String(coverageRows[i][4]) !== "PASS") rows.push(coverageRows[i]);
+    }
+    if (!rows.length) rows.push(["all", "fixture coverage", "-", "-", "PASS"]);
+    return buildPanelTable("Fixture gaps", ["area", "expected", "min", "observed", "status"], rows);
+  }
+
+  function fixtureTextText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture text evidence", auditOutputText(ctx.report, "text_layers").slice(0, 1800), "", auditOutputText(ctx.report, "active_text").slice(0, 1200), "", auditOutputText(ctx.report, "selected_text").slice(0, 1200)].join("\n");
+  }
+
+  function fixtureMediaText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture media evidence", auditOutputText(ctx.report, "footage").slice(0, 1400), "", auditOutputText(ctx.report, "audio").slice(0, 1200), "", auditOutputText(ctx.report, "masks").slice(0, 1200), "", auditOutputText(ctx.report, "sources").slice(0, 1200)].join("\n");
+  }
+
+  function fixtureTimelineText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture timeline evidence", auditOutputText(ctx.report, "timing").slice(0, 1200), "", auditOutputText(ctx.report, "time_stretch").slice(0, 1000), "", auditOutputText(ctx.report, "time_remap").slice(0, 1000), "", auditOutputText(ctx.report, "keyframes").slice(0, 1200)].join("\n");
+  }
+
+  function fixtureSceneText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture scene evidence", auditOutputText(ctx.report, "three_d_scene").slice(0, 1400), "", auditOutputText(ctx.report, "parent_matte").slice(0, 1200), "", auditOutputText(ctx.report, "effects").slice(0, 1200), "", auditOutputText(ctx.report, "expressions").slice(0, 1200)].join("\n");
+  }
+
+  function fixtureSelectionText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture selected-layer evidence", auditOutputText(ctx.report, "selected_summary").slice(0, 1400), "", auditOutputText(ctx.report, "selected_sources").slice(0, 1200), "", auditOutputText(ctx.report, "selected_keyframes").slice(0, 1400)].join("\n");
+  }
+
+  function fixtureNamingText() {
+    var ctx = readLatestProjectAudit();
+    return ["Fixture naming evidence", auditOutputText(ctx.report, "name_summary").slice(0, 1400), "", auditOutputText(ctx.report, "duplicate_layer_names").slice(0, 1000), "", auditOutputText(ctx.report, "non_ascii_names").slice(0, 1000)].join("\n");
+  }
+
+  function fixtureRisksText() {
+    var ctx = readLatestProjectAudit();
+    var rows = [
+      ["audit errors", String(ctx.report.errorCount || 0), (ctx.report.errorCount || 0) ? "CHECK" : "PASS"],
+      ["side effects", auditSideEffectsText().replace(/\n/g, " / ").slice(0, 800), "review"],
+      ["failures", auditFailuresText().replace(/\n/g, " / ").slice(0, 800), "review"],
+      ["coverage gaps", fixtureGapsText().replace(/\n/g, " / ").slice(0, 800), "review"]
+    ];
+    return buildPanelTable("Fixture risks", ["risk", "evidence", "status"], rows);
+  }
+
+  function exportFixturePlanText() {
+    var ctx = readLatestProjectAudit();
+    var body = [
+      "# TaoAtom Fixture Verification Plan",
+      "",
+      "- Generated at: " + new Date().toISOString(),
+      "- Audit source: " + ctx.file.path,
+      "- Audit version: " + String(ctx.report.version || ""),
+      "- Audit status: " + String(ctx.report.okCount || 0) + "/" + String(ctx.report.total || 0) + " ok, errors=" + String(ctx.report.errorCount || 0),
+      "",
+      "## Checklist",
+      "",
+      fixtureChecklistText(),
+      "",
+      "## Gaps",
+      "",
+      fixtureGapsText(),
+      "",
+      "## Risks",
+      "",
+      fixtureRisksText()
+    ].join("\n");
+    return writeToolExport("fixture_plan", "md", body);
   }
 
   function parseTimesInput(raw) {
@@ -5743,7 +5859,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.2';",
+      "$.global.CEP_PanelVersion = 'V6.8.3';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7156,7 +7272,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.2" }
+        serverInfo: { name: "atom-ae", version: "V6.8.3" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9354,6 +9470,46 @@
 
   bindButtonAction("auditBaselineResetGuardBtn", function () {
     return runReadonlyAeReport("Audit baseline reset guard listed", Promise.resolve(auditBaselineResetGuardText()));
+  });
+
+  bindButtonAction("fixtureChecklistBtn", function () {
+    return runReadonlyAeReport("Fixture checklist listed", Promise.resolve(fixtureChecklistText()));
+  });
+
+  bindButtonAction("fixtureGapsBtn", function () {
+    return runReadonlyAeReport("Fixture gaps listed", Promise.resolve(fixtureGapsText()));
+  });
+
+  bindButtonAction("fixtureTextBtn", function () {
+    return runReadonlyAeReport("Fixture text evidence listed", Promise.resolve(fixtureTextText()));
+  });
+
+  bindButtonAction("fixtureMediaBtn", function () {
+    return runReadonlyAeReport("Fixture media evidence listed", Promise.resolve(fixtureMediaText()));
+  });
+
+  bindButtonAction("fixtureTimelineBtn", function () {
+    return runReadonlyAeReport("Fixture timeline evidence listed", Promise.resolve(fixtureTimelineText()));
+  });
+
+  bindButtonAction("fixtureSceneBtn", function () {
+    return runReadonlyAeReport("Fixture scene evidence listed", Promise.resolve(fixtureSceneText()));
+  });
+
+  bindButtonAction("fixtureSelectionBtn", function () {
+    return runReadonlyAeReport("Fixture selected-layer evidence listed", Promise.resolve(fixtureSelectionText()));
+  });
+
+  bindButtonAction("fixtureNamingBtn", function () {
+    return runReadonlyAeReport("Fixture naming evidence listed", Promise.resolve(fixtureNamingText()));
+  });
+
+  bindButtonAction("fixtureRisksBtn", function () {
+    return runReadonlyAeReport("Fixture risks listed", Promise.resolve(fixtureRisksText()));
+  });
+
+  bindButtonAction("exportFixturePlanBtn", function () {
+    return exportFixturePlanText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

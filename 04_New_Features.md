@@ -163,3 +163,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.2` checks passed; installed copy contains the baseline buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.3 fixture builder helpers
+- Feature: Added ten fixture helper tools: Fixture Checklist, Fixture Gaps, Fixture Text, Fixture Media, Fixture Timeline, Fixture Scene, Fixture Selection, Fixture Naming, Fixture Risks, and Export Fixture Plan.
+- Purpose: convert the latest Project Audit export into focused verification slices so one fixture project can be checked quickly and repeatedly.
+- Safety boundary: these tools only read the latest audit export and optionally write a local `.tool-exports/*_fixture_plan.md` file. They do not modify AE projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.3` checks passed; installed copy contains the fixture helper buttons and handlers.
+- Status: developed, pending AE fixture verification.

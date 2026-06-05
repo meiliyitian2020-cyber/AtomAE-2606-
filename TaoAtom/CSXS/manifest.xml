@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ExtensionManifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     ExtensionBundleId="com.taoatom.rebuild.extension"
-    ExtensionBundleVersion="6.8.2"
+    ExtensionBundleVersion="6.8.3"
     ExtensionBundleName="TaoAtom（重构ing"
     Version="6.0">
     <ExtensionList>

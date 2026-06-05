@@ -223,3 +223,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.2-08 Export Diff. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Diff`. Expected: writes `_audit_diff.json` under `.tool-exports`.
 - [ ] V6.8.2-09 Baseline Path. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Baseline Path`. Expected: shows baseline file path and `exists=Y` after Save Baseline.
 - [ ] V6.8.2-10 Baseline Reset Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Baseline Reset Guard`. Expected: explains that no reset/delete action is bound and baseline replacement requires Save Baseline.
+
+## 2026-06-05 - V6.8.3 pending AE verification queue
+- [ ] V6.8.3-01 Fixture Checklist. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Checklist`. Expected: table lists audit/text/masks/parent/audio/effects/expressions/keyframes/3D/timeline/selection with PASS or CHECK/MISSING.
+- [ ] V6.8.3-02 Fixture Gaps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Gaps`. Expected: healthy fixture shows a single PASS row; otherwise only missing/check rows appear.
+- [ ] V6.8.3-03 Fixture Text. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Text`. Expected: output includes text layer evidence from latest audit.
+- [ ] V6.8.3-04 Fixture Media. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Media`. Expected: output includes footage, audio, mask, and source evidence.
+- [ ] V6.8.3-05 Fixture Timeline. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Timeline`. Expected: output includes layer timing, time stretch, time remap, and keyframe evidence.
+- [ ] V6.8.3-06 Fixture Scene. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Scene`. Expected: output includes 3D/camera/light, parent/matte, effects, and expression evidence.
+- [ ] V6.8.3-07 Fixture Selection. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Selection`. Expected: output includes selected layer summary, selected sources, and selected keyframes scoped to current selection.
+- [ ] V6.8.3-08 Fixture Naming. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Naming`. Expected: output includes naming summary plus duplicate/non-ASCII name evidence from latest audit.
+- [ ] V6.8.3-09 Fixture Risks. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Fixture Risks`. Expected: table reports audit errors, side effects, failures, and coverage gaps.
+- [ ] V6.8.3-10 Export Fixture Plan. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Fixture Plan`. Expected: writes `_fixture_plan.md` under `.tool-exports`.
