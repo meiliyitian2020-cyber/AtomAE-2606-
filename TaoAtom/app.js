@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.0.0";
+  var TAOATOM_VERSION = "V7.0.1";
 
   function $(id) {
     return document.getElementById(id);
@@ -3725,7 +3725,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.0", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.1", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3911,7 +3911,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V7.0.0",
+      version: "V7.0.1",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4618,7 +4618,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.0",
+      version: "V7.0.1",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4725,7 +4725,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.0", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.1", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4814,7 +4814,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.0",
+      version: "V7.0.1",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4921,7 +4921,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.0", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.1", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -4958,7 +4958,7 @@
   }
 
   function runtimeMcpText() {
-    return ["Runtime MCP", "running=" + (mcpServer && mcpServer.isRunning() ? "Y" : "N"), "port=" + String(mcpServer && mcpServer.port || 0), "tools=" + String(routeToolList().length), "healthUrl=" + ((mcpServer && mcpServer.port) ? "http://127.0.0.1:" + mcpServer.port + "/health" : "-")].join("\n");
+    return ["Runtime MCP", "running=" + (mcpServer && mcpServer.isRunning() ? "Y" : "N"), "port=" + String(mcpServer && mcpServer.port || 0), "tools=" + String(routeToolList().length), "healthUrl=" + ((mcpServer && mcpServer.port) ? "http://127.0.1.1:" + mcpServer.port + "/health" : "-")].join("\n");
   }
 
   function runtimeBridgeText() {
@@ -5015,7 +5015,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.0",
+      version: "V7.0.1",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5116,7 +5116,10 @@
       ["default filter", "agent", mode === "agent" ? "PASS" : "CHECK"],
       ["quick actions", "10", quick.length === 10 ? "PASS" : "CHECK"],
       ["devtools tab", "available", document.querySelector('[data-workflow-view-target="tools"]') ? "PASS" : "CHECK"],
-      ["chat composer", "available", $("taskInput") && $("agentRunBtn") ? "PASS" : "CHECK"]
+      ["chat composer", "available", $("taskInput") && $("agentRunBtn") ? "PASS" : "CHECK"],
+      ["local intent router", "available", typeof detectLocalAgentIntent === "function" ? "PASS" : "CHECK"],
+      ["guarded intent router", "available", typeof detectGuardedAgentIntent === "function" ? "PASS" : "CHECK"],
+      ["route history export", "available", typeof exportLocalAgentRouteHistoryText === "function" ? "PASS" : "CHECK"]
     ];
     return buildPanelTable("Agent-first surface", ["check", "expected", "status"], rows);
   }
@@ -5146,7 +5149,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.0",
+      version: "V7.0.1",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5283,7 +5286,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.0", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.1", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6653,7 +6656,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V7.0.0';",
+      "$.global.CEP_PanelVersion = 'V7.0.1';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8066,7 +8069,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V7.0.0" }
+        serverInfo: { name: "atom-ae", version: "V7.0.1" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8148,7 +8151,7 @@
         });
       });
 
-      server.listen(0, "127.0.0.1", function () {
+      server.listen(0, "127.0.1.1", function () {
         var addr = server.address();
         self.server = server;
         self.port = addr && addr.port ? addr.port : 0;
@@ -8254,7 +8257,7 @@
           aeOk: true,
           mcpOk: true,
           warning: warning,
-          detail: "MCP 服务已就绪：http://127.0.0.1:" + String(port) + "/mcp"
+          detail: "MCP 服务已就绪：http://127.0.1.1:" + String(port) + "/mcp"
         }, options);
       })
       .catch(function (err) {
@@ -9743,7 +9746,7 @@
         toolServerConfig = {
           "atom-ae": {
             type: "http",
-            url: "http://127.0.0.1:" + String(port) + "/mcp"
+            url: "http://127.0.1.1:" + String(port) + "/mcp"
           }
         };
         appendPanelNotice("AE 工具链已接入", {

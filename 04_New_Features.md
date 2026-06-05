@@ -310,3 +310,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.0`; static scan confirmed `export_route_history`, `exportLocalAgentRouteHistoryText`, and no missing execute branches.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:17 - V7.0.1 Agent surface acceptance coverage
+- Feature: Product surface acceptance now checks local intent router, guarded intent router, and route history export availability.
+- Product direction: Acceptance now covers the actual AE Agent user flow, not only DevTools button health.
+- Safety boundary: Acceptance checks are read-only. They do not mutate AE projects, checkpoints, scripts, authorization, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.1`; static scan confirmed local/guard/export acceptance markers.
+- Status: developed, pending AE verification.

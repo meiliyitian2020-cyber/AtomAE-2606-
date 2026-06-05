@@ -444,3 +444,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V7.0.0-08 Export path parses. Path: parse latest `_local_route_history.json` with Node/PowerShell. Expected: JSON parses.
 - [ ] V7.0.0-09 Export route card. Path: enter `导出路由历史`. Expected: route card shows `Intent: export_route_history`.
 - [ ] V7.0.0-10 Export stays read-only. Path: compare AE project after export. Expected: no project/layer/checkpoint mutation from exporting route history.
+
+## 2026-06-05 15:17 - V7.0.1 pending AE verification queue
+- [ ] V7.0.1-01 Surface Acceptance includes local router. Path: `DevTools > Surface Acceptance`. Expected: output includes `local intent router | PASS`.
+- [ ] V7.0.1-02 Surface Acceptance includes guarded router. Path: `DevTools > Surface Acceptance`. Expected: output includes `guarded intent router | PASS`.
+- [ ] V7.0.1-03 Surface Acceptance includes route history export. Path: `DevTools > Surface Acceptance`. Expected: output includes `route history export | PASS`.
+- [ ] V7.0.1-04 Acceptance Final includes surface pass. Path: quick `Acceptance` or `DevTools > Acceptance Final`. Expected: surface row remains PASS.
+- [ ] V7.0.1-05 Export Acceptance Pack includes surface pass. Path: quick `Export Pack`. Expected: acceptance JSON final/surface remains PASS.
+- [ ] V7.0.1-06 Agent quick actions still pass. Path: `DevTools > Surface Acceptance`. Expected: `agent quick actions` remains PASS.
+- [ ] V7.0.1-07 Default agent filter still pass. Path: open DevTools. Expected: default filter is Agent and acceptance does not regress.
+- [ ] V7.0.1-08 Missing handlers still zero. Path: `DevTools > Missing Handlers`. Expected: zero missing handlers.
+- [ ] V7.0.1-09 Duplicate ids still zero. Path: `DevTools > Duplicate IDs`. Expected: zero duplicate ids.
+- [ ] V7.0.1-10 Panel version. Path: `DevTools > Panel Version`. Expected: manifest/browser version reports V7.0.1 / 7.0.1.

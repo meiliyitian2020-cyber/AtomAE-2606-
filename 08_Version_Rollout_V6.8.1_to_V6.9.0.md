@@ -345,3 +345,20 @@ Verification items:
 - [ ] Export JSON parses
 - [ ] Export route card
 - [ ] Export remains read-only
+
+### V7.0.1 - Agent Surface Acceptance Coverage
+
+Goal: include local Agent router, guarded router, and route history export in product surface acceptance.
+
+Verification items:
+
+- [ ] Surface acceptance local router
+- [ ] Surface acceptance guarded router
+- [ ] Surface acceptance route history export
+- [ ] Acceptance Final surface pass
+- [ ] Acceptance Pack surface pass
+- [ ] Agent quick actions still pass
+- [ ] Default agent filter still pass
+- [ ] Missing handlers still zero
+- [ ] Duplicate ids still zero
+- [ ] Panel version V7.0.1
