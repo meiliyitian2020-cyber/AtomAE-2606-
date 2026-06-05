@@ -278,3 +278,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.6`; static scan confirmed `guardedIntentGuidance` and `Required path`.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:09 - V6.9.7 expanded read-only natural-language AE intents
+- Feature: Expanded local natural-language routing to common read-only AE project queries: compositions, footage, missing footage, text layers, effects, markers, render queue, folders, selected layers, and active comp expressions.
+- Product direction: Users can ask for common project facts in ordinary language without opening DevTools or searching the tool wall.
+- Safety boundary: Added routes are read-only bridge calls. They do not mutate projects, layers, checkpoints, authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.7`; static scan found 27 intent ids and no missing execute branches.
+- Status: developed, pending AE verification.

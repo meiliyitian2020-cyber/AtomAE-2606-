@@ -277,3 +277,20 @@ Verification items:
 - [ ] English delete guidance
 - [ ] Blocked fallback remains
 - [ ] Safe local route has no guard guidance
+
+### V6.9.7 - Expanded Read-only Natural-language AE Intents
+
+Goal: route common natural-language project inspection requests to existing read-only AE tools.
+
+Verification items:
+
+- [ ] Natural-language Comps
+- [ ] Natural-language Footage
+- [ ] Natural-language Missing Footage
+- [ ] Natural-language Text Layers
+- [ ] Natural-language Effects
+- [ ] Natural-language Markers
+- [ ] Natural-language Render Queue
+- [ ] Natural-language Folders
+- [ ] Natural-language Selection
+- [ ] Natural-language Expressions

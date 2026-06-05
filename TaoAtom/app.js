@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.6";
+  var TAOATOM_VERSION = "V6.9.7";
 
   function $(id) {
     return document.getElementById(id);
@@ -3724,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.6", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.7", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.6",
+      version: "V6.9.7",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.6",
+      version: "V6.9.7",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.6", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.7", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.6",
+      version: "V6.9.7",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.6", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.7", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.6",
+      version: "V6.9.7",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.6",
+      version: "V6.9.7",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.6", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.7", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.6';",
+      "$.global.CEP_PanelVersion = 'V6.9.7';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.6" }
+        serverInfo: { name: "atom-ae", version: "V6.9.7" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9270,6 +9270,16 @@
     if ((containsAny(["\u521b\u5efa", "create"]) && containsAny(["\u68c0\u67e5\u70b9", "checkpoint"])) || containsAny(["\u4fdd\u5b58\u7248\u672c"])) return { id: "checkpoint_create", label: "Create checkpoint" };
     if ((containsAny(["\u5217\u51fa", "list"]) && containsAny(["\u68c0\u67e5\u70b9", "checkpoint"])) || containsAny(["history", "\u5386\u53f2\u7248\u672c"])) return { id: "checkpoint_list", label: "List checkpoints" };
     if (containsAny(["\u5b57\u4f53", "font", "fonts"])) return { id: "fonts", label: "List fonts" };
+    if (containsAny(["\u5408\u6210", "comps", "composition", "compositions"])) return { id: "comps", label: "List compositions" };
+    if (containsAny(["\u7d20\u6750", "footage", "media"])) return { id: "footage", label: "List footage" };
+    if (containsAny(["\u7f3a\u5931\u7d20\u6750", "missing footage", "missing media"])) return { id: "missing_footage", label: "List missing footage" };
+    if (containsAny(["\u6587\u672c", "text layer", "text layers"])) return { id: "text_layers", label: "List text layers" };
+    if (containsAny(["\u7279\u6548", "effects", "effect usage"])) return { id: "effects", label: "List effects" };
+    if (containsAny(["\u6807\u8bb0", "marker", "markers"])) return { id: "markers", label: "List markers" };
+    if (containsAny(["\u6e32\u67d3\u961f\u5217", "render queue"])) return { id: "render_queue", label: "List render queue" };
+    if (containsAny(["\u6587\u4ef6\u5939", "folders", "project folders"])) return { id: "folders", label: "List project folders" };
+    if (containsAny(["\u9009\u4e2d", "selected", "selection"])) return { id: "selection", label: "List selected layers" };
+    if (containsAny(["\u8868\u8fbe\u5f0f", "expression", "expressions"])) return { id: "expressions", label: "List expressions" };
     if (containsAny(["\u56fe\u5c42", "layers", "layer list"]) || (containsAny(["\u5217\u51fa"]) && containsAny(["\u5c42"]))) return { id: "layers", label: "List layers" };
     if (containsAny(["\u641c\u7d22", "\u67e5\u627e", "search", "find"])) {
       var query = raw.replace(/^(please\s+|search\s+|find\s+)/i, "").replace(/^\s*(\u8bf7|\u5e2e\u6211|\u5e2e\u5fd9)?\s*(\u641c\u7d22|\u67e5\u627e)\s*/i, "").trim();
@@ -9293,6 +9303,16 @@
       checkpoint_create: ["\u521b\u5efa", "create", "\u68c0\u67e5\u70b9", "checkpoint", "\u4fdd\u5b58\u7248\u672c"],
       checkpoint_list: ["\u5217\u51fa", "list", "\u68c0\u67e5\u70b9", "checkpoint", "history", "\u5386\u53f2\u7248\u672c"],
       fonts: ["\u5b57\u4f53", "font", "fonts"],
+      comps: ["\u5408\u6210", "comps", "composition", "compositions"],
+      footage: ["\u7d20\u6750", "footage", "media"],
+      missing_footage: ["\u7f3a\u5931\u7d20\u6750", "missing footage", "missing media"],
+      text_layers: ["\u6587\u672c", "text layer", "text layers"],
+      effects: ["\u7279\u6548", "effects", "effect usage"],
+      markers: ["\u6807\u8bb0", "marker", "markers"],
+      render_queue: ["\u6e32\u67d3\u961f\u5217", "render queue"],
+      folders: ["\u6587\u4ef6\u5939", "folders", "project folders"],
+      selection: ["\u9009\u4e2d", "selected", "selection"],
+      expressions: ["\u8868\u8fbe\u5f0f", "expression", "expressions"],
       layers: ["\u56fe\u5c42", "layers", "layer list", "\u5217\u51fa", "\u5c42"],
       search: ["\u641c\u7d22", "\u67e5\u627e", "search", "find"],
       overview: ["\u6982\u89c8", "overview", "\u9879\u76ee\u60c5\u51b5", "\u5de5\u7a0b\u60c5\u51b5", "project summary"]
@@ -9452,6 +9472,16 @@
         if (intent.id === "overview") return bridge.projectOverview();
         if (intent.id === "layers") return bridge.listLayers({ offset: 0, limit: 120 });
         if (intent.id === "fonts") return bridge.getFonts({ limit: 1000 }).then(function (result) { return enrichFontsWithCepFallback(result, { limit: 1000 }); });
+        if (intent.id === "comps") return bridge.listCompositions({ limit: 1000 });
+        if (intent.id === "footage") return bridge.listFootageItems({ limit: 1000 });
+        if (intent.id === "missing_footage") return bridge.listMissingFootage({ limit: 1000 });
+        if (intent.id === "text_layers") return bridge.listTextLayers({ limit: 1000 });
+        if (intent.id === "effects") return bridge.listEffectUsage({ limit: 1000 });
+        if (intent.id === "markers") return bridge.listMarkers({ limit: 1000 });
+        if (intent.id === "render_queue") return bridge.listRenderQueue({});
+        if (intent.id === "folders") return bridge.listProjectFolders({});
+        if (intent.id === "selection") return bridge.listSelectedLayers({});
+        if (intent.id === "expressions") return bridge.activeCompExpressions({});
         if (intent.id === "search") return bridge.searchProject({ query: intent.query });
         if (intent.id === "preview") {
           return bridge.previewFrames({ count: 1, useCurrentTime: true }).then(function (result) {

@@ -396,3 +396,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.6-08 English delete guidance. Path: enter `delete selected layers`, click Send. Expected: same destructive-change guidance.
 - [ ] V6.9.6-09 Guard remains blocked. Path: any guarded request above. Expected: `Fallback: blocked` remains present alongside Required path.
 - [ ] V6.9.6-10 Safe local route has no Required path. Path: enter `项目概览`, click Send. Expected: local route card does not show guard Required path.
+
+## 2026-06-05 15:09 - V6.9.7 pending AE verification queue
+- [ ] V6.9.7-01 Natural language comps. Path: enter `列出合成`, click Send. Expected: route card shows `Intent: comps`; tool output lists compositions.
+- [ ] V6.9.7-02 Natural language footage. Path: enter `列出素材`, click Send. Expected: route card shows `Intent: footage`; tool output lists footage.
+- [ ] V6.9.7-03 Natural language missing footage. Path: enter `缺失素材`, click Send. Expected: route card shows `Intent: missing_footage`; missing footage output appears.
+- [ ] V6.9.7-04 Natural language text layers. Path: enter `文本图层`, click Send. Expected: route card shows `Intent: text_layers`; text layer output appears.
+- [ ] V6.9.7-05 Natural language effects. Path: enter `特效`, click Send. Expected: route card shows `Intent: effects`; effect usage output appears.
+- [ ] V6.9.7-06 Natural language markers. Path: enter `标记`, click Send. Expected: route card shows `Intent: markers`; marker output appears.
+- [ ] V6.9.7-07 Natural language render queue. Path: enter `渲染队列`, click Send. Expected: route card shows `Intent: render_queue`; render queue output appears.
+- [ ] V6.9.7-08 Natural language folders. Path: enter `项目文件夹`, click Send. Expected: route card shows `Intent: folders`; folder output appears.
+- [ ] V6.9.7-09 Natural language selection. Path: select layers, enter `选中图层`, click Send. Expected: route card shows `Intent: selection`; selected layer output appears.
+- [ ] V6.9.7-10 Natural language expressions. Path: open active comp, enter `表达式`, click Send. Expected: route card shows `Intent: expressions`; active comp expression output appears.
