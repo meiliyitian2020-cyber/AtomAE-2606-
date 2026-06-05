@@ -396,3 +396,30 @@ Verification items:
 - [ ] Acceptance Final still passes
 - [ ] Acceptance JSON parses
 - [ ] Panel version V7.0.3
+
+### V7.0.4 - Agent One-click Verification
+
+Goal: collapse scattered manual validation into one Agent-first verification path.
+
+Manual validation should use:
+- Path A: `AE > Window > Extensions > TaoAtom（重构ing） > Chat > Run Verification`
+- Path B: `Chat > Copy Test Prompt`, then send the generated prompt or send `一键验收`
+
+Expected evidence:
+- `_agent_verification_log.json`
+- `_agent_verification_log.txt`
+- `_local_route_history.json`
+- `_acceptance_pack.json`
+
+Verification items:
+
+- [ ] Run Verification one-click path
+- [ ] Verification JSON export
+- [ ] Verification TXT export
+- [ ] Prompt copied and composer filled
+- [ ] Chat `一键验收` route runs
+- [ ] Guard probes blocked
+- [ ] Route history includes `agent_verification`
+- [ ] Missing handlers remain zero
+- [ ] Duplicate ids remain zero
+- [ ] Panel version V7.0.4

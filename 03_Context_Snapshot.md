@@ -480,3 +480,20 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V7.0.3-08 Acceptance Final still pass. Path: quick `Acceptance`. Expected: normal final acceptance rows still PASS.
 - [ ] V7.0.3-09 JSON parse. Path: parse latest `_acceptance_pack.json`. Expected: JSON parses and includes sections plus routeHistory.
 - [ ] V7.0.3-10 Panel version updated. Path: `DevTools > Panel Version`. Expected: V7.0.3 / 7.0.3.
+
+## 2026-06-05 22:55 - V7.0.4 pending AE verification queue
+- [ ] V7.0.4-01 One-click verification button. Path: `AE > Window > Extensions > TaoAtom（重构ing） > Chat > Run Verification`. Expected: one click runs the Agent verification suite and shows `Agent verification complete`.
+- [ ] V7.0.4-02 One-click verification export. Path: after `Run Verification`, inspect `.tool-exports`. Expected: latest files include `_agent_verification_log.json` and `_agent_verification_log.txt`.
+- [ ] V7.0.4-03 Verification JSON schema. Path: open latest `_agent_verification_log.json`. Expected: `schema` is `taoatom.agentVerification.v1`, `version` is `V7.0.4`, and `steps` is an array.
+- [ ] V7.0.4-04 Verification step summary. Path: inspect panel output after `Run Verification`. Expected: table includes Panel version, Initialize AE Bridge, Runtime smoke, Project overview, Run All Diagnostics, Surface Acceptance, Acceptance Final, Guarded natural-language smoke, Route history, Export route history, and Export acceptance pack.
+- [ ] V7.0.4-05 Guard smoke safety. Path: inspect latest `_agent_verification_log.json`. Expected: delete/run-script/prune/revert probes report PASS and requiredPath text; no destructive AE operation is executed from natural language.
+- [ ] V7.0.4-06 Prompt button. Path: `Chat > Copy Test Prompt`. Expected: the Chat composer is filled with the full verification prompt and the same prompt is copied to clipboard.
+- [ ] V7.0.4-07 Chat prompt route. Path: paste/run `一键验收` or `agent verification` in Chat. Expected: route card shows `Intent: agent_verification`, then the same verification suite runs.
+- [ ] V7.0.4-08 Route history records verification. Path: run `Run Verification`, then Chat input `路由历史`. Expected: route history includes `local_intent / agent_verification`.
+- [ ] V7.0.4-09 Surface health after new buttons. Path: `DevTools > Missing Handlers` and `DevTools > Duplicate IDs`. Expected: zero missing handlers and zero duplicate ids.
+- [ ] V7.0.4-10 Panel version updated. Path: `DevTools > Panel Version`. Expected: V7.0.4 / 7.0.4.
+
+### Consolidated validation note
+- Replaced scattered manual button checks for this round with one primary path: `Chat > Run Verification`.
+- Replaced repeated manual Chat inputs with one reusable prompt path: `Chat > Copy Test Prompt`, then send the generated prompt or simply send `一键验收`.
+- Tools remain available as low-level debug scaffolding, but the ordinary-user validation path is now Agent-first.

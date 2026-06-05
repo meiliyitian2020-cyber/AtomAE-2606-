@@ -334,3 +334,13 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.3`; static scan confirmed localRoutes section and routeHistory metadata.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 22:55 - V7.0.4 Agent one-click verification
+- Feature: Added Chat-surface `Run Verification` and `Copy Test Prompt` controls.
+- Feature: Added an `agent_verification` natural-language route, triggered by `一键验收`, `完整验收`, `自动验收`, `agent verification`, `agent self test`, or `run verification`.
+- Feature: The verification suite runs panel version, AE bridge init, runtime smoke, project overview, Run All Diagnostics, Surface Acceptance, Acceptance Final, guarded natural-language smoke, route history export, and Acceptance Pack export in one flow.
+- Feature: Verification writes `_agent_verification_log.json` and `_agent_verification_log.txt` under `.tool-exports`.
+- Product direction: Manual AE validation now has one ordinary-user Agent path instead of many scattered DevTools button clicks and repeated Chat messages.
+- Safety boundary: The suite is read/diagnostic/export only. It explicitly checks that delete, run-script, prune, and revert natural-language probes are guarded and blocked. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `assets/main.js`, `assets/main.css`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Status: developed, pending AE verification.

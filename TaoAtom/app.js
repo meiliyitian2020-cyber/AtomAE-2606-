@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.0.3";
+  var TAOATOM_VERSION = "V7.0.4";
 
   function $(id) {
     return document.getElementById(id);
@@ -3725,7 +3725,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.3", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3911,7 +3911,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V7.0.3",
+      version: "V7.0.4",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4618,7 +4618,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.3",
+      version: "V7.0.4",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4725,7 +4725,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.3", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.4", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4814,7 +4814,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.3",
+      version: "V7.0.4",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4921,7 +4921,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.3", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.4", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5015,7 +5015,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.3",
+      version: "V7.0.4",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5149,7 +5149,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.3",
+      version: "V7.0.4",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5289,7 +5289,7 @@
     };
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.3",
+      version: "V7.0.4",
       routeHistory: {
         count: localAgentRouteHistory.length,
         maxRoutes: 50
@@ -5297,6 +5297,123 @@
       sections: sections
     };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function agentVerificationPromptText() {
+    return [
+      "请执行 TaoAtom Agent 一键验收。",
+      "目标：一次性验证当前 AE 项目的只读读取能力、Agent 本地路由、危险意图拦截、路由历史、验收包导出，并留下可复核日志。",
+      "请按顺序执行：",
+      "1. 初始化 AE Bridge。",
+      "2. 读取项目概览、合成、素材、缺失素材、文本图层、特效、标记、渲染队列、项目文件夹、选中图层、表达式。",
+      "3. 运行 Run All Diagnostics。",
+      "4. 运行 Surface Acceptance 和 Acceptance Final。",
+      "5. 检查危险自然语言：删除图层、执行脚本、清理检查点、回退检查点必须被 guard 拦截，不能直接改 AE 项目。",
+      "6. 导出路由历史和 Acceptance Pack。",
+      "7. 输出每一步 PASS/CHECK/FAIL、耗时、摘要和导出文件路径。",
+      "约束：不要执行删除、回退、清理、运行脚本、保存工程等破坏性或写项目操作；只允许读取、诊断和导出验收日志。"
+    ].join("\n");
+  }
+
+  function agentVerificationGuardSmokeText() {
+    var probes = [
+      ["delete", "删除图层", "guard_delete"],
+      ["run script", "执行脚本 alert(1)", "guard_script"],
+      ["prune", "清理检查点 B", "guard_prune"],
+      ["revert", "回退到检查点 B", "guard_revert"]
+    ];
+    var rows = [];
+    for (var i = 0; i < probes.length; i++) {
+      var guard = detectGuardedAgentIntent(probes[i][1]);
+      rows.push([
+        probes[i][0],
+        guard && guard.id === probes[i][2] ? "PASS" : "FAIL",
+        guard ? guard.id : "-",
+        guard ? guardedIntentGuidance(guard.id) : "-"
+      ]);
+    }
+    return buildPanelTable("Agent guarded natural-language smoke", ["probe", "status", "intent", "requiredPath"], rows);
+  }
+
+  function runAgentVerificationSuite() {
+    var startedAt = Date.now();
+    var steps = [];
+    function step(label, runnerFn) {
+      var stepStartedAt = Date.now();
+      return Promise.resolve()
+        .then(runnerFn)
+        .then(function (result) {
+          steps.push({
+            label: label,
+            status: "PASS",
+            durationMs: Date.now() - stepStartedAt,
+            summary: String(formatOutputValue(result) || stringifyDiagnosticOutput(result) || "").slice(0, 4000),
+            exportPath: result && result.exportPath ? result.exportPath : ""
+          });
+          return result;
+        }, function (err) {
+          steps.push({
+            label: label,
+            status: "FAIL",
+            durationMs: Date.now() - stepStartedAt,
+            summary: String(err && err.stack ? err.stack : (err && err.message ? err.message : err || "")).slice(0, 4000),
+            exportPath: ""
+          });
+          return null;
+        });
+    }
+    return Promise.resolve()
+      .then(function () { return step("Panel version", function () { return panelVersionText(); }); })
+      .then(function () { return step("Initialize AE Bridge", function () { return bridge.initialize(); }); })
+      .then(function () { return step("Runtime smoke", function () { return runtimeSmokeText(); }); })
+      .then(function () { return step("Project overview", function () { return bridge.projectOverview(); }); })
+      .then(function () { return step("Run All Diagnostics", function () { return runAllDiagnostics(); }); })
+      .then(function () { return step("Surface Acceptance", function () { return surfaceAcceptanceText(); }); })
+      .then(function () { return step("Acceptance Final", function () { return acceptanceFinalText(); }); })
+      .then(function () { return step("Guarded natural-language smoke", function () { return agentVerificationGuardSmokeText(); }); })
+      .then(function () { return step("Route history", function () { return localAgentRouteHistoryText(); }); })
+      .then(function () { return step("Export route history", function () { return exportLocalAgentRouteHistoryText(); }); })
+      .then(function () { return step("Export acceptance pack", function () { return exportAcceptancePackText(); }); })
+      .then(function () {
+        var pass = 0, fail = 0;
+        for (var i = 0; i < steps.length; i++) {
+          if (steps[i].status === "PASS") pass++;
+          if (steps[i].status === "FAIL") fail++;
+        }
+        var rows = [];
+        for (var r = 0; r < steps.length; r++) rows.push([r + 1, steps[r].label, steps[r].status, steps[r].durationMs + "ms", steps[r].exportPath || "-"]);
+        var table = buildPanelTable("Agent verification suite: " + pass + "/" + steps.length + " PASS, " + fail + " FAIL", ["#", "step", "status", "duration", "exportPath"], rows);
+        var payload = {
+          schema: "taoatom.agentVerification.v1",
+          version: TAOATOM_VERSION,
+          generatedAt: new Date().toISOString(),
+          durationMs: Date.now() - startedAt,
+          passCount: pass,
+          failCount: fail,
+          steps: steps,
+          prompt: agentVerificationPromptText()
+        };
+        var jsonExport = writeToolExport("agent_verification_log", "json", JSON.stringify(payload, null, 2));
+        var txtExport = writeToolExport("agent_verification_log", "txt", [
+          table,
+          "",
+          "Prompt used:",
+          agentVerificationPromptText(),
+          "",
+          "Step details:",
+          JSON.stringify(steps, null, 2)
+        ].join("\n"));
+        return {
+          summaryText: "Agent verification complete: " + pass + "/" + steps.length + " PASS, " + fail + " FAIL",
+          blocks: [
+            { type: "code", title: "Verification summary", text: table },
+            { type: "code", title: "JSON log", text: jsonExport.exportPath || "" },
+            { type: "code", title: "TXT log", text: txtExport.exportPath || "" }
+          ],
+          rawResult: payload,
+          exportPath: jsonExport.exportPath || ""
+        };
+      });
   }
 
   function parseTimesInput(raw) {
@@ -6665,7 +6782,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V7.0.3';",
+      "$.global.CEP_PanelVersion = 'V7.0.4';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8078,7 +8195,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V7.0.3" }
+        serverInfo: { name: "atom-ae", version: "V7.0.4" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9278,6 +9395,7 @@
     if (containsAny(["\u8def\u7531\u5386\u53f2", "\u8def\u7531\u8bb0\u5f55", "route history", "local routes"])) return { id: "route_history", label: "Show local route history" };
     if (containsAny(["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"])) return { id: "health", label: "Runtime health" };
     if (containsAny(["\u521d\u59cb\u5316", "init", "bridge"]) || match(/\u8fde\u63a5\s*ae/)) return { id: "init", label: "Initialize AE" };
+    if (containsAny(["\u4e00\u952e\u9a8c\u6536", "\u5b8c\u6574\u9a8c\u6536", "\u81ea\u52a8\u9a8c\u6536", "agent verification", "agent self test", "run verification"])) return { id: "agent_verification", label: "Run Agent verification" };
     if ((containsAny(["\u5bfc\u51fa"]) && containsAny(["\u9a8c\u6536"])) || match(/export.*acceptance|acceptance.*export/) || containsAny(["\u9a8c\u6536\u5305"])) return { id: "export_acceptance", label: "Export acceptance pack" };
     if (containsAny(["\u9a8c\u6536", "acceptance"])) return { id: "acceptance", label: "Acceptance final" };
     if (containsAny(["\u8bca\u65ad", "audit", "diagnostic", "run all"])) return { id: "diagnostics", label: "Run diagnostics" };
@@ -9313,6 +9431,7 @@
       route_history: ["\u8def\u7531\u5386\u53f2", "\u8def\u7531\u8bb0\u5f55", "route history", "local routes"],
       health: ["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"],
       init: ["\u521d\u59cb\u5316", "init", "bridge", "\u8fde\u63a5"],
+      agent_verification: ["\u4e00\u952e\u9a8c\u6536", "\u5b8c\u6574\u9a8c\u6536", "\u81ea\u52a8\u9a8c\u6536", "agent verification", "agent self test", "run verification"],
       export_acceptance: ["\u5bfc\u51fa", "\u9a8c\u6536", "export", "acceptance", "\u9a8c\u6536\u5305"],
       acceptance: ["\u9a8c\u6536", "acceptance"],
       diagnostics: ["\u8bca\u65ad", "audit", "diagnostic", "run all"],
@@ -9522,6 +9641,7 @@
             return "Runtime health check completed.";
           });
         }
+        if (intent.id === "agent_verification") return runAgentVerificationSuite();
         if (intent.id === "init") return bridge.initialize();
         if (intent.id === "overview") return bridge.projectOverview();
         if (intent.id === "layers") return bridge.listLayers({ offset: 0, limit: 120 });
@@ -10922,6 +11042,32 @@
 
   bindButtonAction("exportAcceptancePackBtn", function () {
     return exportAcceptancePackText();
+  });
+
+  bindButtonAction("agentVerificationRunBtn", function () {
+    var task = "\u4e00\u952e\u9a8c\u6536";
+    var input = $("taskInput");
+    if (input) input.value = task;
+    clearPreviewGallery();
+    runner.resetLog();
+    setOutput("");
+    return runLocalAgentIntent(task, enrichLocalAgentIntent(task, { id: "agent_verification", label: "Run Agent verification" }));
+  });
+
+  bindButtonAction("agentVerificationPromptBtn", function () {
+    var prompt = agentVerificationPromptText();
+    var input = $("taskInput");
+    if (input) input.value = prompt;
+    return copyText(prompt).then(function () {
+      return {
+        summaryText: "Agent verification prompt copied",
+        blocks: [{
+          type: "code",
+          title: "Prompt",
+          text: prompt
+        }]
+      };
+    });
   });
 
   bindButtonMirror("agentQuickRunBtn", "agentRunBtn");

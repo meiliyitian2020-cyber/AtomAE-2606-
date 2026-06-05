@@ -376,7 +376,7 @@ body[data-workflow-view="prompt"] [data-workflow-panel="tools"] {
 
 .workflow-chat {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   overflow: hidden;
 }
 
@@ -404,6 +404,25 @@ body[data-workflow-view="prompt"] [data-workflow-panel="tools"] {
   color: #fff;
   border-color: rgba(255, 60, 120, .7);
   background: var(--accent);
+}
+
+.agent-verification-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px 8px;
+  background: #17171c;
+}
+
+.agent-verification-actions button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tool-filterbar {
