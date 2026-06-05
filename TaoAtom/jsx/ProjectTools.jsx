@@ -730,11 +730,12 @@ function atom_getKeyframes(optionsJson) {
         if (!comp) return "Error: No active composition";
 
         var layer = opts.layerId ? __atom_findLayerById(comp, Number(opts.layerId)) : null;
+        var layerIds = (opts.layerIds && opts.layerIds.length) ? opts.layerIds : null;
         var propPath = opts.prop || opts.path || "";
 
         if (!propPath) {
             var lines = ['Comp: "' + comp.name + '" | Mode: scan'];
-            var layers = __atom_getLayerTargets(comp, layer ? [layer.id] : null);
+            var layers = __atom_getLayerTargets(comp, layer ? [layer.id] : layerIds);
             var totalAnimatedProps = 0;
             for (var i = 0; i < layers.length; i++) {
                 var layerRows = [];

@@ -34,3 +34,9 @@
 - Cause: `TrackMatteType.NO_TRACK_MATTE` can stringify to numeric `5012` in AE, and `audioEnabled` can be true/available on layers that do not actually have audio.
 - Fix: Treat `5012`/`TrackMatteType.NO_TRACK_MATTE` as no matte, and only list audio rows when `layer.hasAudio`, `layer.source.hasAudio`, or `layer.source.mainSource.hasAudio` is true.
 - Prevention: Do not treat all Project Audit `status=ok` as semantic correctness. Inspect sentinel counts and false-positive-prone detectors after each fixture run.
+
+## 2026-06-05: Selected keyframe diagnostics must honor layerIds
+- Symptom: `Sel Keys` reported `selected=3` context elsewhere, but its keyframe output included unselected layers from the active composition.
+- Cause: `atom_selectedLayerKeyframes` passed `layerIds`, but `atom_getKeyframes` only honored single `layerId` and fell back to scanning every layer.
+- Fix: `atom_getKeyframes` now reads `opts.layerIds` and passes them into `__atom_getLayerTargets` when no single `layerId` is supplied.
+- Prevention: For selected-scope tools, verify both the selected count and that every output layer id belongs to the selected set.
