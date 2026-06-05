@@ -179,3 +179,11 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.4` checks passed; installed copy contains the registry buttons and handlers.
 - Status: developed, pending AE fixture verification.
+
+## 2026-06-05 - V6.8.5 agent tool routing prep
+- Feature: Added ten Agent route checks: Route Overview, Route Tools, Route Readonly, Route Write Guard, Route Args, Route Init, Route Checkpoints, Route Preview, Route Smoke, and Export Route Map.
+- Purpose: expose MCP tool routing, required arguments, initialization contract, checkpoint guardrails, and preview routes in a panel-readable form before deeper Agent integration.
+- Safety boundary: these tools only read the in-panel MCP tool list and optionally write a local `.tool-exports/*_agent_route_map.json` file. They do not call MCP tools, mutate AE projects, alter checkpoints, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`; JSX parse and manifest `ExtensionBundleVersion=6.8.5` checks passed; installed copy contains the route buttons and handlers.
+- Status: developed, pending AE fixture verification.

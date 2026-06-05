@@ -3720,7 +3720,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.8.5", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3906,7 +3906,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.8.4",
+      version: "V6.8.5",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4613,11 +4613,114 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.8.4",
+      version: "V6.8.5",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
     return writeToolExport("tool_registry", "json", JSON.stringify(payload, null, 2));
+  }
+
+  function routeToolList() {
+    return mcpServer && typeof mcpServer.buildToolList === "function" ? mcpServer.buildToolList() : [];
+  }
+
+  function routeClassifyTool(tool) {
+    var name = String(tool && tool.name || "");
+    if (name === "initialize_session") return "init";
+    if (/checkpoint/.test(name)) return "checkpoint";
+    if (name === "run_extendscript" || name === "generate_image" || /_skill$/.test(name)) return "write-guarded";
+    if (/preview/.test(name)) return "preview";
+    if (/^(get|list|scan|search|project|active|selected|inspect)/.test(name)) return "readonly";
+    return "other";
+  }
+
+  function routeRequiredArgs(tool) {
+    var required = tool && tool.inputSchema && tool.inputSchema.required;
+    return required instanceof Array ? required.join(",") : "";
+  }
+
+  function routeOverviewText() {
+    var tools = routeToolList();
+    var counts = {};
+    for (var i = 0; i < tools.length; i++) {
+      var kind = routeClassifyTool(tools[i]);
+      counts[kind] = (counts[kind] || 0) + 1;
+    }
+    var rows = [];
+    for (var key in counts) if (counts.hasOwnProperty(key)) rows.push([key, counts[key]]);
+    rows.unshift(["total", tools.length]);
+    return buildPanelTable("Agent route overview", ["route", "tools"], rows);
+  }
+
+  function routeToolsText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) rows.push([tools[i].name, routeClassifyTool(tools[i]), routeRequiredArgs(tools[i]) || "-", String(tools[i].description || "").slice(0, 120)]);
+    return buildPanelTable("Agent route tools", ["tool", "route", "required", "description"], rows);
+  }
+
+  function routeReadonlyText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) if (routeClassifyTool(tools[i]) === "readonly") rows.push([tools[i].name, routeRequiredArgs(tools[i]) || "-", String(tools[i].description || "").slice(0, 140)]);
+    return buildPanelTable("Agent readonly routes", ["tool", "required", "description"], rows);
+  }
+
+  function routeWriteGuardText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) {
+      var route = routeClassifyTool(tools[i]);
+      if (route === "write-guarded" || route === "checkpoint") rows.push([tools[i].name, route, routeRequiredArgs(tools[i]) || "-", String(tools[i].description || "").slice(0, 140)]);
+    }
+    return buildPanelTable("Agent write-guarded routes", ["tool", "route", "required", "guard"], rows);
+  }
+
+  function routeRequiredArgsText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) rows.push([tools[i].name, routeRequiredArgs(tools[i]) || "-", Object.keys((tools[i].inputSchema && tools[i].inputSchema.properties) || {}).join(",") || "-"]);
+    return buildPanelTable("Agent route arguments", ["tool", "required", "properties"], rows);
+  }
+
+  function routeInitContractText() {
+    var tools = routeToolList();
+    var init = null;
+    for (var i = 0; i < tools.length; i++) if (tools[i].name === "initialize_session") init = tools[i];
+    return ["Agent route init contract", "requiredFirst=initialize_session", "present=" + (init ? "Y" : "N"), "description=" + String(init && init.description || ""), "schema=" + JSON.stringify(init && init.inputSchema || {}, null, 2)].join("\n");
+  }
+
+  function routeCheckpointGuardText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) if (/checkpoint/.test(String(tools[i].name || ""))) rows.push([tools[i].name, routeRequiredArgs(tools[i]) || "-", String(tools[i].description || "").slice(0, 160)]);
+    return buildPanelTable("Agent checkpoint routes", ["tool", "required", "guard"], rows);
+  }
+
+  function routePreviewText() {
+    var tools = routeToolList();
+    var rows = [];
+    for (var i = 0; i < tools.length; i++) if (/preview/.test(String(tools[i].name || ""))) rows.push([tools[i].name, routeRequiredArgs(tools[i]) || "-", Object.keys((tools[i].inputSchema && tools[i].inputSchema.properties) || {}).join(",")]);
+    if (!rows.length) rows.push(["-", "-", "No preview route found"]);
+    return buildPanelTable("Agent preview routes", ["tool", "required", "properties"], rows);
+  }
+
+  function routeSmokeText() {
+    var tools = routeToolList();
+    var rows = [
+      ["tool list", tools.length > 0 ? "PASS" : "FAIL", String(tools.length)],
+      ["init present", tools.some ? (tools.some(function (t) { return t.name === "initialize_session"; }) ? "PASS" : "FAIL") : "CHECK", ""],
+      ["readonly present", tools.some ? (tools.some(function (t) { return routeClassifyTool(t) === "readonly"; }) ? "PASS" : "FAIL") : "CHECK", ""],
+      ["guarded present", tools.some ? (tools.some(function (t) { return routeClassifyTool(t) === "write-guarded" || routeClassifyTool(t) === "checkpoint"; }) ? "PASS" : "FAIL") : "CHECK", ""]
+    ];
+    return buildPanelTable("Agent route smoke", ["check", "status", "detail"], rows);
+  }
+
+  function exportRouteMapText() {
+    var tools = routeToolList();
+    var payload = [];
+    for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.8.5", tools: payload }, null, 2));
   }
 
   function parseTimesInput(raw) {
@@ -5984,7 +6087,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.8.4';",
+      "$.global.CEP_PanelVersion = 'V6.8.5';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7397,7 +7500,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.8.4" }
+        serverInfo: { name: "atom-ae", version: "V6.8.5" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9675,6 +9778,46 @@
 
   bindButtonAction("exportRegistryBtn", function () {
     return exportRegistryText();
+  });
+
+  bindButtonAction("routeOverviewBtn", function () {
+    return runReadonlyAeReport("Agent route overview listed", Promise.resolve(routeOverviewText()));
+  });
+
+  bindButtonAction("routeToolsBtn", function () {
+    return runReadonlyAeReport("Agent route tools listed", Promise.resolve(routeToolsText()));
+  });
+
+  bindButtonAction("routeReadonlyBtn", function () {
+    return runReadonlyAeReport("Agent readonly routes listed", Promise.resolve(routeReadonlyText()));
+  });
+
+  bindButtonAction("routeWriteGuardBtn", function () {
+    return runReadonlyAeReport("Agent write-guarded routes listed", Promise.resolve(routeWriteGuardText()));
+  });
+
+  bindButtonAction("routeRequiredArgsBtn", function () {
+    return runReadonlyAeReport("Agent route arguments listed", Promise.resolve(routeRequiredArgsText()));
+  });
+
+  bindButtonAction("routeInitContractBtn", function () {
+    return runReadonlyAeReport("Agent route init contract listed", Promise.resolve(routeInitContractText()));
+  });
+
+  bindButtonAction("routeCheckpointGuardBtn", function () {
+    return runReadonlyAeReport("Agent checkpoint routes listed", Promise.resolve(routeCheckpointGuardText()));
+  });
+
+  bindButtonAction("routePreviewBtn", function () {
+    return runReadonlyAeReport("Agent preview routes listed", Promise.resolve(routePreviewText()));
+  });
+
+  bindButtonAction("routeSmokeBtn", function () {
+    return runReadonlyAeReport("Agent route smoke listed", Promise.resolve(routeSmokeText()));
+  });
+
+  bindButtonAction("exportRouteMapBtn", function () {
+    return exportRouteMapText();
   });
 
   bindButtonAction("toolHealthBtn", function () {

@@ -247,3 +247,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.4-08 Registry Duplicates. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Duplicates`. Expected: no duplicate ids, or explicit duplicate id/count rows.
 - [ ] V6.8.4-09 Registry Filter Map. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Registry Filter Map`. Expected: table maps each button to tags and current visibility.
 - [ ] V6.8.4-10 Export Registry. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Registry`. Expected: writes `_tool_registry.json` under `.tool-exports`.
+
+## 2026-06-05 - V6.8.5 pending AE verification queue
+- [ ] V6.8.5-01 Route Overview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Overview`. Expected: output starts with `Agent route overview` and counts total/init/readonly/write-guarded/checkpoint/preview tools.
+- [ ] V6.8.5-02 Route Tools. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Tools`. Expected: table lists MCP tool name, route class, required args, and description.
+- [ ] V6.8.5-03 Route Readonly. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Readonly`. Expected: only read-only project/comp/layer inspection tools are listed.
+- [ ] V6.8.5-04 Route Write Guard. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Write Guard`. Expected: checkpoint, ExtendScript, skill, or image-generation routes are listed as guarded.
+- [ ] V6.8.5-05 Route Args. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Args`. Expected: table lists each tool's required arguments and available properties.
+- [ ] V6.8.5-06 Route Init. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Init`. Expected: output states `requiredFirst=initialize_session` and `present=Y`.
+- [ ] V6.8.5-07 Route Checkpoints. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Checkpoints`. Expected: checkpoint routes and explicit id requirements are visible.
+- [ ] V6.8.5-08 Route Preview. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Preview`. Expected: preview route shows properties such as compId, times, range, count, diff, roi, and maxWidth.
+- [ ] V6.8.5-09 Route Smoke. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Route Smoke`. Expected: tool list, init present, readonly present, and guarded present all show PASS.
+- [ ] V6.8.5-10 Export Route Map. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Route Map`. Expected: writes `_agent_route_map.json` under `.tool-exports`.
