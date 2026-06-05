@@ -270,3 +270,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.5`; static scan confirmed `detectGuardedAgentIntent`, `guarded_intent`, and blocked fallback output.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:06 - V6.9.6 guard guidance paths
+- Feature: Guarded natural-language intent cards now include `Required path` guidance for the safe explicit UI/control flow.
+- Product direction: Users are blocked from broad destructive text, but they are told how to proceed safely.
+- Safety boundary: Guidance is display-only. It does not execute revert, prune, script, delete, authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.6`; static scan confirmed `guardedIntentGuidance` and `Required path`.
+- Status: developed, pending AE verification.

@@ -260,3 +260,20 @@ Verification items:
 - [ ] English delete/remove guard
 - [ ] Safe overview route still works
 - [ ] Explicit guarded UI controls remain available
+
+### V6.9.6 - Guard Guidance Paths
+
+Goal: explain the safe explicit path when natural language is blocked by a guard.
+
+Verification items:
+
+- [ ] Revert guard required path
+- [ ] Prune guard required path
+- [ ] Script guard required path
+- [ ] Delete guard required path
+- [ ] English revert guidance
+- [ ] English prune guidance
+- [ ] English script guidance
+- [ ] English delete guidance
+- [ ] Blocked fallback remains
+- [ ] Safe local route has no guard guidance

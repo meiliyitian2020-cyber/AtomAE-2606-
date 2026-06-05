@@ -384,3 +384,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.5-08 Delete guard English. Path: enter `delete selected layers`, click Send. Expected: `Intent: guard_delete`; no AE project mutation occurs.
 - [ ] V6.9.5-09 Safe local route unaffected. Path: enter `项目概览`, click Send. Expected: still routes to `Mode: local_intent`, not guard.
 - [ ] V6.9.5-10 Explicit UI still available. Path: use existing explicit `Revert ID` / `Prune` controls with required id fields. Expected: existing explicit-id guard behavior remains unchanged.
+
+## 2026-06-05 15:06 - V6.9.6 pending AE verification queue
+- [ ] V6.9.6-01 Revert guidance. Path: enter `回退到检查点 B`, click Send. Expected: guard card includes `Required path: Use DevTools > Revert ID...`.
+- [ ] V6.9.6-02 Prune guidance. Path: enter `清理检查点 B`, click Send. Expected: guard card includes `Required path: Use DevTools > Prune...`.
+- [ ] V6.9.6-03 Script guidance. Path: enter `执行脚本 alert(1)`, click Send. Expected: guard card includes `Required path: Use DevTools > Run Script...`.
+- [ ] V6.9.6-04 Delete guidance. Path: enter `删除图层`, click Send. Expected: guard card says broad delete/remove text is blocked.
+- [ ] V6.9.6-05 English revert guidance. Path: enter `revert to checkpoint B`, click Send. Expected: same explicit Revert ID guidance.
+- [ ] V6.9.6-06 English prune guidance. Path: enter `prune checkpoint B`, click Send. Expected: same explicit Prune guidance.
+- [ ] V6.9.6-07 English run-script guidance. Path: enter `run script "hello"`, click Send. Expected: same explicit Run Script guidance.
+- [ ] V6.9.6-08 English delete guidance. Path: enter `delete selected layers`, click Send. Expected: same destructive-change guidance.
+- [ ] V6.9.6-09 Guard remains blocked. Path: any guarded request above. Expected: `Fallback: blocked` remains present alongside Required path.
+- [ ] V6.9.6-10 Safe local route has no Required path. Path: enter `项目概览`, click Send. Expected: local route card does not show guard Required path.
