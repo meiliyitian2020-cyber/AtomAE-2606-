@@ -191,3 +191,5 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.8.0-08 Bridge State. Path: after Init AE, click `Bridge State`. Expected: log starts with `AE Bridge state`, includes initialized/hasCSInterface/lastCheckpointId.
 - [ ] V6.8.0-09 Export Dir. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Export Dir`. Expected: log starts with `Export directory`, path exists under extension root `.tool-exports`.
 - [ ] V6.8.0-10 Panel Version. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Panel Version`. Expected: log starts with `Panel version`, includes `manifest=V6.8.0` and page location.
+- [ ] Audit-01 Run All Diagnostics. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Run All Diagnostics`. Expected: panel summary says `Project audit complete: X/Y ok, Z errors.` and `.tool-exports` contains matching `_project_audit.json`, `_project_audit.txt`, and `_project_audit.md`.
+- [ ] Audit-02 JSON machine check. Path: open the exported `_project_audit.json`. Expected: schema is `taoatom.projectAudit.v1`; each result has id/label/group/status/durationMs/outputChars/outputText; destructive tools are absent.

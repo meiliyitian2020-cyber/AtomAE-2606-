@@ -139,3 +139,11 @@
 - Impacted modules: `assets/main.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and self-check UI wiring grep checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 - Project Audit one-click diagnostics
+- Feature: Added `Run All Diagnostics` to the main Tools panel and Settings runtime tools.
+- Purpose: collapse most read-only Tools validation into one AE fixture workflow. The button runs all read-only project diagnostics and panel self-checks sequentially, records per-tool status/duration/output, and exports `.tool-exports/*_project_audit.json`, `.txt`, and `.md`.
+- Safety boundary: it does not run destructive or state-changing actions such as checkpoint create/prune/revert, save project, run script, or preview rendering.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `app.js`.
+- Local verification: source and deployed AE extension copies passed `node --check`; manifest version check passed; installed AE extension copy contains the new button and handler.
+- Status: developed, pending AE fixture verification.
