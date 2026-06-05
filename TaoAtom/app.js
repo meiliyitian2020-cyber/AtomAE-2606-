@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.2";
+  var TAOATOM_VERSION = "V6.9.3";
 
   function $(id) {
     return document.getElementById(id);
@@ -3724,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.2", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.3", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.2",
+      version: "V6.9.3",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.2",
+      version: "V6.9.3",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.2", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.3", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.2",
+      version: "V6.9.3",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.2", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.3", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.2",
+      version: "V6.9.3",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.2",
+      version: "V6.9.3",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.2", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.3", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.2';",
+      "$.global.CEP_PanelVersion = 'V6.9.3';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.2" }
+        serverInfo: { name: "atom-ae", version: "V6.9.3" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9294,6 +9294,30 @@
     renderSessionList();
     setStatus("Local agent: " + intent.label, "warn");
     runtimeLogger.log("info", "Local agent intent matched", { task: task, intent: intent });
+    function buildLocalIntentOutput(result, text) {
+      return {
+        summaryText: "Local agent executed: " + intent.label,
+        blocks: [
+          {
+            type: "kv",
+            title: "Agent route",
+            entries: [
+              { label: "Mode", value: "local_intent" },
+              { label: "Intent", value: intent.id },
+              { label: "Label", value: intent.label },
+              { label: "Fallback", value: "not used" },
+              { label: "Task", value: task }
+            ]
+          },
+          {
+            type: "code",
+            title: "Tool output",
+            text: text || stringifyDiagnosticOutput(result)
+          }
+        ],
+        rawResult: result
+      };
+    }
     function finish(result) {
       var text = formatOutputValue(result);
       appendSessionMessage(session, "assistant", "Local agent executed: " + intent.label + (text ? "\n\n" + text : ""), {
@@ -9311,7 +9335,7 @@
       });
       saveAppState();
       renderSessionList();
-      return result;
+      return buildLocalIntentOutput(result, text);
     }
     function fail(err) {
       updateSessionRuntimeState(session, {

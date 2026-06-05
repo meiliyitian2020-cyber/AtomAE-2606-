@@ -348,3 +348,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.2-08 Natural language diagnostics. Path: enter `运行诊断`, click Send. Expected: Project Audit runs and exports `_project_audit.json/.txt/.md`.
 - [ ] V6.9.2-09 Natural language acceptance/export. Path: enter `导出验收包`, click Send. Expected: `_acceptance_pack.json` is written and JSON parses normally.
 - [ ] V6.9.2-10 Fallback model path. Path: enter a request that is not one of the local intents, such as `帮我分析这个动画怎么优化`. Expected: normal Agent runtime path starts instead of local intent; MCP/model flow behavior remains unchanged.
+
+## 2026-06-05 14:55 - V6.9.3 pending AE verification queue
+- [ ] V6.9.3-01 Route card for init. Path: enter `初始化 AE`, click Send. Expected: output contains `Agent route`, `Mode: local_intent`, `Intent: init`, `Fallback: not used`.
+- [ ] V6.9.3-02 Route card for overview. Path: enter `项目概览`, click Send. Expected: output contains route metadata plus `Tool output` with project overview.
+- [ ] V6.9.3-03 Route card for layers. Path: enter `列出图层`, click Send. Expected: route metadata shows `Intent: layers`; tool output is the layer list.
+- [ ] V6.9.3-04 Route card for search. Path: enter `搜索 粒子`, click Send. Expected: route metadata shows `Intent: search`; tool output includes search results.
+- [ ] V6.9.3-05 Route card for fonts. Path: enter `字体`, click Send. Expected: route metadata shows `Intent: fonts`; tool output contains font JSON/text.
+- [ ] V6.9.3-06 Route card for preview. Path: enter `预览`, click Send. Expected: route metadata shows `Intent: preview`; preview gallery still updates.
+- [ ] V6.9.3-07 Route card for checkpoint create/list. Path: enter `创建检查点`, then `列出检查点`. Expected: route metadata shows `checkpoint_create` and `checkpoint_list`; manifest/list updates.
+- [ ] V6.9.3-08 Route card for diagnostics. Path: enter `诊断`, click Send. Expected: route metadata shows `Intent: diagnostics`; Project Audit export paths are visible.
+- [ ] V6.9.3-09 Route card for acceptance export. Path: enter `导出验收包`, click Send. Expected: route metadata shows `Intent: export_acceptance`; Export path points to `_acceptance_pack.json`.
+- [ ] V6.9.3-10 No route card on fallback. Path: enter `帮我分析这个动画怎么优化`. Expected: no `Mode: local_intent` route card; normal Agent runtime path starts.

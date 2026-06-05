@@ -245,3 +245,12 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: `node --check` passed for source and deployed `app.js`; static scan found 13 local intent detections, matching execute branches, and the preflight hook inside `runAgentWorkflow()`.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 14:55 - V6.9.3 local Agent route evidence cards
+- Feature: Wrapped local natural-language intent results in a consistent Agent route output block.
+- Output contract: Local intent results now show `Agent route` metadata with Mode, Intent, Label, Fallback, and Task, followed by a `Tool output` block containing the underlying AE/tool result.
+- Product direction: This makes the panel behave more like an Agent surface: users can see what the Agent understood and which AE route it used.
+- Safety boundary: Output wrapping only changes display/traceability. It does not add authorization, encryption, trial, payment, license, seat, entitlement, destructive checkpoint prune/revert, or run-script routing.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; static scan confirmed `Agent route`, `Fallback`, and `local_intent` output markers.
+- Status: developed, pending AE verification.

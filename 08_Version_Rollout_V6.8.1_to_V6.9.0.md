@@ -209,3 +209,20 @@ Verification items:
 - [ ] Natural language Diagnostics
 - [ ] Natural language Acceptance export
 - [ ] Unknown request falls back to Agent runtime
+
+### V6.9.3 - Local Agent Route Evidence Cards
+
+Goal: make every local natural-language route visibly explain what the Agent understood and which local AE route it executed.
+
+Verification items:
+
+- [ ] Route card for Init AE
+- [ ] Route card for Overview
+- [ ] Route card for Layers
+- [ ] Route card for Search
+- [ ] Route card for Fonts
+- [ ] Route card for Preview
+- [ ] Route card for Checkpoint create/list
+- [ ] Route card for Diagnostics
+- [ ] Route card for Acceptance export
+- [ ] Unknown request has no local route card
