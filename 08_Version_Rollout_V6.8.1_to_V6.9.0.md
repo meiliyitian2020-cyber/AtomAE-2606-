@@ -362,3 +362,20 @@ Verification items:
 - [ ] Missing handlers still zero
 - [ ] Duplicate ids still zero
 - [ ] Panel version V7.0.1
+
+### V7.0.2 - Route History Count Metadata
+
+Goal: expose count and max-route metadata in route history table and JSON export.
+
+Verification items:
+
+- [ ] Route history count header
+- [ ] Empty history count
+- [ ] Count increments
+- [ ] Export count field
+- [ ] Export maxRoutes field
+- [ ] Count matches routes length
+- [ ] Guard route counted
+- [ ] Local route counted
+- [ ] Version field V7.0.2
+- [ ] Panel version V7.0.2

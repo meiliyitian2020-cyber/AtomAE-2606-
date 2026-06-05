@@ -456,3 +456,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V7.0.1-08 Missing handlers still zero. Path: `DevTools > Missing Handlers`. Expected: zero missing handlers.
 - [ ] V7.0.1-09 Duplicate ids still zero. Path: `DevTools > Duplicate IDs`. Expected: zero duplicate ids.
 - [ ] V7.0.1-10 Panel version. Path: `DevTools > Panel Version`. Expected: manifest/browser version reports V7.0.1 / 7.0.1.
+
+## 2026-06-05 15:19 - V7.0.2 pending AE verification queue
+- [ ] V7.0.2-01 Route history count header. Path: enter `路由历史`, click Send. Expected: table title includes `count=N max=50`.
+- [ ] V7.0.2-02 Empty history count. Path: reload panel, enter `路由历史`. Expected: count is 1 or low depending on whether history route records itself; max is 50.
+- [ ] V7.0.2-03 Count increments. Path: run `项目概览`, then `路由历史`. Expected: count increases.
+- [ ] V7.0.2-04 Export count field. Path: enter `导出路由历史`, open JSON. Expected: top-level `count` exists.
+- [ ] V7.0.2-05 Export maxRoutes field. Path: open exported JSON. Expected: top-level `maxRoutes` is `50`.
+- [ ] V7.0.2-06 Export count matches routes length. Path: parse JSON. Expected: `count === routes.length`.
+- [ ] V7.0.2-07 Guard route counted. Path: run `删除图层`, then export history. Expected: count includes guarded route.
+- [ ] V7.0.2-08 Local route counted. Path: run `列出图层`, then export history. Expected: count includes local route.
+- [ ] V7.0.2-09 Version field updated. Path: open exported JSON. Expected: `version` is `V7.0.2`.
+- [ ] V7.0.2-10 Panel version updated. Path: `DevTools > Panel Version`. Expected: V7.0.2 / 7.0.2.

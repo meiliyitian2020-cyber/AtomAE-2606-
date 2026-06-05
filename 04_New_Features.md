@@ -318,3 +318,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.1`; static scan confirmed local/guard/export acceptance markers.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:19 - V7.0.2 route history count metadata
+- Feature: Route history table and JSON export now expose count/max metadata.
+- Product direction: Route history is easier to validate and reason about as a bounded 50-item runtime window.
+- Safety boundary: Metadata is read-only trace evidence. It does not mutate AE projects, checkpoints, scripts, authorization, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `7.0.2`; static scan confirmed count, maxRoutes, and history header metadata.
+- Status: developed, pending AE verification.
