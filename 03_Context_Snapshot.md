@@ -167,3 +167,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.7.8-08 Unused Comps. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Unused Comps`. Expected: log starts with `Comps not used as precomps: N`, rows include comp id/name/layer count.
 - [ ] V6.7.8-09 Single Layer. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Single Layer`. Expected: log starts with `Single-layer comps: N`, rows include comp id/name/layer count.
 - [ ] V6.7.8-10 Name Summary. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Name Summary`. Expected: log starts with `Name summary`, includes item/layer/nonAscii/empty/max length table.
+
+## 2026-06-05 01:30 - V6.7.9 pending AE verification queue
+- [ ] V6.7.9-01 Filter input. Path: `AE > TaoAtom（重构ing 主面板 > Tools > Filter tools`, type `font`. Expected: only matching tools remain visible and status says `Showing N / M tools for "font"`.
+- [ ] V6.7.9-02 All filter. Path: click `All`. Expected: filter input clears, all tool buttons return, status shows full visible count.
+- [ ] V6.7.9-03 AE filter. Path: click `AE`. Expected: AE/non-export tools remain visible, export utility buttons are hidden.
+- [ ] V6.7.9-04 Export filter. Path: click `Export`. Expected: Copy/Export/Clear/Runtime/Session/Settings/Checklist/Tool Index buttons remain visible.
+- [ ] V6.7.9-05 Active filter. Path: click `Active`. Expected: Active Settings/Active Work/Active Timing/Active Switches/Active FX/Active Expr/Active Text/Active Masks/Active Sources/Active Bounds remain visible.
+- [ ] V6.7.9-06 Selected filter. Path: click `Selected`. Expected: Sel Summary/Sel Timing/Sel Switches/Sel FX/Sel Expr/Sel Text/Sel Masks/Sel Sources/Sel Bounds/Sel Keys remain visible.
+- [ ] V6.7.9-07 Naming filter. Path: click `Naming`. Expected: Dup Comps/Dup Footage/Dup Layers/Long Items/Long Layers/Non-ASCII/Empty Names/Unused Comps/Single Layer/Name Summary remain visible.
+- [ ] V6.7.9-08 Checkpoint filter. Path: click `Checkpoint`. Expected: Create/List/Revert/Prune checkpoint-related controls remain visible where button labels match.
+- [ ] V6.7.9-09 Empty state. Path: type a nonsense query such as `zzzzzz-no-tool`. Expected: all tool rows hide and `No tools match the current filter.` appears.
+- [ ] V6.7.9-10 Button behavior after filter. Path: filter `font`, click `Fonts`. Expected: filter does not break tool execution; Fonts still outputs to log/result area.

@@ -4001,6 +4001,86 @@
         panels[pi].hidden = String(panels[pi].getAttribute("data-settings-panel") || "") !== activeSection;
       }
     }
+    applyToolFilter();
+  }
+
+  function classifyToolButton(button) {
+    var id = String(button && button.id || "").toLowerCase();
+    var label = String(button && button.textContent || "").toLowerCase();
+    var text = id + " " + label;
+    var tags = ["ae"];
+    if (/export|copyresult|clearresult|runtime|session|settings|checklist|toolindex|visible/.test(text)) tags.push("export");
+    if (/active/.test(text)) tags.push("active");
+    if (/selected|^sel/.test(text)) tags.push("selected");
+    if (/name|duplicate|ascii|unusedcomp|singlelayer|longitem|longlayer/.test(text)) tags.push("naming");
+    if (/checkpoint|prune|revert|saveproject/.test(text)) tags.push("checkpoint");
+    if (/preview/.test(text)) tags.push("preview");
+    if (/search|expression|tree|props|caps|keyframe/.test(text)) tags.push("inspect");
+    if (/init|health|devtools/.test(text)) tags.push("runtime");
+    return tags.join(" ");
+  }
+
+  function getToolFilterMode() {
+    var status = $("toolFilterStatus");
+    return status ? String(status.getAttribute("data-filter-mode") || "all") : "all";
+  }
+
+  function setToolFilterMode(mode) {
+    var status = $("toolFilterStatus");
+    if (status) status.setAttribute("data-filter-mode", String(mode || "all"));
+    applyToolFilter();
+  }
+
+  function applyToolFilter() {
+    if (!document || !document.querySelector) return;
+    var tools = document.querySelector(".workflow-tools");
+    if (!tools) return;
+    var queryInput = $("toolFilterInput");
+    var query = queryInput ? String(queryInput.value || "").toLowerCase().replace(/^\s+|\s+$/g, "") : "";
+    var mode = getToolFilterMode();
+    var rows = tools.querySelectorAll(".tool-row");
+    var totalButtons = 0;
+    var visibleButtons = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var buttons = rows[i].querySelectorAll("button[id]");
+      if (!buttons.length) {
+        rows[i].classList.remove("is-filter-hidden");
+        continue;
+      }
+      var rowVisible = false;
+      for (var bi = 0; bi < buttons.length; bi++) {
+        var btn = buttons[bi];
+        var tags = btn.getAttribute("data-tool-tags") || classifyToolButton(btn);
+        btn.setAttribute("data-tool-tags", tags);
+        var haystack = (String(btn.id || "") + " " + String(btn.textContent || "") + " " + tags).toLowerCase();
+        var modeMatch = mode === "all" || tags.indexOf(mode) >= 0;
+        var queryMatch = !query || haystack.indexOf(query) >= 0;
+        var show = modeMatch && queryMatch;
+        btn.hidden = !show;
+        totalButtons++;
+        if (show) {
+          visibleButtons++;
+          rowVisible = true;
+        }
+      }
+      rows[i].classList.toggle("is-filter-hidden", !rowVisible);
+    }
+    if ($("toolFilterEmpty")) $("toolFilterEmpty").hidden = visibleButtons > 0;
+    if ($("toolFilterStatus")) $("toolFilterStatus").textContent = "Showing " + visibleButtons + " / " + totalButtons + " tools" + (query ? " for \"" + query + "\"" : "") + (mode !== "all" ? " in " + mode : "") + ".";
+    var modeButtons = {
+      all: $("toolFilterAllBtn"),
+      ae: $("toolFilterAeBtn"),
+      export: $("toolFilterExportBtn"),
+      active: $("toolFilterActiveBtn"),
+      selected: $("toolFilterSelectedBtn"),
+      naming: $("toolFilterNamingBtn"),
+      checkpoint: $("toolFilterCheckpointBtn")
+    };
+    for (var key in modeButtons) {
+      if (!modeButtons.hasOwnProperty(key) || !modeButtons[key]) continue;
+      modeButtons[key].classList.toggle("is-active", key === mode);
+      modeButtons[key].setAttribute("aria-pressed", key === mode ? "true" : "false");
+    }
   }
 
   function buildExploreOptions() {
@@ -4901,7 +4981,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.7.8';",
+      "$.global.CEP_PanelVersion = 'V6.7.9';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -6314,7 +6394,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.7.8" }
+        serverInfo: { name: "atom-ae", version: "V6.7.9" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -7920,6 +8000,38 @@
     if (!el) return;
     el.addEventListener("change", handler);
   }
+
+  bindChangeHandler("toolFilterInput", applyToolFilter);
+  if ($("toolFilterInput")) $("toolFilterInput").addEventListener("keyup", applyToolFilter);
+  bindButtonAction("toolFilterAllBtn", function () {
+    if ($("toolFilterInput")) $("toolFilterInput").value = "";
+    setToolFilterMode("all");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterAeBtn", function () {
+    setToolFilterMode("ae");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterExportBtn", function () {
+    setToolFilterMode("export");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterActiveBtn", function () {
+    setToolFilterMode("active");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterSelectedBtn", function () {
+    setToolFilterMode("selected");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterNamingBtn", function () {
+    setToolFilterMode("naming");
+    return { __preserveOutput: true };
+  });
+  bindButtonAction("toolFilterCheckpointBtn", function () {
+    setToolFilterMode("checkpoint");
+    return { __preserveOutput: true };
+  });
 
   bindButtonAction("buildPromptBtn", function () {
     return readEffectivePromptTemplate(getPreferredModel()).then(function (systemPrompt) {

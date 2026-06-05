@@ -125,3 +125,10 @@
 - Impacted modules: `jsx/ProjectTools.jsx`, `assets/main.js`, `assets/settings.js`, `app.js`, `CSXS/manifest.xml`.
 - Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, and manifest XML/version checks.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 01:30 - V6.7.9 tool panel filtering and navigation
+- Feature: Added ten tool navigation checks: filter input, All, AE, Export, Active, Selected, Naming, Checkpoint, visible count, and empty-state handling.
+- Scope check: This is front-end filtering only. It does not modify AE projects, comps, layers, assets, checkpoints, authorization, encryption, trial, payment, seats, licenses, or entitlements.
+- Impacted modules: `assets/main.js`, `assets/main.css`, `app.js`, `CSXS/manifest.xml`.
+- Local verification: source and deployed AE extension copies passed `node --check`, JSX parse, manifest XML/version checks, and filter UI wiring grep checks.
+- Status: developed, pending AE verification.
