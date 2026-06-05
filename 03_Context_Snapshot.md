@@ -408,3 +408,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.7-08 Natural language folders. Path: enter `项目文件夹`, click Send. Expected: route card shows `Intent: folders`; folder output appears.
 - [ ] V6.9.7-09 Natural language selection. Path: select layers, enter `选中图层`, click Send. Expected: route card shows `Intent: selection`; selected layer output appears.
 - [ ] V6.9.7-10 Natural language expressions. Path: open active comp, enter `表达式`, click Send. Expected: route card shows `Intent: expressions`; active comp expression output appears.
+
+## 2026-06-05 15:11 - V6.9.8 pending AE verification queue
+- [ ] V6.9.8-01 First local route number. Path: reload panel, enter `项目概览`, click Send. Expected: route card includes `Route #: 1`.
+- [ ] V6.9.8-02 Second local route number. Path: enter `列出图层`, click Send. Expected: route card includes `Route #: 2` or next sequential number.
+- [ ] V6.9.8-03 Guard route number. Path: enter `删除图层`, click Send. Expected: guard card includes `Route #` and increments from previous route.
+- [ ] V6.9.8-04 Route number on fonts. Path: enter `字体`, click Send. Expected: local route card includes `Route #`.
+- [ ] V6.9.8-05 Route number on diagnostics. Path: enter `诊断`, click Send. Expected: local route card includes `Route #` before audit output.
+- [ ] V6.9.8-06 Route number on acceptance export. Path: enter `导出验收包`, click Send. Expected: local route card includes `Route #`.
+- [ ] V6.9.8-07 Route number on checkpoint create. Path: enter `创建检查点`, click Send. Expected: local route card includes `Route #`.
+- [ ] V6.9.8-08 Route number on checkpoint list. Path: enter `列出检查点`, click Send. Expected: local route card includes `Route #`.
+- [ ] V6.9.8-09 Route number persists within panel session. Path: run several local/guard routes without reloading. Expected: route numbers continue increasing.
+- [ ] V6.9.8-10 Route number resets after panel reload. Path: close/reopen panel, run `项目概览`. Expected: route number starts from `1` for the new panel runtime.

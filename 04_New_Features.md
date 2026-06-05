@@ -286,3 +286,11 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.7`; static scan found 27 intent ids and no missing execute branches.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 15:11 - V6.9.8 local Agent route sequence history
+- Feature: Local and guarded Agent route cards now include a panel-runtime `Route #` sequence number.
+- Product direction: Users can verify the Agent is handling a sequence of natural-language requests in order, instead of seeing isolated button-like outputs.
+- Safety boundary: The route history is in-memory trace metadata only. It does not persist sensitive data, mutate AE projects, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: source and deployed `app.js` passed `node --check`; manifest version reads `6.9.8`; static scan confirmed `localAgentRouteHistory`, `recordLocalAgentRoute`, and `Route #`.
+- Status: developed, pending AE verification.

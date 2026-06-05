@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.7";
+  var TAOATOM_VERSION = "V6.9.8";
 
   function $(id) {
     return document.getElementById(id);
@@ -1361,6 +1361,7 @@
   };
 
   var runtimeLogger = new RuntimeLogger();
+  var localAgentRouteHistory = [];
   var codexInstructionsFilePath = "";
   var codexInstructionsFileContent = "";
   var latestPreviewResult = null;
@@ -3724,7 +3725,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.7", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.8", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3911,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.7",
+      version: "V6.9.8",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4618,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.7",
+      version: "V6.9.8",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4725,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.7", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.8", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4814,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.7",
+      version: "V6.9.8",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4921,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.7", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.8", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5015,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.7",
+      version: "V6.9.8",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5146,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.7",
+      version: "V6.9.8",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5283,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.7", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.8", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6653,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.7';",
+      "$.global.CEP_PanelVersion = 'V6.9.8';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8066,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.7" }
+        serverInfo: { name: "atom-ae", version: "V6.9.8" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9350,6 +9351,17 @@
     return "Use an explicit guarded control with required inputs.";
   }
 
+  function recordLocalAgentRoute(mode, intentId, task) {
+    localAgentRouteHistory.push({
+      mode: String(mode || ""),
+      intent: String(intentId || ""),
+      task: String(task || ""),
+      createdAt: new Date().toISOString()
+    });
+    if (localAgentRouteHistory.length > 50) localAgentRouteHistory.shift();
+    return localAgentRouteHistory.length;
+  }
+
   function runGuardedAgentIntent(task, guard) {
     var session = ensureCurrentSession(summarizeTitle(task));
     appendSessionMessage(session, "user", task, { command: "guarded_agent_intent", toolName: guard.id });
@@ -9363,6 +9375,7 @@
       lastModel: "guard",
       lastModelId: guard.id
     });
+    var routeNumber = recordLocalAgentRoute("guarded_intent", guard.id, task);
     var result = {
       summaryText: "Guarded intent blocked: " + guard.label,
       blocks: [{
@@ -9374,6 +9387,7 @@
           { label: "Reason", value: guard.label },
           { label: "Required path", value: guardedIntentGuidance(guard.id) },
           { label: "Fallback", value: "blocked" },
+          { label: "Route #", value: String(routeNumber) },
           { label: "Task", value: task }
         ]
       }]
@@ -9400,6 +9414,7 @@
     renderSessionList();
     setStatus("Local agent: " + intent.label, "warn");
     runtimeLogger.log("info", "Local agent intent matched", { task: task, intent: intent });
+    var routeNumber = recordLocalAgentRoute("local_intent", intent.id, task);
     function buildLocalIntentOutput(result, text) {
       return {
         summaryText: "Local agent executed: " + intent.label,
@@ -9414,6 +9429,7 @@
               { label: "Confidence", value: String(intent.confidence || "-") },
               { label: "Matched", value: (intent.matchedTerms && intent.matchedTerms.length) ? intent.matchedTerms.join(", ") : "-" },
               { label: "Fallback", value: "not used" },
+              { label: "Route #", value: String(routeNumber) },
               { label: "Task", value: task }
             ]
           },

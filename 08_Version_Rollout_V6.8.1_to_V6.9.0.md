@@ -294,3 +294,20 @@ Verification items:
 - [ ] Natural-language Folders
 - [ ] Natural-language Selection
 - [ ] Natural-language Expressions
+
+### V6.9.8 - Local Agent Route Sequence History
+
+Goal: show in-panel route sequence numbers for local and guarded natural-language handling.
+
+Verification items:
+
+- [ ] First local route number
+- [ ] Second local route number
+- [ ] Guard route number
+- [ ] Fonts route number
+- [ ] Diagnostics route number
+- [ ] Acceptance export route number
+- [ ] Checkpoint create route number
+- [ ] Checkpoint list route number
+- [ ] Route number increments within session
+- [ ] Route number resets after panel reload
