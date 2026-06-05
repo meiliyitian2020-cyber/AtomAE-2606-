@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V6.9.1";
+  var TAOATOM_VERSION = "V6.9.2";
 
   function $(id) {
     return document.getElementById(id);
@@ -3724,7 +3724,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.1", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V6.9.2", "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3910,7 +3910,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V6.9.1",
+      version: "V6.9.2",
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4617,7 +4617,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.1",
+      version: "V6.9.2",
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4724,7 +4724,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.1", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V6.9.2", tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4813,7 +4813,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.1",
+      version: "V6.9.2",
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4920,7 +4920,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.1", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.2", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5014,7 +5014,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.1",
+      version: "V6.9.2",
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5145,7 +5145,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V6.9.1",
+      version: "V6.9.2",
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5282,7 +5282,7 @@
       preview: acceptanceSafeCall("preview", acceptancePreviewText),
       final: acceptanceSafeCall("final", acceptanceFinalText)
     };
-    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.1", sections: sections };
+    var payload = { generatedAt: new Date().toISOString(), version: "V6.9.2", sections: sections };
     return writeToolExport("acceptance_pack", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -6652,7 +6652,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V6.9.1';",
+      "$.global.CEP_PanelVersion = 'V6.9.2';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -8065,7 +8065,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V6.9.1" }
+        serverInfo: { name: "atom-ae", version: "V6.9.2" }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -9249,6 +9249,119 @@
     return prepareBranchFromMessage(sourceMessageId);
   }
 
+
+  function detectLocalAgentIntent(task) {
+    var raw = String(task || "").trim();
+    var text = raw.toLowerCase();
+    function containsAny(words) {
+      for (var i = 0; i < words.length; i++) {
+        if (text.indexOf(String(words[i]).toLowerCase()) >= 0) return true;
+      }
+      return false;
+    }
+    function match(re) { return re.test(text); }
+    if (containsAny(["devtools", "dev tools", "\u5de5\u5177", "\u8bca\u65ad\u9762\u677f", "\u5f00\u53d1\u8005"])) return { id: "devtools", label: "Open DevTools" };
+    if (containsAny(["\u5065\u5eb7", "health", "runtime", "\u8fd0\u884c\u65f6"])) return { id: "health", label: "Runtime health" };
+    if (containsAny(["\u521d\u59cb\u5316", "init", "bridge"]) || match(/\u8fde\u63a5\s*ae/)) return { id: "init", label: "Initialize AE" };
+    if ((containsAny(["\u5bfc\u51fa"]) && containsAny(["\u9a8c\u6536"])) || match(/export.*acceptance|acceptance.*export/) || containsAny(["\u9a8c\u6536\u5305"])) return { id: "export_acceptance", label: "Export acceptance pack" };
+    if (containsAny(["\u9a8c\u6536", "acceptance"])) return { id: "acceptance", label: "Acceptance final" };
+    if (containsAny(["\u8bca\u65ad", "audit", "diagnostic", "run all"])) return { id: "diagnostics", label: "Run diagnostics" };
+    if (containsAny(["\u9884\u89c8", "preview", "\u622a\u56fe", "\u753b\u9762"])) return { id: "preview", label: "Preview current frame" };
+    if ((containsAny(["\u521b\u5efa", "create"]) && containsAny(["\u68c0\u67e5\u70b9", "checkpoint"])) || containsAny(["\u4fdd\u5b58\u7248\u672c"])) return { id: "checkpoint_create", label: "Create checkpoint" };
+    if ((containsAny(["\u5217\u51fa", "list"]) && containsAny(["\u68c0\u67e5\u70b9", "checkpoint"])) || containsAny(["history", "\u5386\u53f2\u7248\u672c"])) return { id: "checkpoint_list", label: "List checkpoints" };
+    if (containsAny(["\u5b57\u4f53", "font", "fonts"])) return { id: "fonts", label: "List fonts" };
+    if (containsAny(["\u56fe\u5c42", "layers", "layer list"]) || (containsAny(["\u5217\u51fa"]) && containsAny(["\u5c42"]))) return { id: "layers", label: "List layers" };
+    if (containsAny(["\u641c\u7d22", "\u67e5\u627e", "search", "find"])) {
+      var query = raw.replace(/^(please\s+|search\s+|find\s+)/i, "").replace(/^\s*(\u8bf7|\u5e2e\u6211|\u5e2e\u5fd9)?\s*(\u641c\u7d22|\u67e5\u627e)\s*/i, "").trim();
+      if (query) return { id: "search", label: "Search project", query: query };
+    }
+    if (containsAny(["\u6982\u89c8", "overview", "\u9879\u76ee\u60c5\u51b5", "\u5de5\u7a0b\u60c5\u51b5", "project summary"])) return { id: "overview", label: "Project overview" };
+    return null;
+  }
+
+  function runLocalAgentIntent(task, intent) {
+    var session = ensureCurrentSession(summarizeTitle(task));
+    appendSessionMessage(session, "user", task, { command: "local_agent_intent", toolName: intent.id });
+    updateSessionRuntimeState(session, {
+      status: "local_tool_running",
+      connectionStall: "none",
+      retryCount: 0,
+      lastError: "",
+      lastRunStartedAt: Date.now(),
+      lastModel: "local",
+      lastModelId: intent.id
+    });
+    renderSessionList();
+    setStatus("Local agent: " + intent.label, "warn");
+    runtimeLogger.log("info", "Local agent intent matched", { task: task, intent: intent });
+    function finish(result) {
+      var text = formatOutputValue(result);
+      appendSessionMessage(session, "assistant", "Local agent executed: " + intent.label + (text ? "\n\n" + text : ""), {
+        command: "local_agent_intent",
+        toolName: intent.id
+      });
+      updateSessionRuntimeState(session, {
+        status: "local_tool_completed",
+        connectionStall: "none",
+        retryCount: 0,
+        lastError: "",
+        lastRunFinishedAt: Date.now(),
+        lastModel: "local",
+        lastModelId: intent.id
+      });
+      saveAppState();
+      renderSessionList();
+      return result;
+    }
+    function fail(err) {
+      updateSessionRuntimeState(session, {
+        status: "local_tool_failed",
+        lastError: String(err && err.message ? err.message : err || ""),
+        lastRunFinishedAt: Date.now(),
+        lastModel: "local",
+        lastModelId: intent.id
+      });
+      saveAppState();
+      throw err;
+    }
+    return Promise.resolve()
+      .then(function () {
+        if (intent.id === "devtools") {
+          var tab = document.querySelector('[data-workflow-view-target="tools"]');
+          if (tab) tab.click();
+          return "DevTools opened.";
+        }
+        if (intent.id === "health") {
+          return runCurrentModelHealthCheck({ skipSave: false }).then(function () {
+            return "Runtime health check completed.";
+          });
+        }
+        if (intent.id === "init") return bridge.initialize();
+        if (intent.id === "overview") return bridge.projectOverview();
+        if (intent.id === "layers") return bridge.listLayers({ offset: 0, limit: 120 });
+        if (intent.id === "fonts") return bridge.getFonts({ limit: 1000 }).then(function (result) { return enrichFontsWithCepFallback(result, { limit: 1000 }); });
+        if (intent.id === "search") return bridge.searchProject({ query: intent.query });
+        if (intent.id === "preview") {
+          return bridge.previewFrames({ count: 1, useCurrentTime: true }).then(function (result) {
+            renderPreviewFrames(result);
+            return result;
+          });
+        }
+        if (intent.id === "checkpoint_create") return bridge.createCheckpoint({ label: "Agent checkpoint", notes: task });
+        if (intent.id === "checkpoint_list") {
+          return bridge.listCheckpoints({ limit: 20, offset: 0 }).then(function (result) {
+            renderCheckpointManifest(result);
+            return result;
+          });
+        }
+        if (intent.id === "diagnostics") return runAllDiagnostics();
+        if (intent.id === "acceptance") return acceptanceFinalText();
+        if (intent.id === "export_acceptance") return exportAcceptancePackText();
+        throw new Error("Unsupported local agent intent: " + intent.id);
+      })
+      .then(finish, fail);
+  }
+
   function runAgentWorkflow() {
     var taskInputEl = $("taskInput");
     var task = taskInputEl ? String(taskInputEl.value || "").trim() : "";
@@ -9274,6 +9387,13 @@
     if (!task) {
       setStatus("请输入任务。");
       return Promise.resolve();
+    }
+    var localIntent = detectLocalAgentIntent(task);
+    if (localIntent) {
+      clearPreviewGallery();
+      runner.resetLog();
+      setOutput("");
+      return runLocalAgentIntent(task, localIntent);
     }
     runtimeLogger.log("info", "runAgentWorkflow started", {
       task: task,

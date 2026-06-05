@@ -236,3 +236,12 @@
 - Impacted modules: `assets/main.js`, `assets/main.css`, `assets/atom-workflow.js`, `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`.
 - Local verification: `node --check` passed for `app.js`, `assets/main.js`, and `assets/atom-workflow.js`; manifest version reads `6.9.1`; static DOM check found 10 quick actions, 10 mirror bindings, and 0 duplicate ids.
 - Status: developed, pending AE verification.
+
+## 2026-06-05 14:52 - V6.9.2 local natural-language intent router
+- Feature: Added a local Agent intent preflight inside `runAgentWorkflow()` for common AE requests before falling back to external model/runtime flow.
+- Covered local intents: DevTools, runtime health, Init AE, Overview, Layers, Search, Fonts, Preview, Create Checkpoint, List Checkpoints, Run Diagnostics, Acceptance Final, and Export Acceptance Pack.
+- Product direction: This moves TaoAtom closer to the ordinary-user AE Agent shape: users can type natural language and trigger common AE operations without hunting through the diagnostic tool wall.
+- Safety boundary: No authorization, encryption, trial, payment, license, seat, or entitlement logic was added. Revert/prune/run-script are intentionally not routed through broad natural language in this version.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
+- Local verification: `node --check` passed for source and deployed `app.js`; static scan found 13 local intent detections, matching execute branches, and the preflight hook inside `runAgentWorkflow()`.
+- Status: developed, pending AE verification.

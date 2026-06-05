@@ -336,3 +336,15 @@ C:\Users\theo.liu\Documents\TaoAtom
 - [ ] V6.9.1-08 DevTools handoff. Path: click top tab `DevTools`. Expected: Tools view opens, View label shows `DevTools`, and the default filter is `Agent`.
 - [ ] V6.9.1-09 Agent filter. Path: in `DevTools`, inspect visible tools. Expected: only agent/core operational buttons are visible by default; clicking `All` restores the full diagnostic tool list.
 - [ ] V6.9.1-10 Acceptance export readability. Path: click quick `Diagnostics`, then quick `Export Pack`; open the latest exported `.md/.txt` audit files in PowerShell or Notepad. Expected: Chinese project path is readable, not mojibake; acceptance JSON still parses normally.
+
+## 2026-06-05 14:52 - V6.9.2 pending AE verification queue
+- [ ] V6.9.2-01 Natural language init. Path: `AE > TaoAtom（重构ing）主面板 > Chat composer`, enter `初始化 AE`, click Send/Run Agent. Expected: local agent intent `Initialize AE` runs without launching external model flow.
+- [ ] V6.9.2-02 Natural language overview. Path: enter `项目概览` or `project overview`, click Send. Expected: project overview appears in output/log and conversation records `Local agent executed: Project overview`.
+- [ ] V6.9.2-03 Natural language layers. Path: enter `列出图层`, click Send. Expected: layer list appears using the same output shape as the Layers tool.
+- [ ] V6.9.2-04 Natural language search. Path: enter `搜索 粒子` or another known project term, click Send. Expected: search output appears and the search query is not empty.
+- [ ] V6.9.2-05 Natural language fonts. Path: enter `列出字体`, click Send. Expected: Fonts output appears with AE/OS font payload.
+- [ ] V6.9.2-06 Natural language preview. Path: open a comp, enter `预览当前画面`, click Send. Expected: preview frame is produced and gallery updates.
+- [ ] V6.9.2-07 Natural language checkpoint. Path: enter `创建检查点`, click Send, then enter `列出检查点`, click Send. Expected: checkpoint is created and manifest/list updates.
+- [ ] V6.9.2-08 Natural language diagnostics. Path: enter `运行诊断`, click Send. Expected: Project Audit runs and exports `_project_audit.json/.txt/.md`.
+- [ ] V6.9.2-09 Natural language acceptance/export. Path: enter `导出验收包`, click Send. Expected: `_acceptance_pack.json` is written and JSON parses normally.
+- [ ] V6.9.2-10 Fallback model path. Path: enter a request that is not one of the local intents, such as `帮我分析这个动画怎么优化`. Expected: normal Agent runtime path starts instead of local intent; MCP/model flow behavior remains unchanged.

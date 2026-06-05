@@ -192,3 +192,20 @@ Verification items:
 - [ ] DevTools handoff
 - [ ] Agent filter default
 - [ ] Acceptance export readability
+
+### V6.9.2 - Local Natural-language Intent Router
+
+Goal: let common natural-language AE requests execute through existing safe handlers before falling back to the model/runtime path.
+
+Verification items:
+
+- [ ] Natural language Init AE
+- [ ] Natural language Overview
+- [ ] Natural language Layers
+- [ ] Natural language Search
+- [ ] Natural language Fonts
+- [ ] Natural language Preview
+- [ ] Natural language Checkpoint create/list
+- [ ] Natural language Diagnostics
+- [ ] Natural language Acceptance export
+- [ ] Unknown request falls back to Agent runtime
