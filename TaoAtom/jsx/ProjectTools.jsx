@@ -1257,7 +1257,13 @@ function atom_listParentingTrackMattes(optionsJson) {
             var parentText = "";
             var matteText = "";
             try { if (layer.parent) parentText = layer.parent.id + ' "' + layer.parent.name + '"'; } catch (_) {}
-            try { if (layer.trackMatteType && String(layer.trackMatteType) !== "TrackMatteType.NO_TRACK_MATTE") matteText = __atom_enumText(layer.trackMatteType); } catch (_) {}
+            try {
+                var matteType = layer.trackMatteType;
+                var noMatte = false;
+                try { noMatte = matteType === TrackMatteType.NO_TRACK_MATTE; } catch (_) {}
+                var matteRaw = String(matteType || "");
+                if (!noMatte && matteRaw && matteRaw !== "5012" && matteRaw !== "TrackMatteType.NO_TRACK_MATTE") matteText = __atom_enumText(matteType);
+            } catch (_) {}
             if (parentText || matteText) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | parent=' + (parentText || "-") + " | trackMatte=" + (matteText || "-"));
         }, 5000);
         return ["Parenting/Track mattes: " + rows.length].concat(rows).join("\n");
@@ -1272,8 +1278,10 @@ function atom_listAudioLayers(optionsJson) {
         __atom_eachLayer(function (comp, layer) {
             var hasAudio = false, audioEnabled = false;
             try { hasAudio = !!layer.hasAudio; } catch (_) {}
+            try { if (!hasAudio && layer.source) hasAudio = !!layer.source.hasAudio; } catch (_) {}
+            try { if (!hasAudio && layer.source && layer.source.mainSource) hasAudio = !!layer.source.mainSource.hasAudio; } catch (_) {}
             try { audioEnabled = !!layer.audioEnabled; } catch (_) {}
-            if (hasAudio || audioEnabled) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | source=' + __atom_layerSourceName(layer) + " | audioEnabled=" + (audioEnabled ? "Y" : "N"));
+            if (hasAudio) rows.push('Comp "' + comp.name + '" [' + comp.id + '] | Layer ' + layer.id + ' "' + layer.name + '" | source=' + __atom_layerSourceName(layer) + " | audioEnabled=" + (audioEnabled ? "Y" : "N"));
         }, 5000);
         return ["Audio layers: " + rows.length].concat(rows).join("\n");
     } catch (e) {

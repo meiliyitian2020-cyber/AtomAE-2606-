@@ -28,3 +28,9 @@
 - Cause: Reading Windows font registry through `reg.exe` and decoding as UTF-8 can corrupt localized registry value names in the CEP Node process.
 - Fix: Use PowerShell to emit registry values as UTF-8 JSON as the primary CEP Node fallback; keep `reg.exe`, `System.Drawing`, and font-folder scans only as lower-priority fallbacks.
 - Prevention: For Windows registry data containing localized names, compare against Python `winreg` and avoid treating `reg.exe` text output as authoritative.
+
+## 2026-06-05: Project Audit fixture catches read-only tool false positives
+- Symptom: One-click Project Audit returned 96/96 OK, but content inspection showed `Parent/Matte` listing every layer with `trackMatte=5012` and `Audio` listing many non-audio layers as audio-enabled.
+- Cause: `TrackMatteType.NO_TRACK_MATTE` can stringify to numeric `5012` in AE, and `audioEnabled` can be true/available on layers that do not actually have audio.
+- Fix: Treat `5012`/`TrackMatteType.NO_TRACK_MATTE` as no matte, and only list audio rows when `layer.hasAudio`, `layer.source.hasAudio`, or `layer.source.mainSource.hasAudio` is true.
+- Prevention: Do not treat all Project Audit `status=ok` as semantic correctness. Inspect sentinel counts and false-positive-prone detectors after each fixture run.
