@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.2";
+  var TAOATOM_VERSION = "V7.1.3";
 
   function $(id) {
     return document.getElementById(id);
@@ -7814,6 +7814,36 @@
     return this.callTool("atom_selectedLayerKeyframes", options || {});
   };
 
+  AEBridge.prototype.selectedEditContext = function (options) {
+    var self = this;
+    var opts = options || {};
+    function read(label, promise) {
+      return Promise.resolve(promise).then(function (text) {
+        return { label: label, ok: true, text: String(text || "") };
+      }, function (err) {
+        return { label: label, ok: false, text: "Error: " + (err && err.message ? err.message : String(err || "")) };
+      });
+    }
+    return Promise.all([
+      read("Selected layers", self.listSelectedLayers(opts)),
+      read("Selected summary", self.selectedLayerSummary(opts)),
+      read("Selected text", self.selectedLayerText(opts)),
+      read("Selected effects", self.selectedLayerEffects(opts)),
+      read("Selected bounds", self.selectedLayerBounds(opts)),
+      read("Selected keyframes", self.selectedLayerKeyframes(opts)),
+      read("Selected timing", self.selectedLayerTiming(opts)),
+      read("Selected switches", self.selectedLayerSwitches(opts))
+    ]).then(function (parts) {
+      var lines = ["Selected Edit Context", ""];
+      parts.forEach(function (part) {
+        lines.push("## " + part.label + (part.ok ? "" : " (failed)"));
+        lines.push(part.text || "-");
+        lines.push("");
+      });
+      return lines.join("\n");
+    });
+  };
+
   AEBridge.prototype.listDuplicateCompNames = function (options) {
     return this.callTool("atom_listDuplicateCompNames", options || {});
   };
@@ -7983,6 +8013,7 @@
       { name: "list_render_queue", description: "Read-only render queue summary.", inputSchema: { type: "object", properties: {} } },
       { name: "list_project_folders", description: "Read-only list of project folders.", inputSchema: { type: "object", properties: {} } },
       { name: "list_selected_layers", description: "Read-only list of selected layers in active comp.", inputSchema: { type: "object", properties: {} } },
+      { name: "selected_edit_context", description: "Read-only aggregated context for natural-language edits targeting currently selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
       { name: "project_stats", description: "Read-only project totals for items, layers, effects, expressions, keyframes, and masks.", inputSchema: { type: "object", properties: {} } },
       { name: "layer_type_summary", description: "Read-only count of AE layer types across all comps.", inputSchema: { type: "object", properties: {} } },
       { name: "list_precomp_usage", description: "Read-only list of precomp layers and their source comps.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
@@ -8636,6 +8667,7 @@
     if (name === "list_render_queue") return this.traceToolPromise(name, this.bridge.listRenderQueue(toolArgs).then(function (text) { return self.wrapAgentReport("Render queue", text); }));
     if (name === "list_project_folders") return this.traceToolPromise(name, this.bridge.listProjectFolders(toolArgs).then(function (text) { return self.wrapAgentReport("Project folders", text); }));
     if (name === "list_selected_layers") return this.traceToolPromise(name, this.bridge.listSelectedLayers(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layers", text, { hints: ["When modifying, operate only on explicit selected layer ids unless the user expands scope."] }); }));
+    if (name === "selected_edit_context") return this.traceToolPromise(name, this.bridge.selectedEditContext(toolArgs).then(function (text) { return self.wrapAgentReport("Selected edit context", text, { hints: ["Use this before writing JSX for selected-layer natural-language edits.", "Keep mutation scope to explicit selected layer ids."] }); }));
     if (name === "project_stats") return this.traceToolPromise(name, this.bridge.projectStats(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project stats", text: String(text || "") }]); }));
     if (name === "layer_type_summary") return this.traceToolPromise(name, this.bridge.layerTypeSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer type summary", text: String(text || "") }]); }));
     if (name === "list_precomp_usage") return this.traceToolPromise(name, this.bridge.listPrecompUsage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Precomp usage", text: String(text || "") }]); }));

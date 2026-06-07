@@ -310,6 +310,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:20 - Agent run 完成后生成最终 preview。
 - [x] 已完成 @ 2026-06-07 13:20 - 记录 undo / checkpoint 信息。
 - [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 新增 `get_ae_edit_recipe`，让 Agent 在编写文本、颜色、形状、特效、变换、关键帧、选中图层修改脚本前读取统一安全配方。
+- [x] 已完成 @ 2026-06-07 16:45 - V7.1.3 新增 `selected_edit_context`，将 selected layers / summary / text / effects / bounds / keyframes / timing / switches 聚合为 Agent 编辑前上下文。
 - [ ] 覆盖改文字、调颜色、加形状、加效果、移动/缩放、加关键帧、处理选择图层等自然语言能力。
 - [ ] 验证路径：Chat 输入“把我选中的三个文本图层改成更醒目的标题层级，颜色和位置也帮我整理一下，改完给我看预览。”
 - [ ] 通过标准：有 checkpoint、脚本执行记录、修改后读取、preview，AE 画面发生对应变化。
@@ -391,6 +392,7 @@ docs/
 
 - [ ] 每 10 个需要用户检查的点形成一个小版本。
 - [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 检查清单落地：`docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`。
+- [x] 已完成 @ 2026-06-07 16:45 - V7.1.3 检查清单落地：`docs/VALIDATION_V7.1.3_SELECTED_EDIT_CONTEXT.md`。
 - [ ] 每个小版本本地 git commit。
 - [ ] 每个小版本新建版本分支。
 - [ ] 每个小版本推送远程分支。

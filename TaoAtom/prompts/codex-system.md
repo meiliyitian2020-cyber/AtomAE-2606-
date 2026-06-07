@@ -86,6 +86,7 @@ Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
 Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
+Use selected_edit_context when the user refers to selected layers and a mutation may follow.
 </runtime_helpers>
 
 <verification>
@@ -119,6 +120,7 @@ initialize_session: call first in a new After Effects session.
 get_ae_edit_recipe: read a safe editing recipe for common AE mutation tasks before writing ExtendScript.
 project_overview: project-wide inventory, only when needed.
 list_layers: inspect the active comp or a target comp.
+selected_edit_context: aggregated selected-layer context for natural-language edits targeting selected layers.
 get_expressions: inspect expression source when relevant.
 scan_property_tree: incremental path discovery.
 get_properties: read values after paths are known.

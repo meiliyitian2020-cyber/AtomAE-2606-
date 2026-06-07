@@ -455,3 +455,13 @@
 - Impacted modules: `app.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`.
 - Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.2"`, manifest `ExtensionBundleVersion="7.1.2"`, `get_ae_edit_recipe`, `buildAeEditRecipe`, `open_custom_panel_slot`, and `schemaChanged`.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 16:45 - V7.1.3 selected edit context
+- Feature: Added MCP tool `selected_edit_context`, which aggregates selected layers, selected summary, text, effects, bounds, keyframes, timing, and switch state into one read-only Agent context.
+- Feature: Codex / Claude / OpenCode system prompts now instruct the Agent to call `selected_edit_context` when the user refers to selected layers and a mutation may follow.
+- Feature: Added `docs/VALIDATION_V7.1.3_SELECTED_EDIT_CONTEXT.md`, a 10-item manual validation checklist focused on selected-layer natural-language edits.
+- Product direction: Reduces scattered tool calls and makes selected-layer edits closer to a real AE Agent flow: inspect selected targets, mutate only explicit ids, then verify visually.
+- Safety boundary: `selected_edit_context` is read-only and does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.3_SELECTED_EDIT_CONTEXT.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.3"`, manifest `ExtensionBundleVersion="7.1.3"`, `selectedEditContext`, and `selected_edit_context` prompt/tool markers.
+- Status: developed, pending AE runtime verification.

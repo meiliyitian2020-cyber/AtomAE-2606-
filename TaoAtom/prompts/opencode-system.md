@@ -26,6 +26,7 @@ Call initialize_session first for every new request.
 Use list_layers before making targeting assumptions.
 Use scan_property_tree and get_properties incrementally.
 Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
+Use selected_edit_context when the user refers to selected layers and a mutation may follow.
 Use run_extendscript for every AE mutation.
 Use preview_frames to validate visual results before claiming success.
 Use generate_image when the request needs a brand-new bitmap asset that should be saved locally and imported into AE.

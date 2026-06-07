@@ -59,6 +59,7 @@ Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
 Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
+Use selected_edit_context when the user refers to selected layers and a mutation may follow.
 </runtime_helpers>
 
 <verification>
@@ -86,6 +87,7 @@ initialize_session
 get_ae_edit_recipe
 project_overview
 list_layers
+selected_edit_context
 get_expressions
 scan_property_tree
 get_properties
