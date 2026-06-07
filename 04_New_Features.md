@@ -344,3 +344,71 @@
 - Safety boundary: The suite is read/diagnostic/export only. It explicitly checks that delete, run-script, prune, and revert natural-language probes are guarded and blocked. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
 - Impacted modules: `app.js`, `assets/main.js`, `assets/main.css`, `CSXS/manifest.xml`, `03_Context_Snapshot.md`, `04_New_Features.md`.
 - Status: developed, pending AE verification.
+
+## 2026-06-07 13:20 - V7.0.5 Agent run transcript
+- Feature: Added a session-level `agentTranscript` model for real Agent runs.
+- Feature: MCP tool call/result/error events now append into the active session transcript through the existing tool trace path.
+- Feature: Codex / Claude / OpenCode runtime stream events are normalized into transcript events.
+- Feature: Each Agent run exports `_agent_run_transcript.json` with runtime id, model id, MCP URL, tool call count, first tool name, `initialize_session` first-tool status, runtime events, and final response preview.
+- Product direction: This directly supports the AE Agent platform target: Chat runs now leave auditable evidence instead of relying only on visible final text or scattered runtime logs.
+- Safety boundary: Transcript capture is read-only evidence. It does not mutate AE projects, checkpoints, authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; manifest version reads `7.0.5`; static scan confirmed `agentTranscript`, `_agent_run_transcript.json`, `runtimeEvents`, and `initializedFirst` markers.
+- Status: developed, pending AE runtime verification.
+
+## 2026-06-07 13:28 - V7.0.5 built-in Agent skills
+- Feature: Added default TaoAtom skills for Project Organizer, Text Layout, Layer Naming, Comp Diagnostics, and Render Preflight.
+- Product direction: The Agent now has reusable AE workflow guidance available by default, bringing the product closer to a normal-user AE Agent rather than a blank tool shell.
+- Safety boundary: Built-in skills are prompt/context guidance only. They do not mutate AE projects by themselves, do not override user skills, and do not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `defaultTaoAtomSkills`, `ensureDefaultTaoAtomSkills`, and all five built-in skill ids.
+- Status: developed, pending AE runtime verification.
+
+## 2026-06-07 13:35 - V7.0.5 custom panel schema/actions
+- Feature: Added custom panel schema storage under `.custom-panels/slot-N.json`.
+- Feature: Added MCP tools `save_custom_panel_schema` and `list_custom_panels` so the Agent can create and inspect simple custom panel slot manifests.
+- Feature: `custom-panel-host.js` now loads the slot schema at boot, renders title/body/actions, and dispatches action events back to TaoAtom.
+- Feature: The main panel listens for `com.taoatom.customPanel.action` and routes panel actions through MCP tool calls.
+- Product direction: Custom panels now move from visual placeholder slots toward Agent-generated project controls.
+- Safety boundary: Custom panel schema/actions use existing MCP tool contracts. Destructive tools still require their schema-mandated explicit arguments. No authorization, encryption, trial, payment, license, seat, or entitlement logic was added.
+- Impacted modules: `app.js`, `assets/custom-panel-host.js`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed schema tools, host loader, action dispatch, and main-panel action listener.
+- Status: developed, pending AE verification.
+
+## 2026-06-07 13:40 - V7.0.5 audio inventory adapter
+- Feature: Added MCP tool `analyze_audio_layers`.
+- Product direction: Gives the Agent an audio-specific inventory summary without forcing the user into DevTools.
+- Safety boundary: This is read-only AE inventory analysis. It does not decode waveforms, mutate AE projects, import assets, alter checkpoints, or add authorization/trial/payment/license/seat/entitlement logic.
+- Impacted modules: `app.js`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `analyze_audio_layers` and `Audio analysis summary`.
+- Status: developed, pending AE verification.
+
+## 2026-06-07 14:20 - V7.0.6 Agent-first read reports
+- Feature: Added `wrapAgentReport` for Agent-facing AE read tools.
+- Feature: Core read tools now return a short summary with status, line count, headline, complete code block, and optional next-check hints while preserving the full raw AE output.
+- Product direction: Moves TaoAtom away from a scattered Tools wall and toward a normal-user AE Agent where Chat can reliably consume project state, selected layers, text, effects, keyframes, expressions, footage, and active-comp details before deciding edits.
+- Safety boundary: This is read-only response formatting and Agent context improvement. It does not mutate AE projects, alter checkpoints, execute scripts, or add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.6"`, manifest `ExtensionBundleVersion="7.0.6"`, `wrapAgentReport`, and Agent-first read tool mappings.
+- Status: developed, pending AE runtime verification.
+
+## 2026-06-07 14:35 - V7.0.7 destructive script guard
+- Feature: Added `validateRunExtendScriptArgs` to block destructive ExtendScript removal unless the tool call includes `confirmDestructive=true` plus explicit `targetLayerIds` or `targetItemIds`.
+- Feature: Expanded the `run_extendscript` MCP schema with `intentSummary`, `targetLayerIds`, `targetItemIds`, and `confirmDestructive`.
+- Feature: `run_extendscript` results now include an `Agent 执行保护` block showing whether the script was destructive, which explicit target ids were used, and the intent summary.
+- Feature: Codex / Claude / OpenCode system prompts now describe the same destructive-script contract.
+- Product direction: Natural-language editing remains real Agent work, but broad “delete/remove” requests cannot silently become scope-less project mutations.
+- Safety boundary: This is AE project mutation guard logic only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.7"`, manifest `ExtensionBundleVersion="7.0.7"`, `validateRunExtendScriptArgs`, `confirmDestructive`, `targetLayerIds`, `targetItemIds`, `Agent 执行保护`, and matching prompt markers in Codex / Claude / OpenCode.
+- Status: developed, pending AE runtime verification.
+
+## 2026-06-07 14:50 - V7.0.8 post-run preview evidence
+- Feature: `run_extendscript` now attempts `preview_frames` by default after a script run and attaches preview summary plus inline image content to the tool result.
+- Feature: Added `previewAfter` and `previewArgs` to the `run_extendscript` MCP schema; `previewAfter:false` can explicitly skip preview for non-visual utility scripts.
+- Feature: Preview failure is captured as structured `previewAfter` evidence instead of being hidden behind a false success.
+- Product direction: Natural-language AE edits now have a stronger execute-then-see loop, closer to the target AE Agent experience where the user can judge the result visually.
+- Safety boundary: This adds visual evidence collection after AE mutations. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.8"`, manifest `ExtensionBundleVersion="7.0.8"`, `appendPreviewEvidenceToOutput`, `previewAfter`, `previewArgs`, and `执行后预览`.
+- Status: developed, pending AE runtime verification.

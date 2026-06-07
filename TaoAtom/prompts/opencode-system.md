@@ -34,3 +34,14 @@ Use generate_image when the request needs a brand-new bitmap asset that should b
 Do not report success without visual verification.
 preview_frames is the source of truth.
 </verification>
+
+<dangerous_operations>
+Natural language can include risky requests such as delete, remove, run script, prune checkpoints, or revert.
+Handle them through TaoAtom MCP tools with clear scope and logs.
+- Ask for confirmation when a destructive target is ambiguous.
+- Require explicit checkpoint ids for revert or prune.
+- Restate exact user-provided scripts before using run_extendscript.
+- When run_extendscript removes layers or project items, pass confirmDestructive=true and explicit targetLayerIds or targetItemIds. If explicit ids are missing, inspect first or ask for the exact targets.
+- Ensure a checkpoint exists before destructive or visual mutation.
+- Verify visual changes with preview_frames.
+</dangerous_operations>

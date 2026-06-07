@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.0.4";
+  var TAOATOM_VERSION = "V7.0.8";
 
   function $(id) {
     return document.getElementById(id);
@@ -1757,7 +1757,37 @@
       checkpointState: normalizeCheckpointState(session.checkpointState),
       pendingRewind: normalizePendingRewind(session.pendingRewind),
       runtimeState: normalizeRuntimeState(session.runtimeState),
+      agentTranscript: normalizeAgentTranscript(session.agentTranscript),
       messages: messages
+    };
+  }
+
+  function normalizeAgentTranscript(value) {
+    var source = value && typeof value === "object" ? cloneJSON(value) : {};
+    var rawEvents = normalizeArray(source.events);
+    var events = [];
+    for (var i = Math.max(0, rawEvents.length - 300); i < rawEvents.length; i++) {
+      var event = rawEvents[i] && typeof rawEvents[i] === "object" ? rawEvents[i] : {};
+      events.push({
+        ts: Number(event.ts || Date.now()) || Date.now(),
+        type: String(event.type || "event"),
+        detail: event.detail && typeof event.detail === "object" ? cloneJSON(event.detail) : { text: String(event.detail || "") }
+      });
+    }
+    return {
+      runId: String(source.runId || ""),
+      startedAt: Number(source.startedAt || 0) || 0,
+      finishedAt: Number(source.finishedAt || 0) || 0,
+      status: String(source.status || "idle"),
+      agentId: String(source.agentId || ""),
+      modelId: String(source.modelId || ""),
+      promptPreview: String(source.promptPreview || ""),
+      mcpUrl: String(source.mcpUrl || ""),
+      toolCallCount: Math.max(0, Number(source.toolCallCount || 0) || 0),
+      firstToolName: String(source.firstToolName || ""),
+      initializedFirst: source.initializedFirst === true,
+      transcriptPath: String(source.transcriptPath || ""),
+      events: events
     };
   }
 
@@ -2841,6 +2871,7 @@
       branchSeedMessages: [],
       attachments: [],
       runtimeState: normalizeRuntimeState({ status: "idle", connectionStall: "none" }),
+      agentTranscript: normalizeAgentTranscript(null),
       messages: []
     };
     record.revisionGraph = createRevisionGraphFromMessages(record.messages, { command: "seed" });
@@ -2969,6 +3000,11 @@
   function appendToolTrace(name, phase, payload) {
     var session = getCurrentSession();
     if (!session) return null;
+    appendAgentTranscriptEvent(session, phase === "call" ? "tool_call" : (phase === "error" ? "tool_error" : "tool_result"), {
+      name: String(name || ""),
+      phase: String(phase || "result"),
+      payload: payload && typeof payload === "object" ? cloneJSON(payload) : String(payload || "")
+    });
     var title = "[" + String(phase || "result").toUpperCase() + "] " + String(name || "tool");
     var body = summarizeToolPayload(payload, phase === "error" ? 900 : 320);
     var renderPayload = buildToolTraceRenderPayload(name, phase, payload);
@@ -3001,6 +3037,174 @@
     }
     renderSessionList();
     return traceMessage;
+  }
+
+  function startAgentTranscript(session, meta) {
+    if (!session) return null;
+    var runId = makeId("run");
+    session.agentTranscript = normalizeAgentTranscript({
+      runId: runId,
+      startedAt: Date.now(),
+      status: "running",
+      agentId: String(meta && meta.agentId || ""),
+      modelId: String(meta && meta.modelId || ""),
+      promptPreview: String(meta && meta.promptPreview || "").slice(0, 1200),
+      mcpUrl: String(meta && meta.mcpUrl || ""),
+      events: []
+    });
+    appendAgentTranscriptEvent(session, "run_started", {
+      runId: runId,
+      agentId: session.agentTranscript.agentId,
+      modelId: session.agentTranscript.modelId,
+      mcpUrl: session.agentTranscript.mcpUrl
+    });
+    return session.agentTranscript;
+  }
+
+  function appendAgentTranscriptEvent(session, type, detail) {
+    if (!session) return null;
+    session.agentTranscript = normalizeAgentTranscript(session.agentTranscript);
+    var event = {
+      ts: Date.now(),
+      type: String(type || "event"),
+      detail: detail && typeof detail === "object" ? cloneJSON(detail) : { text: String(detail || "") }
+    };
+    session.agentTranscript.events.push(event);
+    if (session.agentTranscript.events.length > 300) {
+      session.agentTranscript.events = session.agentTranscript.events.slice(-300);
+    }
+    if (event.type === "tool_call") {
+      session.agentTranscript.toolCallCount += 1;
+      if (!session.agentTranscript.firstToolName) {
+        session.agentTranscript.firstToolName = String(event.detail && event.detail.name || "");
+        session.agentTranscript.initializedFirst = session.agentTranscript.firstToolName === "initialize_session";
+      }
+    }
+    return event;
+  }
+
+  function finishAgentTranscript(session, status, detail) {
+    if (!session) return null;
+    session.agentTranscript = normalizeAgentTranscript(session.agentTranscript);
+    session.agentTranscript.status = String(status || "completed");
+    session.agentTranscript.finishedAt = Date.now();
+    appendAgentTranscriptEvent(session, "run_" + session.agentTranscript.status, detail || {});
+    return session.agentTranscript;
+  }
+
+  function exportAgentTranscript(session, result) {
+    if (!session) return "";
+    session.agentTranscript = normalizeAgentTranscript(session.agentTranscript);
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: TAOATOM_VERSION,
+      sessionId: String(session.id || ""),
+      title: String(session.title || ""),
+      runtimeThreadId: String(session.runtimeThreadId || ""),
+      runtimeSessionId: String(session.runtimeSessionId || ""),
+      transcript: cloneJSON(session.agentTranscript),
+      result: {
+        threadId: String(result && result.threadId || ""),
+        usage: result && result.usage ? cloneJSON(result.usage) : null,
+        rawTextPreview: String(result && result.rawText || "").slice(0, 4000)
+      }
+    };
+    var exported = writeToolExport("agent_run_transcript", "json", JSON.stringify(payload, null, 2));
+    session.agentTranscript.transcriptPath = String(exported || "");
+    saveAppState();
+    return exported;
+  }
+
+  function buildAgentTranscriptSummary(session) {
+    var transcript = normalizeAgentTranscript(session && session.agentTranscript);
+    return {
+      summaryText: "Agent transcript ready",
+      blocks: [{
+        type: "kv",
+        title: "Agent 运行证据",
+        entries: [
+          { label: "运行 ID", value: transcript.runId || "-" },
+          { label: "Runtime", value: transcript.agentId || "-" },
+          { label: "Model", value: transcript.modelId || "-" },
+          { label: "MCP", value: transcript.mcpUrl || "-" },
+          { label: "工具调用数", value: String(transcript.toolCallCount || 0) },
+          { label: "首个工具", value: transcript.firstToolName || "-" },
+          { label: "initialize_session 优先", value: transcript.initializedFirst ? "PASS" : "CHECK" },
+          { label: "Transcript", value: transcript.transcriptPath || "-" }
+        ]
+      }]
+    };
+  }
+
+  function getCustomPanelStoreDir() {
+    if (!fs || !path) return "";
+    var root = getExtensionRootPath() || getDefaultAgentCwd();
+    return path.join(root, ".custom-panels");
+  }
+
+  function normalizeCustomPanelSlot(slot) {
+    var value = Math.floor(Number(slot || 1) || 1);
+    if (value < 1) value = 1;
+    if (value > 10) value = 10;
+    return value;
+  }
+
+  function getCustomPanelSchemaPath(slot) {
+    var dir = getCustomPanelStoreDir();
+    if (!dir || !path) return "";
+    return path.join(dir, "slot-" + String(normalizeCustomPanelSlot(slot)) + ".json");
+  }
+
+  function saveCustomPanelSchema(options) {
+    if (!fs || !path) throw new Error("Filesystem unavailable for custom panel schema.");
+    var slot = normalizeCustomPanelSlot(options && options.slot);
+    var schema = {
+      version: 1,
+      slot: slot,
+      title: String(options && options.title || ("Custom Panel Slot " + String(slot))),
+      body: String(options && options.body || options && options.description || ""),
+      actions: Array.isArray(options && options.actions) ? options.actions.map(function (action, index) {
+        return {
+          id: String(action && action.id || ("action-" + String(index + 1))),
+          label: String(action && action.label || action && action.id || ("Action " + String(index + 1))),
+          command: String(action && action.command || ""),
+          args: action && action.args && typeof action.args === "object" ? cloneJSON(action.args) : {}
+        };
+      }) : [],
+      updatedAt: new Date().toISOString()
+    };
+    var dir = getCustomPanelStoreDir();
+    ensureDirSync(dir);
+    var filePath = getCustomPanelSchemaPath(slot);
+    fs.writeFileSync(filePath, JSON.stringify(schema, null, 2), "utf8");
+    return {
+      ok: true,
+      slot: slot,
+      path: filePath,
+      schema: schema
+    };
+  }
+
+  function listCustomPanelSchemas() {
+    var rows = [];
+    if (!fs || !path) return rows;
+    for (var slot = 1; slot <= 10; slot++) {
+      var filePath = getCustomPanelSchemaPath(slot);
+      var exists = false;
+      var schema = null;
+      try {
+        exists = !!(filePath && fs.existsSync(filePath));
+        if (exists) schema = JSON.parse(fs.readFileSync(filePath, "utf8"));
+      } catch (_) {}
+      rows.push({
+        slot: slot,
+        exists: exists,
+        title: schema && schema.title ? String(schema.title || "") : "",
+        actionCount: schema && Array.isArray(schema.actions) ? schema.actions.length : 0,
+        path: filePath
+      });
+    }
+    return rows;
   }
 
   function buildConversationReplay(messages, attachments) {
@@ -3040,6 +3244,64 @@
       if (String(list[i].id || "") === String(skillId || "")) return list[i];
     }
     return null;
+  }
+
+  function defaultTaoAtomSkills() {
+    return [
+      {
+        id: "builtin-project-organizer",
+        name: "项目整理",
+        description: "整理 AE 项目结构、命名、素材引用和合成层级，优先提出安全计划再执行。",
+        instructions: "先调用 initialize_session。读取 overview、folders、footage、missing、comps、layers。只在用户明确同意时执行整理修改。修改前创建 checkpoint，修改后输出差异并 preview。"
+      },
+      {
+        id: "builtin-text-layout",
+        name: "字幕/文本排版",
+        description: "处理文字图层层级、字号、位置、对齐、颜色和可读性。",
+        instructions: "先读取 active_comp_text、selected_layer_text 或 list_text_layers。优先处理用户选中的文本图层。修改文字、颜色、位置或动画时必须 run_extendscript，完成后 preview_frames。"
+      },
+      {
+        id: "builtin-layer-naming",
+        name: "图层命名规范",
+        description: "检查并改进图层、合成、素材命名的一致性。",
+        instructions: "先使用 naming diagnostics 和 list_layers。对重命名建议先列出映射表，只有用户确认后才执行。执行前 checkpoint，执行后输出 diff。"
+      },
+      {
+        id: "builtin-comp-diagnostics",
+        name: "合成诊断",
+        description: "分析当前合成的图层、表达式、关键帧、蒙版、父子级、音频和时间范围。",
+        instructions: "先 initialize_session，再按需调用 active_comp_*、selected_layer_*、get_expressions、get_keyframes。输出面向普通用户的诊断摘要和可操作建议。"
+      },
+      {
+        id: "builtin-render-preflight",
+        name: "渲染前检查",
+        description: "在渲染前检查缺失素材、表达式错误、渲染队列、时间范围、分辨率和隐藏风险。",
+        instructions: "读取 missing footage、expression errors、render queue、comp settings、work areas、duration、out-of-range layers。不要修改项目，除非用户明确要求修复某项。"
+      }
+    ];
+  }
+
+  function ensureDefaultTaoAtomSkills() {
+    if (!Array.isArray(appState.skills)) appState.skills = [];
+    var existing = {};
+    for (var i = 0; i < appState.skills.length; i++) {
+      existing[String(appState.skills[i] && appState.skills[i].id || "")] = true;
+    }
+    var seeded = false;
+    var defaults = defaultTaoAtomSkills();
+    for (var j = 0; j < defaults.length; j++) {
+      if (existing[defaults[j].id]) continue;
+      appState.skills.push(normalizeSkillRecord({
+        id: defaults[j].id,
+        name: defaults[j].name,
+        description: defaults[j].description,
+        instructions: defaults[j].instructions,
+        scope: "global",
+        attachments: []
+      }));
+      seeded = true;
+    }
+    return seeded;
   }
 
   function getVisibleSkills(projectPath) {
@@ -3725,7 +3987,7 @@
   function panelVersionText() {
     var browserVersion = "";
     try { browserVersion = String(window && window.CEP_PanelVersion || ""); } catch (_) {}
-    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=V7.0.4", "location=" + String(window && window.location && window.location.href || "")].join("\n");
+    return ["Panel version", "browserVersion=" + (browserVersion || "-"), "manifest=" + TAOATOM_VERSION, "location=" + String(window && window.location && window.location.href || "")].join("\n");
   }
 
   function stringifyDiagnosticOutput(value) {
@@ -3911,7 +4173,7 @@
     var startedAt = Date.now();
     var report = {
       schema: "taoatom.projectAudit.v1",
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       generatedAt: new Date().toISOString(),
       projectPath: "",
       total: specs.length,
@@ -4618,7 +4880,7 @@
   function exportRegistryText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       location: String(window && window.location && window.location.href || ""),
       rows: registryRows()
     };
@@ -4725,7 +4987,7 @@
     var tools = routeToolList();
     var payload = [];
     for (var i = 0; i < tools.length; i++) payload.push({ name: tools[i].name, route: routeClassifyTool(tools[i]), required: routeRequiredArgs(tools[i]), description: tools[i].description || "", inputSchema: tools[i].inputSchema || {} });
-    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: "V7.0.4", tools: payload }, null, 2));
+    return writeToolExport("agent_route_map", "json", JSON.stringify({ generatedAt: new Date().toISOString(), version: TAOATOM_VERSION, tools: payload }, null, 2));
   }
 
   function checkpointSnapshot() {
@@ -4814,7 +5076,7 @@
     var snap = checkpointSnapshot();
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       sessionId: snap.session && snap.session.id || "",
       checkpointState: snap.checkpointState,
       pendingRewind: snap.pending,
@@ -4921,7 +5183,7 @@
   }
 
   function exportPreviewEvidenceText() {
-    var payload = { generatedAt: new Date().toISOString(), version: "V7.0.4", exportDir: getToolExportDir(), files: previewEvidenceFiles() };
+    var payload = { generatedAt: new Date().toISOString(), version: TAOATOM_VERSION, exportDir: getToolExportDir(), files: previewEvidenceFiles() };
     return writeToolExport("preview_evidence", "json", JSON.stringify(payload, null, 2));
   }
 
@@ -5015,7 +5277,7 @@
   function exportRuntimeEvidenceText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       overview: runtimeOverviewText(),
       detection: runtimeCurrentState().detection || null,
       health: runtimeCurrentState().health || {},
@@ -5149,7 +5411,7 @@
   function exportSurfaceReportText() {
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       overview: surfaceOverviewText(),
       categories: surfaceCategoriesText(),
       acceptance: surfaceAcceptanceText(),
@@ -5289,7 +5551,7 @@
     };
     var payload = {
       generatedAt: new Date().toISOString(),
-      version: "V7.0.4",
+      version: TAOATOM_VERSION,
       routeHistory: {
         count: localAgentRouteHistory.length,
         maxRoutes: 50
@@ -5749,6 +6011,52 @@
     }
   }
 
+  function setupCustomPanelActionListener() {
+    if (setupCustomPanelActionListener.bound) return;
+    setupCustomPanelActionListener.bound = true;
+    try {
+      if (typeof CSInterface === "undefined") return;
+      var cs = new CSInterface();
+      cs.addEventListener("com.taoatom.customPanel.action", function (event) {
+        var payload = null;
+        try { payload = JSON.parse(String(event && event.data || "{}")); } catch (_) { payload = {}; }
+        var command = String(payload && payload.command || "").trim();
+        var args = payload && payload.args && typeof payload.args === "object" ? payload.args : {};
+        if (!command) {
+          setOutput("Custom panel action missing command.");
+          return;
+        }
+        var toolName = command.indexOf("tool:") === 0 ? command.slice(5) : command;
+        setStatus("Custom panel: " + toolName, "warn");
+        Promise.resolve()
+          .then(function () { return mcpServer.handleToolCall(toolName, args); })
+          .then(function (result) {
+            setStatus("Custom panel action complete", "ok");
+            setOutput({
+              summaryText: "Custom panel action complete: " + toolName,
+              blocks: [{
+                type: "kv",
+                title: "Custom Panel Action",
+                entries: [
+                  { label: "Slot", value: String(payload && payload.slot || "-") },
+                  { label: "Action", value: String(payload && payload.id || "-") },
+                  { label: "Tool", value: toolName }
+                ]
+              }, {
+                type: "code",
+                title: "Result",
+                text: JSON.stringify(result, null, 2)
+              }]
+            });
+          })
+          .catch(function (err) {
+            setStatus("Custom panel action failed", "warn");
+            setOutput(err && err.stack ? err.stack : String(err));
+          });
+      });
+    } catch (_) {}
+  }
+
   function renderStateUI() {
     ensureComposerActionButtons();
     renderSettingsForms();
@@ -5756,6 +6064,7 @@
     renderSkillList();
     if ($("skillScopeSelect") && !$("skillScopeSelect").value) $("skillScopeSelect").value = "global";
     setupSurfaceNavigation();
+    setupCustomPanelActionListener();
     renderShellUI();
     renderComposerIntent();
   }
@@ -6782,7 +7091,7 @@
       "$.global.__CEP_JSX_DIR__ = (new Folder(jsxPath)).fsName;",
       "$.global.__CEP_CONFIG__ = " + JSON.stringify(CONFIG) + ";",
       "$.evalFile(mainFile);",
-      "$.global.CEP_PanelVersion = 'V7.0.4';",
+      "$.global.CEP_PanelVersion = '" + TAOATOM_VERSION + "';",
       "'SUCCESS';",
       "} else {",
       "'ERROR: Main.jsx not found at ' + jsxPath;",
@@ -7355,6 +7664,7 @@
       { name: "list_3d_scene_layers", description: "Read-only list of 3D layers, cameras, and lights.", inputSchema: { type: "object", properties: {} } },
       { name: "list_parenting_track_mattes", description: "Read-only list of layer parenting and track matte relationships.", inputSchema: { type: "object", properties: {} } },
       { name: "list_audio_layers", description: "Read-only list of layers with audio.", inputSchema: { type: "object", properties: {} } },
+      { name: "analyze_audio_layers", description: "Read-only Agent-facing audio inventory summary for AE layers and footage that expose audio.", inputSchema: { type: "object", properties: {} } },
       { name: "list_masks", description: "Read-only list of layers with masks.", inputSchema: { type: "object", properties: {} } },
       { name: "list_null_layers", description: "Read-only list of null layers across comps.", inputSchema: { type: "object", properties: {} } },
       { name: "list_adjustment_layers", description: "Read-only list of adjustment layers across comps.", inputSchema: { type: "object", properties: {} } },
@@ -7423,13 +7733,15 @@
       { name: "get_keyframes", description: "Scan animated properties or inspect a property path in detail.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, prop: { type: "string" }, path: { type: "string" } } } },
       { name: "search_project", description: "Find layers by name across all comps.", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
       { name: "preview_frames", description: "Render comp preview. Call with no args for a conservative overview. Use times/range/count to focus, diff=true to compare two frames, and roi to crop.", inputSchema: { type: "object", properties: { compId: { type: "number" }, times: { type: "array", items: { type: "number" } }, count: { type: "number" }, range: { type: "array", items: { type: "number" } }, diff: { type: "boolean" }, roi: { type: "array", items: { type: "number" }, minItems: 4, maxItems: 4 }, useCurrentTime: { type: "boolean" }, maxWidth: { type: "number" }, allowUpscale: { type: "boolean" } } } },
-      { name: "run_extendscript", description: "Execute ExtendScript in AE with checkpoint, diff and diagnostics.", inputSchema: { type: "object", properties: { code: { type: "string" }, undoGroupName: { type: "string" }, checkpointLabel: { type: "string" } }, required: ["code"] } },
+      { name: "run_extendscript", description: "Execute ExtendScript in AE with checkpoint, diff, diagnostics, and default post-run preview evidence. Destructive removal requires confirmDestructive=true plus explicit targetLayerIds or targetItemIds.", inputSchema: { type: "object", properties: { code: { type: "string" }, undoGroupName: { type: "string" }, checkpointLabel: { type: "string" }, intentSummary: { type: "string" }, targetLayerIds: { type: "array", items: { type: "number" } }, targetItemIds: { type: "array", items: { type: "number" } }, confirmDestructive: { type: "boolean" }, previewAfter: { type: "boolean" }, previewArgs: { type: "object" } }, required: ["code"] } },
       { name: "list_checkpoints", description: "List recent checkpoints in newest-first order.", inputSchema: { type: "object", properties: { limit: { type: "number" }, offset: { type: "number" }, query: { type: "string" } } } },
       { name: "prune_checkpoints", description: "Delete explicitly selected checkpoints by id. Never call without user-visible checkpoint ids.", inputSchema: { type: "object", properties: { checkpointIds: { type: "array", items: { type: "string" } } }, required: ["checkpointIds"] } },
       { name: "revert_checkpoint", description: "Revert to a prior checkpoint.", inputSchema: { type: "object", properties: { checkpointId: { type: "string" }, branchBeforeRevert: { type: "boolean" } }, required: ["checkpointId"] } },
       { name: "create_skill", description: "Save a reusable local TaoAtom skill.", inputSchema: { type: "object", properties: { name: { type: "string" }, description: { type: "string" }, instructions: { type: "string" }, overwrite: { type: "boolean" }, scope: { type: "string", enum: ["global", "project"] }, attachments: { type: "array", items: { type: "object", properties: { description: { type: "string" }, code: { type: "string" } }, required: ["code"] } } }, required: ["name", "description", "instructions"] } },
       { name: "edit_skill", description: "Edit a saved local skill by id.", inputSchema: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, description: { type: "string" }, instructions: { type: "string" }, attachments: { type: "array", items: { type: "object", properties: { description: { type: "string" }, code: { type: "string" } }, required: ["code"] } } }, required: ["id"] } },
       { name: "use_skill", description: "Load a saved local skill by id or query.", inputSchema: { type: "object", properties: { id: { type: "string" }, query: { type: "string" } } } },
+      { name: "save_custom_panel_schema", description: "Save a simple custom panel schema for a CEP custom panel slot.", inputSchema: { type: "object", properties: { slot: { type: "number" }, title: { type: "string" }, body: { type: "string" }, actions: { type: "array", items: { type: "object", properties: { id: { type: "string" }, label: { type: "string" }, command: { type: "string" }, args: { type: "object" } } } } }, required: ["slot", "title"] } },
+      { name: "list_custom_panels", description: "List saved TaoAtom custom panel schemas for CEP slots.", inputSchema: { type: "object", properties: {} } },
       { name: "generate_image", description: "Generate images via OpenRouter, save them to disk, and auto-import them into a TaoAtom folder in the AE project panel. Same-shot variations use count; different shots use prompts[]. Max 8 images total per call.", inputSchema: { type: "object", properties: { prompt: { type: "string", description: "Single-shot image prompt." }, aspect_ratio: { type: "string", description: "Requested aspect ratio such as 1:1, 16:9, or 9:16." }, count: { type: "number", description: "Variations for the same prompt (default 1, max 8)." }, prompts: { type: "array", description: "Multi-shot generation array.", items: { type: "object", properties: { prompt: { type: "string" }, p: { type: "string" }, aspect_ratio: { type: "string" }, count: { type: "number" } } } } } } }
     ];
   };
@@ -7445,6 +7757,34 @@
       blocks: Array.isArray(blocks) ? blocks : [],
       rawResult: rawResult !== undefined ? rawResult : null
     };
+  };
+
+  MCPServer.prototype.wrapAgentReport = function (title, text, options) {
+    var raw = String(text || "");
+    var lines = raw ? raw.split(/\r?\n/) : [];
+    var nonEmpty = lines.filter(function (line) { return String(line || "").trim(); });
+    var firstLine = nonEmpty.length ? nonEmpty[0].trim() : "No rows returned.";
+    var summary = [
+      String(title || "AE report"),
+      "status=" + (nonEmpty.length ? "ok" : "empty"),
+      "lines=" + String(nonEmpty.length),
+      "headline=" + firstLine
+    ].join("\n");
+    var blocks = [
+      { type: "markdown", title: "Agent summary", text: summary },
+      { type: "code", title: String(title || "AE report"), text: raw }
+    ];
+    var hints = options && Array.isArray(options.hints) ? options.hints : [];
+    if (hints.length) {
+      blocks.push({ type: "markdown", title: "Next checks", text: hints.map(function (hint) { return "- " + String(hint || ""); }).join("\n") });
+    }
+    return this.wrapStructured(summary + "\n\n" + raw, blocks, {
+      title: String(title || "AE report"),
+      status: nonEmpty.length ? "ok" : "empty",
+      lineCount: nonEmpty.length,
+      headline: firstLine,
+      text: raw
+    });
   };
 
   function coerceLayerArgs(toolArgs) {
@@ -7486,6 +7826,73 @@
     return buildInitializeSessionPayload(activeState, projectState, projectPath, session).text;
   }
 
+  function extractExplicitToolIds(values) {
+    var out = [];
+    function pushOne(value) {
+      if (value === undefined || value === null || value === "") return;
+      var num = Number(value);
+      out.push(isNaN(num) ? String(value) : String(num));
+    }
+    if (Array.isArray(values)) {
+      for (var i = 0; i < values.length; i++) pushOne(values[i]);
+    } else {
+      pushOne(values);
+    }
+    return out.filter(function (value, idx, list) { return list.indexOf(value) === idx; });
+  }
+
+  function validateRunExtendScriptArgs(toolArgs) {
+    var args = toolArgs || {};
+    var code = String(args.code || "");
+    if (!code.trim()) throw new Error("run_extendscript requires non-empty ExtendScript code.");
+    var destructive = /(\.remove\s*\(|\bremoveLayer\s*\(|\bdeleteLayer\s*\(|\bdeleteItem\s*\(|\bapp\.project\.item\s*\([^)]*\)\.remove\s*\()/i.test(code);
+    var targetIds = extractExplicitToolIds(args.targetLayerIds || args.layerIds || args.targetItemIds || args.itemIds);
+    if (destructive && (!args.confirmDestructive || !targetIds.length)) {
+      throw new Error("Destructive ExtendScript blocked: provide confirmDestructive=true and explicit targetLayerIds/targetItemIds before removing layers or project items.");
+    }
+    return {
+      code: code,
+      destructive: destructive,
+      targetIds: targetIds,
+      intentSummary: String(args.intentSummary || args.undoGroupName || args.checkpointLabel || "").trim()
+    };
+  }
+
+  function appendPreviewEvidenceToOutput(output, previewResult) {
+    if (!output || !previewResult) return output;
+    if (!Array.isArray(output.blocks)) output.blocks = [];
+    if (!Array.isArray(output.content)) output.content = [{ type: "text", text: String(output.summaryText || "") }];
+    output.blocks.push({
+      type: "kv",
+      title: "执行后预览",
+      entries: [
+        { label: "状态", value: previewResult.ok ? "ok" : "failed" },
+        { label: "合成", value: String(previewResult.compName || "-") },
+        { label: "帧数", value: String((previewResult.frames || []).length) },
+        { label: "警告", value: (previewResult.warnings || []).join(" | ") || "-" }
+      ]
+    });
+    var dataUrl = String(previewResult.overviewDataUrl || "");
+    var idx = dataUrl.indexOf(",");
+    if (idx > 0) {
+      output.content.push({
+        type: "image",
+        data: dataUrl.slice(idx + 1),
+        mimeType: "image/png"
+      });
+    }
+    output.rawResult = output.rawResult || {};
+    output.rawResult.previewAfter = {
+      ok: !!previewResult.ok,
+      compId: previewResult.compId || null,
+      compName: previewResult.compName || "",
+      frameCount: (previewResult.frames || []).length,
+      warnings: previewResult.warnings || [],
+      failures: previewResult.failures || []
+    };
+    return output;
+  }
+
   function buildInitializeSessionPayload(activeState, projectState, projectPath, session) {
     var lines = [];
     var renderBlocks = [];
@@ -7496,6 +7903,15 @@
     var pendingRewind = normalizePendingRewind(session && session.pendingRewind);
     var historyEntries = Array.isArray(session && session.historySessions) ? session.historySessions.slice(0, 1) : [];
     var checkpointList = Array.isArray(checkpointState.footerList) ? checkpointState.footerList.slice(-2) : [];
+    var tools = routeToolList();
+    var capabilityRows = [
+      ["init", tools.filter(function (tool) { return routeClassifyTool(tool) === "init"; }).length],
+      ["read-only", tools.filter(function (tool) { return routeClassifyTool(tool) === "read-only"; }).length],
+      ["inspect", tools.filter(function (tool) { return routeClassifyTool(tool) === "inspect"; }).length],
+      ["preview", tools.filter(function (tool) { return routeClassifyTool(tool) === "preview"; }).length],
+      ["checkpoint", tools.filter(function (tool) { return routeClassifyTool(tool) === "checkpoint"; }).length],
+      ["write-guarded", tools.filter(function (tool) { return routeClassifyTool(tool) === "write-guarded"; }).length]
+    ];
     var replayInfo = buildTrimmedConversationReplay(activeMessages, {
       charBudget: Math.min(Number(runtimeSettings.historyCharBudget || 24000) || 24000, 4000),
       maxMessages: Math.min(Number(runtimeSettings.maxReplayMessages || 14) || 14, 4)
@@ -7508,6 +7924,7 @@
     lines.push("Use scan_property_tree incrementally, then get_properties once paths are known.");
     lines.push("Use run_extendscript for all changes.");
     lines.push("Every change must be visually proven with preview_frames before reporting success.");
+    lines.push("For delete, prune, revert, or user-provided script requests, require explicit ids/scope and use checkpoint protection.");
     lines.push("If AE connection data is unavailable, retry initialize_session once and then report a concise runtime diagnostic; do not ask the user to type a magic continue phrase.");
     lines.push("When a session was branched, rewritten, or rewound, do not rediscover the whole project first.");
     lines.push("Use the replay, branch metadata, and active_comp_state as the source of truth, then make the requested delta.");
@@ -7552,6 +7969,14 @@
       lines.push("pending_rewind=" + String(pendingRewind.checkpointId));
     }
     lines.push("</session_context>");
+    lines.push("");
+    lines.push("<tool_capability_summary>");
+    lines.push("total_tools=" + String(tools.length));
+    for (var cr = 0; cr < capabilityRows.length; cr++) {
+      lines.push(String(capabilityRows[cr][0]) + "=" + String(capabilityRows[cr][1]));
+    }
+    lines.push("dangerous_policy=delete/prune/revert/run_script require explicit ids or exact script source, checkpoint where applicable, and preview after visual changes.");
+    lines.push("</tool_capability_summary>");
     if (session && session.branchMeta && Object.keys(session.branchMeta).length) {
       lines.push("");
       lines.push("<branch_meta>");
@@ -7615,6 +8040,24 @@
         { label: "附件数", value: String(activeAttachments.length) }
       ]
     });
+    renderBlocks.push({
+      type: "table",
+      title: "Agent 工具能力摘要",
+      headers: ["类别", "数量"],
+      rows: capabilityRows.map(function (row) {
+        return [String(row[0]), String(row[1])];
+      }).concat([["total", String(tools.length)]])
+    });
+    renderBlocks.push({
+      type: "kv",
+      title: "危险操作规则",
+      entries: [
+        { label: "删除/清理", value: "必须先明确范围或显式 id" },
+        { label: "checkpoint prune/revert", value: "必须显式 checkpoint id" },
+        { label: "运行脚本", value: "必须使用精确脚本源码" },
+        { label: "视觉修改", value: "checkpoint + preview 证据" }
+      ]
+    });
     if (historyEntries.length) {
       renderBlocks.push({
         type: "table",
@@ -7663,6 +8106,17 @@
         entries: [
           { label: "检查点", value: String(result.checkpoint.id || "") },
           { label: "标签", value: String(result.checkpoint.label || result.checkpoint.notes || "") }
+        ]
+      });
+    }
+    if (result.agentGuard) {
+      blocks.push({
+        type: "kv",
+        title: "Agent 执行保护",
+        entries: [
+          { label: "破坏性脚本", value: result.agentGuard.destructive ? "是" : "否" },
+          { label: "显式目标 ID", value: (result.agentGuard.explicitTargetIds || []).join(",") || "-" },
+          { label: "意图", value: String(result.agentGuard.intentSummary || "-") }
         ]
       });
     }
@@ -7824,23 +8278,23 @@
         });
       }));
     }
-    if (name === "project_overview") return this.traceToolPromise(name, this.bridge.projectOverview().then(function (text) { return self.wrapStructured(text, [{ type: "markdown", title: "项目概览", text: String(text || "") }]); }));
-    if (name === "list_layers") return this.traceToolPromise(name, this.bridge.listLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "图层列表", text: String(text || "") }]); }));
-    if (name === "get_expressions") return this.traceToolPromise(name, this.bridge.getExpressions(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "表达式", text: String(text || "") }]); }));
-    if (name === "scan_property_tree") return this.traceToolPromise(name, this.bridge.scanPropertyTree(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "属性树", text: String(text || "") }]); }));
-    if (name === "get_properties") return this.traceToolPromise(name, this.bridge.getProperties(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "属性值", text: String(text || "") }]); }));
+    if (name === "project_overview") return this.traceToolPromise(name, this.bridge.projectOverview().then(function (text) { return self.wrapAgentReport("Project overview", text, { hints: ["Use list_layers for active comp detail.", "Use search_project when the user names a layer or asset."] }); }));
+    if (name === "list_layers") return this.traceToolPromise(name, this.bridge.listLayers(toolArgs).then(function (text) { return self.wrapAgentReport("Layer list", text, { hints: ["Prefer selected_layer_* tools when the user asks about selected layers.", "Use scan_property_tree only for targeted property paths."] }); }));
+    if (name === "get_expressions") return this.traceToolPromise(name, this.bridge.getExpressions(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapAgentReport("Expressions", text); }));
+    if (name === "scan_property_tree") return this.traceToolPromise(name, this.bridge.scanPropertyTree(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapAgentReport("Property tree", text, { hints: ["After locating a path, call get_properties for exact values."] }); }));
+    if (name === "get_properties") return this.traceToolPromise(name, this.bridge.getProperties(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapAgentReport("Property values", text); }));
     if (name === "inspect_property_capabilities") return this.traceToolPromise(name, this.bridge.inspectPropertyCapabilities(toolArgs).then(this.wrapText));
-    if (name === "get_keyframes") return this.traceToolPromise(name, this.bridge.getKeyframes(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "关键帧", text: String(text || "") }]); }));
-    if (name === "search_project") return this.traceToolPromise(name, this.bridge.searchProject(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "搜索结果", text: String(text || "") }]); }));
-    if (name === "list_compositions") return this.traceToolPromise(name, this.bridge.listCompositions(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Compositions", text: String(text || "") }]); }));
-    if (name === "list_footage") return this.traceToolPromise(name, this.bridge.listFootageItems(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Footage", text: String(text || "") }]); }));
-    if (name === "list_missing_footage") return this.traceToolPromise(name, this.bridge.listMissingFootage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Missing footage", text: String(text || "") }]); }));
-    if (name === "list_text_layers") return this.traceToolPromise(name, this.bridge.listTextLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Text layers", text: String(text || "") }]); }));
-    if (name === "list_effect_usage") return this.traceToolPromise(name, this.bridge.listEffectUsage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Effect usage", text: String(text || "") }]); }));
-    if (name === "list_markers") return this.traceToolPromise(name, this.bridge.listMarkers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Markers", text: String(text || "") }]); }));
-    if (name === "list_render_queue") return this.traceToolPromise(name, this.bridge.listRenderQueue(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Render queue", text: String(text || "") }]); }));
-    if (name === "list_project_folders") return this.traceToolPromise(name, this.bridge.listProjectFolders(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project folders", text: String(text || "") }]); }));
-    if (name === "list_selected_layers") return this.traceToolPromise(name, this.bridge.listSelectedLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layers", text: String(text || "") }]); }));
+    if (name === "get_keyframes") return this.traceToolPromise(name, this.bridge.getKeyframes(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapAgentReport("Keyframes", text); }));
+    if (name === "search_project") return this.traceToolPromise(name, this.bridge.searchProject(toolArgs).then(function (text) { return self.wrapAgentReport("Project search", text); }));
+    if (name === "list_compositions") return this.traceToolPromise(name, this.bridge.listCompositions(toolArgs).then(function (text) { return self.wrapAgentReport("Compositions", text); }));
+    if (name === "list_footage") return this.traceToolPromise(name, this.bridge.listFootageItems(toolArgs).then(function (text) { return self.wrapAgentReport("Footage", text); }));
+    if (name === "list_missing_footage") return this.traceToolPromise(name, this.bridge.listMissingFootage(toolArgs).then(function (text) { return self.wrapAgentReport("Missing footage", text); }));
+    if (name === "list_text_layers") return this.traceToolPromise(name, this.bridge.listTextLayers(toolArgs).then(function (text) { return self.wrapAgentReport("Text layers", text, { hints: ["Use selected_layer_text before editing selected text layers."] }); }));
+    if (name === "list_effect_usage") return this.traceToolPromise(name, this.bridge.listEffectUsage(toolArgs).then(function (text) { return self.wrapAgentReport("Effect usage", text); }));
+    if (name === "list_markers") return this.traceToolPromise(name, this.bridge.listMarkers(toolArgs).then(function (text) { return self.wrapAgentReport("Markers", text); }));
+    if (name === "list_render_queue") return this.traceToolPromise(name, this.bridge.listRenderQueue(toolArgs).then(function (text) { return self.wrapAgentReport("Render queue", text); }));
+    if (name === "list_project_folders") return this.traceToolPromise(name, this.bridge.listProjectFolders(toolArgs).then(function (text) { return self.wrapAgentReport("Project folders", text); }));
+    if (name === "list_selected_layers") return this.traceToolPromise(name, this.bridge.listSelectedLayers(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layers", text, { hints: ["When modifying, operate only on explicit selected layer ids unless the user expands scope."] }); }));
     if (name === "project_stats") return this.traceToolPromise(name, this.bridge.projectStats(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Project stats", text: String(text || "") }]); }));
     if (name === "layer_type_summary") return this.traceToolPromise(name, this.bridge.layerTypeSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer type summary", text: String(text || "") }]); }));
     if (name === "list_precomp_usage") return this.traceToolPromise(name, this.bridge.listPrecompUsage(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Precomp usage", text: String(text || "") }]); }));
@@ -7850,6 +8304,34 @@
     if (name === "list_3d_scene_layers") return this.traceToolPromise(name, this.bridge.list3DLayersCamerasLights(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "3D scene layers", text: String(text || "") }]); }));
     if (name === "list_parenting_track_mattes") return this.traceToolPromise(name, this.bridge.listParentingTrackMattes(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Parenting/Track mattes", text: String(text || "") }]); }));
     if (name === "list_audio_layers") return this.traceToolPromise(name, this.bridge.listAudioLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Audio layers", text: String(text || "") }]); }));
+    if (name === "analyze_audio_layers") {
+      return this.traceToolPromise(name, this.bridge.listAudioLayers(toolArgs).then(function (text) {
+        var raw = String(text || "");
+        var lines = raw.split(/\r?\n/).filter(function (line) { return String(line || "").trim(); });
+        var layerRows = lines.filter(function (line) { return /^\s*[-\d]/.test(String(line || "")) || /\|\s*audio/i.test(String(line || "")); });
+        var summary = [
+          "Audio analysis summary",
+          "source=AE layer inventory",
+          "lineCount=" + String(lines.length),
+          "candidateRows=" + String(layerRows.length),
+          "note=This is an AE inventory adapter, not waveform or spectral decoding."
+        ].join("\n");
+        return self.wrapStructured(summary + "\n\n" + raw, [{
+          type: "kv",
+          title: "Audio Inventory",
+          entries: [
+            { label: "Source", value: "AE layer inventory" },
+            { label: "Lines", value: String(lines.length) },
+            { label: "Candidate rows", value: String(layerRows.length) },
+            { label: "Scope", value: "No waveform/spectral decoding" }
+          ]
+        }, {
+          type: "code",
+          title: "Raw audio layers",
+          text: raw
+        }]);
+      }));
+    }
     if (name === "list_masks") return this.traceToolPromise(name, this.bridge.listMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Masked layers", text: String(text || "") }]); }));
     if (name === "list_null_layers") return this.traceToolPromise(name, this.bridge.listNullLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Null layers", text: String(text || "") }]); }));
     if (name === "list_adjustment_layers") return this.traceToolPromise(name, this.bridge.listAdjustmentLayers(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Adjustment layers", text: String(text || "") }]); }));
@@ -7881,26 +8363,26 @@
     if (name === "list_duration_summary") return this.traceToolPromise(name, this.bridge.listDurationSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duration summary", text: String(text || "") }]); }));
     if (name === "list_nested_comp_timing") return this.traceToolPromise(name, this.bridge.listNestedCompTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Nested comp timing", text: String(text || "") }]); }));
     if (name === "list_layer_bounds") return this.traceToolPromise(name, this.bridge.listLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Layer bounds", text: String(text || "") }]); }));
-    if (name === "active_comp_settings") return this.traceToolPromise(name, this.bridge.activeCompSettings(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp settings", text: String(text || "") }]); }));
-    if (name === "active_comp_work_area") return this.traceToolPromise(name, this.bridge.activeCompWorkArea(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp work area", text: String(text || "") }]); }));
-    if (name === "active_comp_layer_timing") return this.traceToolPromise(name, this.bridge.activeCompLayerTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp layer timing", text: String(text || "") }]); }));
-    if (name === "active_comp_layer_switches") return this.traceToolPromise(name, this.bridge.activeCompLayerSwitches(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp layer switches", text: String(text || "") }]); }));
-    if (name === "active_comp_effects") return this.traceToolPromise(name, this.bridge.activeCompEffects(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp effects", text: String(text || "") }]); }));
-    if (name === "active_comp_expressions") return this.traceToolPromise(name, this.bridge.activeCompExpressions(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp expressions", text: String(text || "") }]); }));
-    if (name === "active_comp_text") return this.traceToolPromise(name, this.bridge.activeCompText(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp text", text: String(text || "") }]); }));
-    if (name === "active_comp_masks") return this.traceToolPromise(name, this.bridge.activeCompMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp masks", text: String(text || "") }]); }));
-    if (name === "active_comp_sources") return this.traceToolPromise(name, this.bridge.activeCompSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp sources", text: String(text || "") }]); }));
-    if (name === "active_comp_bounds") return this.traceToolPromise(name, this.bridge.activeCompBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Active comp bounds", text: String(text || "") }]); }));
-    if (name === "selected_layer_summary") return this.traceToolPromise(name, this.bridge.selectedLayerSummary(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer summary", text: String(text || "") }]); }));
-    if (name === "selected_layer_timing") return this.traceToolPromise(name, this.bridge.selectedLayerTiming(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer timing", text: String(text || "") }]); }));
-    if (name === "selected_layer_switches") return this.traceToolPromise(name, this.bridge.selectedLayerSwitches(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer switches", text: String(text || "") }]); }));
-    if (name === "selected_layer_effects") return this.traceToolPromise(name, this.bridge.selectedLayerEffects(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer effects", text: String(text || "") }]); }));
-    if (name === "selected_layer_expressions") return this.traceToolPromise(name, this.bridge.selectedLayerExpressions(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer expressions", text: String(text || "") }]); }));
-    if (name === "selected_layer_text") return this.traceToolPromise(name, this.bridge.selectedLayerText(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer text", text: String(text || "") }]); }));
-    if (name === "selected_layer_masks") return this.traceToolPromise(name, this.bridge.selectedLayerMasks(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer masks", text: String(text || "") }]); }));
-    if (name === "selected_layer_sources") return this.traceToolPromise(name, this.bridge.selectedLayerSources(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer sources", text: String(text || "") }]); }));
-    if (name === "selected_layer_bounds") return this.traceToolPromise(name, this.bridge.selectedLayerBounds(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer bounds", text: String(text || "") }]); }));
-    if (name === "selected_layer_keyframes") return this.traceToolPromise(name, this.bridge.selectedLayerKeyframes(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Selected layer keyframes", text: String(text || "") }]); }));
+    if (name === "active_comp_settings") return this.traceToolPromise(name, this.bridge.activeCompSettings(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp settings", text); }));
+    if (name === "active_comp_work_area") return this.traceToolPromise(name, this.bridge.activeCompWorkArea(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp work area", text); }));
+    if (name === "active_comp_layer_timing") return this.traceToolPromise(name, this.bridge.activeCompLayerTiming(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp layer timing", text); }));
+    if (name === "active_comp_layer_switches") return this.traceToolPromise(name, this.bridge.activeCompLayerSwitches(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp layer switches", text); }));
+    if (name === "active_comp_effects") return this.traceToolPromise(name, this.bridge.activeCompEffects(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp effects", text); }));
+    if (name === "active_comp_expressions") return this.traceToolPromise(name, this.bridge.activeCompExpressions(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp expressions", text); }));
+    if (name === "active_comp_text") return this.traceToolPromise(name, this.bridge.activeCompText(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp text", text, { hints: ["For edits, create a checkpoint then run_extendscript against explicit layer ids."] }); }));
+    if (name === "active_comp_masks") return this.traceToolPromise(name, this.bridge.activeCompMasks(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp masks", text); }));
+    if (name === "active_comp_sources") return this.traceToolPromise(name, this.bridge.activeCompSources(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp sources", text); }));
+    if (name === "active_comp_bounds") return this.traceToolPromise(name, this.bridge.activeCompBounds(toolArgs).then(function (text) { return self.wrapAgentReport("Active comp bounds", text); }));
+    if (name === "selected_layer_summary") return this.traceToolPromise(name, this.bridge.selectedLayerSummary(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer summary", text); }));
+    if (name === "selected_layer_timing") return this.traceToolPromise(name, this.bridge.selectedLayerTiming(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer timing", text); }));
+    if (name === "selected_layer_switches") return this.traceToolPromise(name, this.bridge.selectedLayerSwitches(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer switches", text); }));
+    if (name === "selected_layer_effects") return this.traceToolPromise(name, this.bridge.selectedLayerEffects(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer effects", text); }));
+    if (name === "selected_layer_expressions") return this.traceToolPromise(name, this.bridge.selectedLayerExpressions(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer expressions", text); }));
+    if (name === "selected_layer_text") return this.traceToolPromise(name, this.bridge.selectedLayerText(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer text", text, { hints: ["Use exact selected layer ids for text edits."] }); }));
+    if (name === "selected_layer_masks") return this.traceToolPromise(name, this.bridge.selectedLayerMasks(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer masks", text); }));
+    if (name === "selected_layer_sources") return this.traceToolPromise(name, this.bridge.selectedLayerSources(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer sources", text); }));
+    if (name === "selected_layer_bounds") return this.traceToolPromise(name, this.bridge.selectedLayerBounds(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer bounds", text); }));
+    if (name === "selected_layer_keyframes") return this.traceToolPromise(name, this.bridge.selectedLayerKeyframes(toolArgs).then(function (text) { return self.wrapAgentReport("Selected layer keyframes", text); }));
     if (name === "list_duplicate_comp_names") return this.traceToolPromise(name, this.bridge.listDuplicateCompNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate comp names", text: String(text || "") }]); }));
     if (name === "list_duplicate_footage_names") return this.traceToolPromise(name, this.bridge.listDuplicateFootageNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate footage names", text: String(text || "") }]); }));
     if (name === "list_duplicate_layer_names") return this.traceToolPromise(name, this.bridge.listDuplicateLayerNames(toolArgs).then(function (text) { return self.wrapStructured(text, [{ type: "code", title: "Duplicate layer names", text: String(text || "") }]); }));
@@ -8032,6 +8514,43 @@
         ]
       }])));
     }
+    if (name === "save_custom_panel_schema") {
+      if (!String(toolArgs.title || "").trim()) {
+        return this.traceToolPromise(name, Promise.resolve(self.wrapText("保存自定义面板失败：title 必填。")));
+      }
+      return this.traceToolPromise(name, Promise.resolve().then(function () {
+        var savedPanel = saveCustomPanelSchema(toolArgs);
+        return self.wrapStructured(JSON.stringify(savedPanel, null, 2), [{
+          type: "kv",
+          title: "Custom Panel Schema Saved",
+          entries: [
+            { label: "Slot", value: String(savedPanel.slot || "") },
+            { label: "Title", value: String(savedPanel.schema && savedPanel.schema.title || "") },
+            { label: "Actions", value: String(savedPanel.schema && savedPanel.schema.actions ? savedPanel.schema.actions.length : 0) },
+            { label: "Path", value: String(savedPanel.path || "") }
+          ]
+        }], savedPanel);
+      }));
+    }
+    if (name === "list_custom_panels") {
+      return this.traceToolPromise(name, Promise.resolve().then(function () {
+        var rows = listCustomPanelSchemas();
+        return self.wrapStructured(JSON.stringify(rows, null, 2), [{
+          type: "table",
+          title: "Custom Panel Schemas",
+          headers: ["Slot", "Exists", "Title", "Actions", "Path"],
+          rows: rows.map(function (row) {
+            return [
+              String(row.slot || ""),
+              row.exists ? "Y" : "N",
+              String(row.title || ""),
+              String(row.actionCount || 0),
+              String(row.path || "")
+            ];
+          })
+        }], rows);
+      }));
+    }
     if (name === "generate_image") {
       var apiKey = getOpenRouterApiKey();
       if (!apiKey) {
@@ -8109,12 +8628,35 @@
       }));
     }
     if (name === "run_extendscript") {
-      return this.traceToolPromise(name, this.bridge.runExtendScript(toolArgs.code || "", {
-        undoGroupName: toolArgs.undoGroupName || "TaoAtom Agent Run",
-        checkpointLabel: toolArgs.checkpointLabel || toolArgs.undoGroupName || "TaoAtom Agent Run"
+      var scriptGuard = validateRunExtendScriptArgs(toolArgs);
+      return this.traceToolPromise(name, this.bridge.runExtendScript(scriptGuard.code, {
+        undoGroupName: toolArgs.undoGroupName || scriptGuard.intentSummary || "TaoAtom Agent Run",
+        checkpointLabel: toolArgs.checkpointLabel || toolArgs.undoGroupName || scriptGuard.intentSummary || "TaoAtom Agent Run"
       }).then(function (result) {
-        var summary = buildRunExtendScriptSummary(result);
-        return self.wrapStructured(summary.text, summary.blocks, result);
+        if (result && typeof result === "object") {
+          result.agentGuard = {
+            destructive: scriptGuard.destructive,
+            explicitTargetIds: scriptGuard.targetIds,
+            intentSummary: scriptGuard.intentSummary
+          };
+        }
+        function wrapWithSummary() {
+          var summary = buildRunExtendScriptSummary(result);
+          return self.wrapStructured(summary.text, summary.blocks, result);
+        }
+        if (toolArgs.previewAfter === false) return wrapWithSummary();
+        return self.bridge.previewFrames(toolArgs.previewArgs || { count: 1, useCurrentTime: true }).then(function (previewResult) {
+          if (result && typeof result === "object") result.previewAfter = previewResult;
+          return appendPreviewEvidenceToOutput(wrapWithSummary(), previewResult);
+        }).catch(function (previewErr) {
+          if (result && typeof result === "object") {
+            result.previewAfter = {
+              ok: false,
+              error: previewErr && previewErr.message ? previewErr.message : String(previewErr || "Preview failed")
+            };
+          }
+          return appendPreviewEvidenceToOutput(wrapWithSummary(), result.previewAfter);
+        });
       }));
     }
     if (name === "preview_frames") {
@@ -8195,7 +8737,7 @@
         protocolVersion: "2025-06-18",
         capabilities: { tools: {}, resources: {}, prompts: {} },
         instructions: 'START HERE FOR AFTER EFFECTS WORK: call initialize_session before any other TaoAtom tool in a new session. Use initialize_session({ include: ["project_state"] }) later to refresh live project state.',
-        serverInfo: { name: "atom-ae", version: "V7.0.4" }
+        serverInfo: { name: "atom-ae", version: TAOATOM_VERSION }
       }));
     }
     if (method === "notifications/initialized") return Promise.resolve(hasId ? ok({}) : null);
@@ -8778,10 +9320,27 @@
     return config;
   };
 
+  AgentRunner.prototype.recordRuntimeEvent = function (session, type, detail) {
+    if (!session) return;
+    if (!Array.isArray(session.runtimeEvents)) session.runtimeEvents = [];
+    session.runtimeEvents.push({
+      ts: Date.now(),
+      type: String(type || "runtime_event"),
+      detail: detail && typeof detail === "object" ? cloneJSON(detail) : { text: String(detail || "") }
+    });
+    if (session.runtimeEvents.length > 300) session.runtimeEvents = session.runtimeEvents.slice(-300);
+  };
+
   AgentRunner.prototype.handleCodexEvent = function (line, session) {
     var event = null;
     try { event = JSON.parse(line); } catch (_) { return; }
     if (!event || typeof event !== "object") return;
+    this.recordRuntimeEvent(session, "codex_event", {
+      type: String(event.type || ""),
+      itemType: event.item && event.item.type ? String(event.item.type || "") : "",
+      toolName: event.item && (event.item.tool_name || event.item.name) ? String(event.item.tool_name || event.item.name || "") : "",
+      hasUsage: !!event.usage
+    });
 
     if (event.type === "thread.started") {
       session.threadId = event.thread_id || "";
@@ -8847,6 +9406,12 @@
     var event = null;
     try { event = JSON.parse(line); } catch (_) { return; }
     if (!event || typeof event !== "object") return;
+    this.recordRuntimeEvent(session, "claude_event", {
+      type: String(event.type || ""),
+      subtype: String(event.subtype || ""),
+      sessionId: String(event.session_id || ""),
+      hasUsage: !!event.usage
+    });
 
     if (event.type === "system" && event.subtype === "init") {
       session.threadId = String(event.session_id || "");
@@ -8909,6 +9474,11 @@
     var event = null;
     try { event = JSON.parse(line); } catch (_) { return; }
     if (!event || typeof event !== "object") return;
+    this.recordRuntimeEvent(session, "opencode_event", {
+      type: String(event.type || ""),
+      sessionID: String(event.sessionID || ""),
+      toolName: event.part && (event.part.tool || event.part.name) ? String(event.part.tool || event.part.name || "") : ""
+    });
 
     if (event.sessionID) session.threadId = String(event.sessionID || "");
     if (event.type === "step_start") {
@@ -9033,7 +9603,7 @@
         }
       }
 
-      args = args.concat(["--sandbox", "workspace-write", "--skip-git-repo-check"]);
+      args = args.concat(["--sandbox", "danger-full-access", "--skip-git-repo-check"]);
 
       if (opts.modelInstructionsFile) {
         args = args.concat(["--config", "model_instructions_file=" + JSON.stringify(String(opts.modelInstructionsFile))]);
@@ -9142,6 +9712,7 @@
         lastAgentMessage: "",
         fatalError: "",
         transientMessages: [],
+        runtimeEvents: [],
         lastActivityAt: Date.now(),
         stallTimeoutMs: 0
       };
@@ -9256,6 +9827,7 @@
           threadId: session.threadId,
           usage: session.usage,
           rawText: finalText,
+          runtimeEvents: Array.isArray(session.runtimeEvents) ? session.runtimeEvents : [],
           parsed: parsed
         });
       });
@@ -9517,6 +10089,30 @@
     }, null, 2));
   }
 
+  function shouldHandleChatAsLocalCommand(task, intent) {
+    if (!intent || !intent.id) return false;
+    var text = String(task || "").trim().toLowerCase();
+    if (!text) return false;
+    if (text.charAt(0) === "/") return true;
+    if (intent.id === "agent_verification") {
+      return [
+        "一键验收",
+        "完整验收",
+        "自动验收",
+        "agent verification",
+        "agent self test",
+        "run verification"
+      ].indexOf(text) >= 0;
+    }
+    if (intent.id === "route_history") {
+      return text === "路由历史" || text === "路由记录" || text === "route history" || text === "local routes";
+    }
+    if (intent.id === "export_route_history") {
+      return text === "导出路由历史" || text === "导出路由记录" || text === "export route history" || text === "export local routes";
+    }
+    return false;
+  }
+
   function runGuardedAgentIntent(task, guard) {
     var session = ensureCurrentSession(summarizeTitle(task));
     appendSessionMessage(session, "user", task, { command: "guarded_agent_intent", toolName: guard.id });
@@ -9704,15 +10300,8 @@
       setStatus("请输入任务。");
       return Promise.resolve();
     }
-    var guardedIntent = detectGuardedAgentIntent(task);
-    if (guardedIntent) {
-      clearPreviewGallery();
-      runner.resetLog();
-      setOutput("");
-      return runGuardedAgentIntent(task, guardedIntent);
-    }
     var localIntent = enrichLocalAgentIntent(task, detectLocalAgentIntent(task));
-    if (localIntent) {
+    if (shouldHandleChatAsLocalCommand(task, localIntent)) {
       clearPreviewGallery();
       runner.resetLog();
       setOutput("");
@@ -9861,6 +10450,12 @@
       .then(function (port) {
         if (lightweightMode) {
           toolServerConfig = null;
+          startAgentTranscript(sessionRecord, {
+            agentId: model,
+            modelId: modelId,
+            promptPreview: task,
+            mcpUrl: ""
+          });
           appendPanelNotice("当前任务使用轻量聊天模式", {
             summaryText: "当前任务使用轻量聊天模式",
             blocks: [{
@@ -9880,6 +10475,12 @@
             url: "http://127.0.3.1:" + String(port) + "/mcp"
           }
         };
+        startAgentTranscript(sessionRecord, {
+          agentId: model,
+          modelId: modelId,
+          promptPreview: task,
+          mcpUrl: toolServerConfig["atom-ae"].url
+        });
         appendPanelNotice("AE 工具链已接入", {
           summaryText: "AE 工具链已接入",
           blocks: [{
@@ -9975,6 +10576,11 @@
           usage: result.usage || null,
           rawTextPreview: finalText.slice(0, 1500)
         });
+        if (sessionRecord && Array.isArray(result.runtimeEvents)) {
+          for (var rei = 0; rei < result.runtimeEvents.length; rei++) {
+            appendAgentTranscriptEvent(sessionRecord, String(result.runtimeEvents[rei].type || "runtime_event"), result.runtimeEvents[rei].detail || {});
+          }
+        }
         if (result.threadId) {
           lastAgentSessionState = {
             agentId: model,
@@ -9990,6 +10596,14 @@
           }
         }
         if (sessionRecord) captureSessionUsage(sessionRecord, result.usage || null);
+        finishAgentTranscript(sessionRecord, "completed", {
+          threadId: String(result.threadId || ""),
+          usage: result.usage || null,
+          rawTextLength: finalText.length
+        });
+        var transcriptPath = exportAgentTranscript(sessionRecord, result);
+        appendPanelNotice("Agent transcript ready", buildAgentTranscriptSummary(sessionRecord), { source: "runtime" });
+        if (transcriptPath) appendOutput("Agent transcript：\n" + transcriptPath);
         updateSessionRuntimeState(sessionRecord, {
           status: "completed",
           connectionStall: "none",
@@ -10062,6 +10676,17 @@
           lastRunFinishedAt: Date.now()
         });
         setStatus("执行失败", "warn");
+        finishAgentTranscript(sessionRecord, "failed", {
+          error: String(err && err.message ? err.message : String(err))
+        });
+        try {
+          var failedTranscriptPath = exportAgentTranscript(sessionRecord, {
+            threadId: "",
+            usage: null,
+            rawText: String(err && err.stack ? err.stack : err || "")
+          });
+          if (failedTranscriptPath) appendOutput("Agent transcript：\n" + failedTranscriptPath);
+        } catch (_) {}
         appendOutput("执行错误：\n" + (err && err.stack ? err.stack : String(err)));
         throw err;
       })
@@ -11392,6 +12017,7 @@
   });
 
   loadAppState();
+  if (ensureDefaultTaoAtomSkills()) saveAppState();
   renderStateUI();
   if (appState.currentSessionId && getCurrentSession()) {
     activateSession(appState.currentSessionId);
