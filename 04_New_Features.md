@@ -476,3 +476,13 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.4_AGENT_EVIDENCE_GATE.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.4"`, manifest `ExtensionBundleVersion="7.1.4"`, `analyzeAgentRunEvidence`, `buildAgentEvidenceOutput`, `needs_verification`, and the expanded Chinese AE intent markers.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 17:25 - V7.1.5 Agent prompt envelope export
+- Feature: Added `exportAgentPromptEnvelope`, which writes each Agent run's actual system prompt and final runtime prompt to Markdown and JSON before sending it to Codex / Claude / OpenCode.
+- Feature: Agent transcript now persists `promptEnvelopePath` and `promptEnvelopeJsonPath`, and the visible transcript summary shows `Prompt envelope`.
+- Feature: Chat receives an `Agent prompt envelope exported` runtime notice with Markdown path, JSON path, and prompt character count.
+- Product direction: Makes the prompt wrapper auditable so fast or incorrect Agent behavior can be compared against the exact prompt actually sent, rather than guessed from UI state.
+- Safety boundary: Prompt envelope export records local prompt/debug evidence only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.5_PROMPT_ENVELOPE.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.5"`, manifest `ExtensionBundleVersion="7.1.5"`, `exportAgentPromptEnvelope`, `promptEnvelopePath`, `promptEnvelopeJsonPath`, and `Agent prompt envelope exported`.
+- Status: developed, pending AE runtime verification.

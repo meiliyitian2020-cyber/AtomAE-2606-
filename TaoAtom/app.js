@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.4";
+  var TAOATOM_VERSION = "V7.1.5";
 
   function $(id) {
     return document.getElementById(id);
@@ -1795,6 +1795,8 @@
       firstToolName: String(source.firstToolName || ""),
       initializedFirst: source.initializedFirst === true,
       transcriptPath: String(source.transcriptPath || ""),
+      promptEnvelopePath: String(source.promptEnvelopePath || ""),
+      promptEnvelopeJsonPath: String(source.promptEnvelopeJsonPath || ""),
       evidence: source.evidence && typeof source.evidence === "object" ? cloneJSON(source.evidence) : null,
       events: events
     };
@@ -3169,6 +3171,7 @@
           { label: "Runtime", value: transcript.agentId || "-" },
           { label: "Model", value: transcript.modelId || "-" },
           { label: "MCP", value: transcript.mcpUrl || "-" },
+          { label: "Prompt envelope", value: transcript.promptEnvelopePath || "-" },
           { label: "工具调用数", value: String(transcript.toolCallCount || 0) },
           { label: "首个工具", value: transcript.firstToolName || "-" },
           { label: "initialize_session 优先", value: transcript.initializedFirst ? "PASS" : "CHECK" },
@@ -3845,6 +3848,75 @@
       "</user_request>"
     ].join("\n"));
     return parts.join("\n\n");
+  }
+
+  function exportAgentPromptEnvelope(session, options) {
+    if (!session) return null;
+    var data = options && typeof options === "object" ? options : {};
+    var payload = {
+      generatedAt: new Date().toISOString(),
+      version: TAOATOM_VERSION,
+      sessionId: String(session.id || ""),
+      title: String(session.title || ""),
+      agentId: String(data.agentId || ""),
+      modelId: String(data.modelId || ""),
+      lightweight: !!data.lightweight,
+      mcpUrl: String(data.mcpUrl || ""),
+      workingDir: String(data.workingDir || ""),
+      modelInstructionsFile: String(data.modelInstructionsFile || ""),
+      replayInfo: data.replayInfo ? cloneJSON(data.replayInfo) : null,
+      attachments: Array.isArray(data.attachments) ? cloneJSON(data.attachments) : [],
+      userRequest: String(data.task || ""),
+      systemPromptChars: String(data.systemPrompt || "").length,
+      promptTextChars: String(data.promptText || "").length,
+      systemPrompt: String(data.systemPrompt || ""),
+      promptText: String(data.promptText || "")
+    };
+    var jsonPath = writeToolExport("agent_prompt_envelope", "json", JSON.stringify(payload, null, 2));
+    var md = [
+      "# Agent Prompt Envelope",
+      "",
+      "- version: " + payload.version,
+      "- generatedAt: " + payload.generatedAt,
+      "- sessionId: " + payload.sessionId,
+      "- agentId: " + payload.agentId,
+      "- modelId: " + payload.modelId,
+      "- lightweight: " + String(payload.lightweight),
+      "- mcpUrl: " + (payload.mcpUrl || "-"),
+      "- workingDir: " + (payload.workingDir || "-"),
+      "- modelInstructionsFile: " + (payload.modelInstructionsFile || "-"),
+      "- json: " + (jsonPath || "-"),
+      "",
+      "## User Request",
+      "",
+      "```text",
+      payload.userRequest,
+      "```",
+      "",
+      "## System Prompt",
+      "",
+      "```text",
+      payload.systemPrompt,
+      "```",
+      "",
+      "## Final Runtime Prompt",
+      "",
+      "```text",
+      payload.promptText,
+      "```"
+    ].join("\n");
+    var mdPath = writeToolExport("agent_prompt_envelope", "md", md);
+    session.agentTranscript = normalizeAgentTranscript(session.agentTranscript);
+    session.agentTranscript.promptEnvelopePath = String(mdPath || "");
+    session.agentTranscript.promptEnvelopeJsonPath = String(jsonPath || "");
+    appendAgentTranscriptEvent(session, "prompt_envelope_exported", {
+      path: mdPath || "",
+      jsonPath: jsonPath || "",
+      promptTextChars: payload.promptTextChars,
+      systemPromptChars: payload.systemPromptChars
+    });
+    saveAppState();
+    return { path: mdPath || "", jsonPath: jsonPath || "", promptTextChars: payload.promptTextChars };
   }
 
   function ensureCodexModelInstructionsFile(systemPrompt) {
@@ -11082,6 +11154,33 @@
           resumeSessionId: resumeSessionId,
           replayInfo: replayInfo
         });
+        var promptEnvelope = exportAgentPromptEnvelope(sessionRecord, {
+          agentId: model,
+          modelId: modelId,
+          lightweight: lightweightMode,
+          mcpUrl: toolServerConfig && toolServerConfig["atom-ae"] ? toolServerConfig["atom-ae"].url : "",
+          workingDir: workingDir,
+          modelInstructionsFile: modelInstructionsFile,
+          replayInfo: replayInfo,
+          attachments: agentAttachments,
+          task: task,
+          systemPrompt: systemPrompt,
+          promptText: promptText
+        });
+        if (promptEnvelope && promptEnvelope.path) {
+          appendPanelNotice("Agent prompt envelope exported", {
+            summaryText: "Agent prompt envelope exported",
+            blocks: [{
+              type: "kv",
+              title: "Prompt envelope",
+              entries: [
+                { label: "Markdown", value: String(promptEnvelope.path || "") },
+                { label: "JSON", value: String(promptEnvelope.jsonPath || "") },
+                { label: "Prompt chars", value: String(promptEnvelope.promptTextChars || 0) }
+              ]
+            }]
+          }, { source: "runtime" });
+        }
         if (replayInfo && replayInfo.selectedCount) {
           appendOutput({
             summaryText: "上下文重放已准备",
