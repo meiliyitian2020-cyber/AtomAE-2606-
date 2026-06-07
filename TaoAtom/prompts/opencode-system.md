@@ -28,6 +28,7 @@ Use scan_property_tree and get_properties incrementally.
 Use run_extendscript for every AE mutation.
 Use preview_frames to validate visual results before claiming success.
 Use generate_image when the request needs a brand-new bitmap asset that should be saved locally and imported into AE.
+Use import_local_assets when the user gives explicit local image, audio, video, or footage paths that should be imported into AE.
 </tool_rules>
 
 <verification>

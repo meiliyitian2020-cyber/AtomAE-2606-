@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.0.9";
+  var TAOATOM_VERSION = "V7.1.0";
 
   function $(id) {
     return document.getElementById(id);
@@ -3124,6 +3124,11 @@
   function exportAgentTranscript(session, result) {
     if (!session) return "";
     session.agentTranscript = normalizeAgentTranscript(session.agentTranscript);
+    var unifiedCounts = {};
+    for (var i = 0; i < session.agentTranscript.events.length; i++) {
+      var eventType = String(session.agentTranscript.events[i] && session.agentTranscript.events[i].type || "");
+      if (eventType.indexOf("runtime_") === 0) unifiedCounts[eventType] = (unifiedCounts[eventType] || 0) + 1;
+    }
     var payload = {
       generatedAt: new Date().toISOString(),
       version: TAOATOM_VERSION,
@@ -3131,6 +3136,7 @@
       title: String(session.title || ""),
       runtimeThreadId: String(session.runtimeThreadId || ""),
       runtimeSessionId: String(session.runtimeSessionId || ""),
+      unifiedRuntimeEventCounts: unifiedCounts,
       transcript: cloneJSON(session.agentTranscript),
       result: {
         threadId: String(result && result.threadId || ""),
@@ -3146,6 +3152,11 @@
 
   function buildAgentTranscriptSummary(session) {
     var transcript = normalizeAgentTranscript(session && session.agentTranscript);
+    var unifiedCounts = {};
+    for (var i = 0; i < transcript.events.length; i++) {
+      var type = String(transcript.events[i] && transcript.events[i].type || "");
+      if (type.indexOf("runtime_") === 0) unifiedCounts[type] = (unifiedCounts[type] || 0) + 1;
+    }
     return {
       summaryText: "Agent transcript ready",
       blocks: [{
@@ -3159,6 +3170,10 @@
           { label: "工具调用数", value: String(transcript.toolCallCount || 0) },
           { label: "首个工具", value: transcript.firstToolName || "-" },
           { label: "initialize_session 优先", value: transcript.initializedFirst ? "PASS" : "CHECK" },
+          { label: "统一工具开始", value: String(unifiedCounts.runtime_tool_call_started || 0) },
+          { label: "统一工具完成", value: String(unifiedCounts.runtime_tool_call_completed || 0) },
+          { label: "统一最终消息", value: String(unifiedCounts.runtime_message || 0) },
+          { label: "统一错误", value: String(unifiedCounts.runtime_error || 0) },
           { label: "Transcript", value: transcript.transcriptPath || "-" }
         ]
       }]
@@ -4924,7 +4939,7 @@
     var name = String(tool && tool.name || "");
     if (name === "initialize_session") return "init";
     if (/checkpoint/.test(name)) return "checkpoint";
-    if (name === "run_extendscript" || name === "generate_image" || /_skill$/.test(name)) return "write-guarded";
+    if (name === "run_extendscript" || name === "generate_image" || name === "import_local_assets" || /_skill$/.test(name)) return "write-guarded";
     if (/preview/.test(name)) return "preview";
     if (/^(get|list|scan|search|project|active|selected|inspect)/.test(name)) return "readonly";
     return "other";
@@ -7821,6 +7836,10 @@
     return this.callTool("atom_importGeneratedImages", options || {});
   };
 
+  AEBridge.prototype.importLocalAssets = function (options) {
+    return this.callTool("atom_importLocalAssets", options || {});
+  };
+
   AEBridge.prototype.getFonts = function (options) {
     return this.callTool("Atom_getFontsJSON", options || {});
   };
@@ -7938,6 +7957,7 @@
       { name: "use_skill", description: "Load a saved local skill by id or query.", inputSchema: { type: "object", properties: { id: { type: "string" }, query: { type: "string" } } } },
       { name: "save_custom_panel_schema", description: "Save a simple custom panel schema for a CEP custom panel slot.", inputSchema: { type: "object", properties: { slot: { type: "number" }, title: { type: "string" }, body: { type: "string" }, actions: { type: "array", items: { type: "object", properties: { id: { type: "string" }, label: { type: "string" }, command: { type: "string" }, args: { type: "object" } } } } }, required: ["slot", "title"] } },
       { name: "list_custom_panels", description: "List saved TaoAtom custom panel schemas for CEP slots.", inputSchema: { type: "object", properties: {} } },
+      { name: "import_local_assets", description: "Import explicit local image, audio, video, or other AE-supported asset files into a TaoAtom project folder.", inputSchema: { type: "object", properties: { path: { type: "string" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, kind: { type: "string" } }, required: ["path"] } }, folderName: { type: "string" } } } },
       { name: "generate_image", description: "Generate images via OpenRouter, save them to disk, and auto-import them into a TaoAtom folder in the AE project panel. Same-shot variations use count; different shots use prompts[]. Max 8 images total per call.", inputSchema: { type: "object", properties: { prompt: { type: "string", description: "Single-shot image prompt." }, aspect_ratio: { type: "string", description: "Requested aspect ratio such as 1:1, 16:9, or 9:16." }, count: { type: "number", description: "Variations for the same prompt (default 1, max 8)." }, prompts: { type: "array", description: "Multi-shot generation array.", items: { type: "object", properties: { prompt: { type: "string" }, p: { type: "string" }, aspect_ratio: { type: "string" }, count: { type: "number" } } } } } } }
     ];
   };
@@ -8747,6 +8767,32 @@
         }], rows);
       }));
     }
+    if (name === "import_local_assets") {
+      return this.traceToolPromise(name, Promise.resolve().then(function () {
+        var files = Array.isArray(toolArgs.files) ? toolArgs.files : [];
+        if (!files.length && toolArgs.path) files = [{ path: toolArgs.path }];
+        files = files.filter(function (row) { return row && String(row.path || row || "").trim(); });
+        if (!files.length) throw new Error("import_local_assets requires explicit local file path(s).");
+        return self.bridge.importLocalAssets({
+          folderName: String(toolArgs.folderName || "TaoAtom"),
+          files: files
+        }).then(function (result) {
+          return self.wrapStructured(JSON.stringify(result, null, 2), [{
+            type: "kv",
+            title: "Local asset import",
+            entries: [
+              { label: "Folder", value: String(result.folderName || "TaoAtom") },
+              { label: "Imported", value: String((result.imported || []).length) },
+              { label: "Failed", value: String((result.failed || []).length) }
+            ]
+          }, {
+            type: "code",
+            title: "Import result",
+            text: JSON.stringify(result, null, 2)
+          }], result);
+        });
+      }));
+    }
     if (name === "generate_image") {
       var apiKey = getOpenRouterApiKey();
       if (!apiKey) {
@@ -9549,6 +9595,12 @@
     if (session.runtimeEvents.length > 300) session.runtimeEvents = session.runtimeEvents.slice(-300);
   };
 
+  AgentRunner.prototype.recordUnifiedRuntimeEvent = function (session, provider, eventType, detail) {
+    var payload = detail && typeof detail === "object" ? cloneJSON(detail) : { text: String(detail || "") };
+    payload.provider = String(provider || "");
+    this.recordRuntimeEvent(session, String(eventType || "runtime_event"), payload);
+  };
+
   AgentRunner.prototype.handleCodexEvent = function (line, session) {
     var event = null;
     try { event = JSON.parse(line); } catch (_) { return; }
@@ -9562,10 +9614,12 @@
 
     if (event.type === "thread.started") {
       session.threadId = event.thread_id || "";
+      this.recordUnifiedRuntimeEvent(session, "codex", "runtime_session_started", { sessionId: session.threadId || "" });
       this.setPhase("session started", "warn");
       return;
     }
     if (event.type === "turn.started") {
+      this.recordUnifiedRuntimeEvent(session, "codex", "runtime_turn_started", {});
       this.setPhase("model thinking", "warn");
       return;
     }
@@ -9573,9 +9627,11 @@
       if (event.item.type === "mcp_tool_call") {
         var toolName = String((event.item.tool_name || event.item.name || "tool")).trim();
         if (event.type === "item.started") {
+          this.recordUnifiedRuntimeEvent(session, "codex", "runtime_tool_call_started", { toolName: toolName });
           this.setPhase("calling " + toolName, "warn");
           this.pushLog("Tool started: " + toolName);
         } else if (event.type === "item.completed") {
+          this.recordUnifiedRuntimeEvent(session, "codex", "runtime_tool_call_completed", { toolName: toolName });
           this.pushLog("Tool completed: " + toolName);
         }
         return;
@@ -9588,6 +9644,7 @@
     if (event.type === "item.completed" && event.item) {
       if (event.item.type === "agent_message") {
         session.lastAgentMessage = String(event.item.text || "");
+        this.recordUnifiedRuntimeEvent(session, "codex", "runtime_message", { textPreview: String(event.item.text || "").slice(0, 500) });
         this.setPhase("model replied", "warn");
         this.pushLog("Agent message received.");
       } else {
@@ -9597,6 +9654,7 @@
     }
     if (event.type === "turn.completed") {
       captureSessionUsage(session, event.usage || null);
+      this.recordUnifiedRuntimeEvent(session, "codex", "runtime_turn_completed", { usage: event.usage || null });
       this.setPhase("turn completed", "ok");
       return;
     }
@@ -9609,12 +9667,14 @@
         return;
       }
       session.fatalError = String(errText);
+      this.recordUnifiedRuntimeEvent(session, "codex", "runtime_error", { message: String(errText || "") });
       this.pushLog("Agent error: " + errText);
       this.setPhase("turn failed", "warn");
       return;
     }
     if (event.type === "turn.failed") {
       session.fatalError = String((event.error && event.error.message) || event.message || "Codex turn failed");
+      this.recordUnifiedRuntimeEvent(session, "codex", "runtime_error", { message: session.fatalError });
       this.pushLog("Agent error: " + session.fatalError);
       this.setPhase("turn failed", "warn");
     }
@@ -9633,12 +9693,14 @@
 
     if (event.type === "system" && event.subtype === "init") {
       session.threadId = String(event.session_id || "");
+      this.recordUnifiedRuntimeEvent(session, "claude", "runtime_session_started", { sessionId: session.threadId || "" });
       this.setPhase("session started", "warn");
       this.pushLog("Claude session initialized.");
       return;
     }
 
     if (event.type === "assistant") {
+      this.recordUnifiedRuntimeEvent(session, "claude", "runtime_turn_started", { subtype: String(event.subtype || "") });
       this.setPhase("model thinking", "warn");
       var message = event.message || event;
       var content = Array.isArray(message.content) ? message.content : [];
@@ -9648,10 +9710,12 @@
         var item = content[i] || {};
         if (item.type === "text" && item.text) {
           session.lastAgentMessage = session.lastAgentMessage ? (session.lastAgentMessage + "\n" + String(item.text)) : String(item.text);
+          this.recordUnifiedRuntimeEvent(session, "claude", "runtime_message", { textPreview: String(item.text || "").slice(0, 500) });
           this.setPhase("model replied", "warn");
           this.pushLog("Agent message received.");
         } else if (item.type === "tool_use") {
           var toolName = String(item.name || "tool").trim();
+          this.recordUnifiedRuntimeEvent(session, "claude", "runtime_tool_call_started", { toolName: toolName, toolUseId: String(item.id || "") });
           this.setPhase("calling " + toolName, "warn");
           this.pushLog("Tool started: " + toolName);
         }
@@ -9665,6 +9729,7 @@
       for (var j = 0; j < userContent.length; j++) {
         var userItem = userContent[j] || {};
         if (userItem.type === "tool_result") {
+          this.recordUnifiedRuntimeEvent(session, "claude", "runtime_tool_call_completed", { toolUseId: String(userItem.tool_use_id || "tool") });
           this.pushLog("Tool completed: " + String(userItem.tool_use_id || "tool"));
         }
       }
@@ -9679,10 +9744,12 @@
       if (!resultText && event.subtype) resultText = String(event.subtype);
       if (event.is_error || /^error/i.test(String(event.subtype || ""))) {
         session.fatalError = resultText || "Claude turn failed";
+        this.recordUnifiedRuntimeEvent(session, "claude", "runtime_error", { message: session.fatalError });
         this.pushLog("Agent error: " + session.fatalError);
         this.setPhase("turn failed", "warn");
         return;
       }
+      this.recordUnifiedRuntimeEvent(session, "claude", "runtime_turn_completed", { usage: event.usage || null, subtype: String(event.subtype || "") });
       this.setPhase("turn completed", "ok");
       return;
     }
@@ -9700,6 +9767,7 @@
 
     if (event.sessionID) session.threadId = String(event.sessionID || "");
     if (event.type === "step_start") {
+      this.recordUnifiedRuntimeEvent(session, "opencode", "runtime_turn_started", { sessionId: String(event.sessionID || "") });
       this.setPhase("model thinking", "warn");
       this.pushLog("OpenCode step started.");
       return;
@@ -9707,12 +9775,14 @@
     if (event.type === "tool_use" && event.part) {
       var toolName = String(event.part.tool || event.part.name || "tool").trim();
       var toolStatus = event.part.state && event.part.state.status ? String(event.part.state.status) : "";
+      this.recordUnifiedRuntimeEvent(session, "opencode", toolStatus === "completed" ? "runtime_tool_call_completed" : "runtime_tool_call_started", { toolName: toolName, status: toolStatus });
       this.setPhase("calling " + toolName, "warn");
       this.pushLog("Tool " + toolStatus + ": " + toolName);
       return;
     }
     if (event.type === "text" && event.part && event.part.text) {
       session.lastAgentMessage = session.lastAgentMessage ? (session.lastAgentMessage + "\n" + String(event.part.text)) : String(event.part.text);
+      this.recordUnifiedRuntimeEvent(session, "opencode", "runtime_message", { textPreview: String(event.part.text || "").slice(0, 500) });
       this.setPhase("model replied", "warn");
       this.pushLog("Agent message received.");
       return;
@@ -9727,11 +9797,13 @@
         };
       }
       if (usage) captureSessionUsage(session, usage);
+      this.recordUnifiedRuntimeEvent(session, "opencode", "runtime_turn_completed", { usage: usage });
       this.setPhase("turn completed", "ok");
       return;
     }
     if (event.type === "error") {
       session.fatalError = String(event.message || "OpenCode turn failed");
+      this.recordUnifiedRuntimeEvent(session, "opencode", "runtime_error", { message: session.fatalError });
       this.pushLog("Agent error: " + session.fatalError);
       this.setPhase("turn failed", "warn");
     }

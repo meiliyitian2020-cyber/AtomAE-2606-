@@ -424,3 +424,14 @@
 - Impacted modules: `app.js`, `assets/main.js`, `assets/main.css`, `CSXS/manifest.xml`, `04_New_Features.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.9"`, manifest `ExtensionBundleVersion="7.0.9"`, `runtimeConfigToggleBtn`, `runtimeProviders`, `applyRuntimeProviderEnv`, `healthCheckInFlight`, `is-latest-user`, and `runtime-config-drawer`.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 15:45 - V7.1.0 unified runtime events and local asset import
+- Feature: Added unified runtime transcript events across Codex / Claude / OpenCode: `runtime_session_started`, `runtime_turn_started`, `runtime_tool_call_started`, `runtime_tool_call_completed`, `runtime_message`, `runtime_turn_completed`, and `runtime_error`.
+- Feature: Agent transcript export now includes top-level `unifiedRuntimeEventCounts`, and the visible transcript summary shows unified tool/message/error counts.
+- Feature: Added JSX helper `atom_importLocalAssets` and MCP tool `import_local_assets` for explicit local image/audio/video/footage paths.
+- Feature: Codex / Claude / OpenCode prompts now mention `import_local_assets` so the Agent can import user-provided local media without requiring generated images.
+- Product direction: Improves the real Agent audit chain and closes more of the optional media workflow without adding another ordinary-user button wall.
+- Safety boundary: Local asset import requires explicit file paths and uses AE-supported ImportOptions. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `jsx/ImageImport.jsx`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/main.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.0"`, manifest `ExtensionBundleVersion="7.1.0"`, `recordUnifiedRuntimeEvent`, `unifiedRuntimeEventCounts`, unified runtime event markers, `atom_importLocalAssets`, and `import_local_assets` prompt/tool markers.
+- Status: developed, pending AE runtime verification.

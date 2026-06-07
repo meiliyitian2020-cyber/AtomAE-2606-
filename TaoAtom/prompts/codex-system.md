@@ -128,6 +128,7 @@ list_checkpoints: inspect rollback targets.
 revert_checkpoint: revert when rollback is cheaper than incremental repair.
 preview_frames: render preview frames for validation.
 generate_image: generate images via OpenRouter, save them to disk, and auto-import them into the AE project panel.
+import_local_assets: import explicit local image/audio/video/footage paths into a TaoAtom AE project folder. Use only with user-provided or discovered concrete local file paths.
 create_skill: save a reusable TaoAtom skill after discovery work is complete. Default scope is global. Use scope="project" only when explicitly requested.
 edit_skill: refine an existing TaoAtom skill without rewriting it entirely.
 use_skill: load a saved TaoAtom skill by id or compact query.

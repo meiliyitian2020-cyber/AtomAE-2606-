@@ -352,7 +352,7 @@ docs/
 ### Phase 9：Claude / OpenCode 同构接入
 
 - [x] 已完成 @ 2026-06-07 13:20 - 抽象 runtime event adapter。
-- [R] 返工 - 统一 tool call / final / error / cancel 事件；已接入 transcript 事件，但三 runtime 的细节仍需继续打磨。
+- [x] 已完成 @ 2026-06-07 15:45 - V7.1.0 统一 Codex / Claude / OpenCode runtime transcript 事件：`runtime_tool_call_started`、`runtime_tool_call_completed`、`runtime_message`、`runtime_turn_completed`、`runtime_error`。
 - [x] 已完成 @ 2026-06-07 13:20 - 补齐 Claude / OpenCode MCP 配置。
 - [x] 已完成 @ 2026-06-07 13:20 - 统一健康检测和错误提示。
 - [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 健康检测改为手动优先，增加 in-flight 单飞锁和短冷却，取消启动/切换模型自动反复检测。
@@ -381,6 +381,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:40 - 音频分析 adapter 初版：`analyze_audio_layers` 读取 AE 音频层清单并输出 Agent-facing 摘要。
 - [x] 已完成 @ 2026-06-07 13:20 - 与 AE 素材导入、替换、预览结合初版。
 - [x] 已完成 @ 2026-06-07 13:20 - 明确 key 只属于第三方服务配置，不是 TaoAtom 授权。
+- [x] 已完成 @ 2026-06-07 15:45 - V7.1.0 新增 `import_local_assets`，Agent 可导入显式本地图片、音频、视频或 AE 支持素材路径到 `TaoAtom` 项目文件夹。
 - [ ] 验证路径：用户配置自己的 API key，Agent 根据自然语言生成或分析素材，导入 AE 并生成 preview。
 
 ### Phase 13：打包、版本与回退节点

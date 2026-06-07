@@ -95,6 +95,7 @@ list_checkpoints
 revert_checkpoint
 preview_frames
 generate_image
+import_local_assets
 create_skill
 edit_skill
 use_skill
