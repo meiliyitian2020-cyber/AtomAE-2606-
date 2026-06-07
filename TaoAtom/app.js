@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.3";
+  var TAOATOM_VERSION = "V7.1.4";
 
   function $(id) {
     return document.getElementById(id);
@@ -1795,6 +1795,7 @@
       firstToolName: String(source.firstToolName || ""),
       initializedFirst: source.initializedFirst === true,
       transcriptPath: String(source.transcriptPath || ""),
+      evidence: source.evidence && typeof source.evidence === "object" ? cloneJSON(source.evidence) : null,
       events: events
     };
   }
@@ -3164,6 +3165,7 @@
         title: "Agent 运行证据",
         entries: [
           { label: "运行 ID", value: transcript.runId || "-" },
+          { label: "Evidence", value: String(transcript.evidence && transcript.evidence.status || transcript.status || "-") },
           { label: "Runtime", value: transcript.agentId || "-" },
           { label: "Model", value: transcript.modelId || "-" },
           { label: "MCP", value: transcript.mcpUrl || "-" },
@@ -9465,7 +9467,101 @@
   function taskLooksAeSpecific(task) {
     var text = String(task || "").toLowerCase();
     if (!text) return false;
+    if (/(选中|图层|文字层|文本层|形状层|调整层|预合成|合成|关键帧|表达式|蒙版|遮罩|父子级|父级|子级|效果|预览|渲染|时间线|检查点)/i.test(String(task || ""))) return true;
     return /(after effects|\bae\b|extendscript|jsx|comp\b|composition|layer|keyframe|timeline|effect\b|preview_frames|run_extendscript|list_layers|scan_property_tree|get_properties|project_overview|\u56fe\u5c42|\u5408\u6210|\u5173\u952e\u5e27|\u65f6\u95f4\u7ebf|\u8868\u8fbe\u5f0f|\u811a\u672c|\u5c5e\u6027\u6811|\u9884\u89c8\u5e27|\u8fd0\u884c\u811a\u672c|\u5de5\u7a0b|\u9879\u76ee|\u56de\u9000|\u68c0\u67e5\u70b9|\u52a8\u753b|\u6548\u679c|\u5207\u6362)/i.test(text);
+  }
+
+  function taskLooksAeMutation(task) {
+    var text = String(task || "").toLowerCase();
+    if (!text) return false;
+    return /(change|modify|edit|move|scale|resize|color|colour|add|create|delete|remove|clean|apply|animate|keyframe|effect|rename|replace|import|generate|adjust|align|layout|revert|prune|\u6539|\u8c03|\u52a0|\u521b\u5efa|\u5220|\u79fb\u52a8|\u7f29\u653e|\u989c\u8272|\u52a8\u753b|\u5173\u952e\u5e27|\u6548\u679c|\u91cd\u547d\u540d|\u66ff\u6362|\u5bfc\u5165|\u751f\u6210|\u6574\u7406|\u5bf9\u9f50|\u6392\u7248|\u56de\u9000|\u6e05\u7406)/i.test(text);
+  }
+
+  function analyzeAgentRunEvidence(session, task, lightweightMode, previewFrames) {
+    var transcript = normalizeAgentTranscript(session && session.agentTranscript);
+    var events = transcript.events || [];
+    var names = {};
+    var toolCalls = 0;
+    var toolResults = 0;
+    var hasInitialize = false;
+    var hasRunScript = false;
+    var hasPreview = !!(previewFrames && previewFrames.ok);
+    var hasCheckpoint = !!(session && session.checkpointState && session.checkpointState.activeId);
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i] || {};
+      var type = String(ev.type || "");
+      var detail = ev.detail || {};
+      var name = String(detail.name || "");
+      if (name) names[name] = true;
+      if (type === "tool_call" || type === "runtime_tool_call_started") {
+        toolCalls++;
+        if (name === "initialize_session") hasInitialize = true;
+        if (name === "run_extendscript") hasRunScript = true;
+        if (name === "preview_frames") hasPreview = true;
+      }
+      if (type === "tool_result" || type === "runtime_tool_call_completed") {
+        toolResults++;
+        if (name === "initialize_session") hasInitialize = true;
+        if (name === "run_extendscript") {
+          hasRunScript = true;
+          var payload = detail.payload && typeof detail.payload === "object" ? detail.payload : {};
+          var rawPayload = payload && payload.rawResult !== undefined ? payload.rawResult : payload;
+          if (rawPayload && typeof rawPayload === "object" && (rawPayload.checkpoint || rawPayload.preCheckpoint)) hasCheckpoint = true;
+        }
+        if (name === "preview_frames") hasPreview = true;
+      }
+    }
+    var aeSpecific = taskLooksAeSpecific(task);
+    var mutation = aeSpecific && taskLooksAeMutation(task);
+    var issues = [];
+    if (!lightweightMode && aeSpecific && toolCalls <= 0) issues.push("AE request returned without MCP tool calls.");
+    if (!lightweightMode && aeSpecific && !hasInitialize) issues.push("initialize_session was not observed before AE work.");
+    if (!lightweightMode && mutation && !hasRunScript) issues.push("Mutation-like request did not run run_extendscript.");
+    if (!lightweightMode && mutation && !hasCheckpoint) issues.push("Mutation-like request has no checkpoint evidence.");
+    if (!lightweightMode && mutation && !hasPreview) issues.push("Mutation-like request has no preview evidence.");
+    return {
+      status: issues.length ? "needs_verification" : "verified",
+      aeSpecific: aeSpecific,
+      mutation: mutation,
+      lightweight: !!lightweightMode,
+      toolCalls: toolCalls,
+      toolResults: toolResults,
+      hasInitialize: hasInitialize,
+      hasRunScript: hasRunScript,
+      hasCheckpoint: hasCheckpoint,
+      hasPreview: hasPreview,
+      toolNames: Object.keys(names).sort(),
+      issues: issues
+    };
+  }
+
+  function buildAgentEvidenceOutput(evidence) {
+    return {
+      summaryText: evidence && evidence.status === "verified" ? "Agent evidence verified" : "Agent evidence needs verification",
+      blocks: [{
+        type: "kv",
+        title: "Agent completion evidence",
+        entries: [
+          { label: "Status", value: String(evidence && evidence.status || "-") },
+          { label: "AE request", value: evidence && evidence.aeSpecific ? "Y" : "N" },
+          { label: "Mutation-like", value: evidence && evidence.mutation ? "Y" : "N" },
+          { label: "Tool calls", value: String(evidence && evidence.toolCalls || 0) },
+          { label: "Tool results", value: String(evidence && evidence.toolResults || 0) },
+          { label: "initialize_session", value: evidence && evidence.hasInitialize ? "Y" : "N" },
+          { label: "run_extendscript", value: evidence && evidence.hasRunScript ? "Y" : "N" },
+          { label: "Checkpoint", value: evidence && evidence.hasCheckpoint ? "Y" : "N" },
+          { label: "Preview", value: evidence && evidence.hasPreview ? "Y" : "N" }
+        ]
+      }, {
+        type: "code",
+        title: "Evidence issues",
+        text: evidence && evidence.issues && evidence.issues.length ? evidence.issues.join("\n") : "No evidence gaps detected."
+      }, {
+        type: "code",
+        title: "Observed tools",
+        text: evidence && evidence.toolNames && evidence.toolNames.length ? evidence.toolNames.join("\n") : "-"
+      }]
+    };
   }
 
   function shouldUseLightweightAgentMode(task, attachments) {
@@ -11122,13 +11218,32 @@
           appendOutput("最终预览：\n" + formatOutputValue(payload.frames));
         }
         setStatus("执行完成", "ok");
+        var evidence = analyzeAgentRunEvidence(sessionRecord, task, lightweightMode, payload.frames || null);
+        if (sessionRecord && sessionRecord.agentTranscript) {
+          sessionRecord.agentTranscript.evidence = cloneJSON(evidence);
+          if (evidence.status !== "verified") {
+            finishAgentTranscript(sessionRecord, "needs_verification", { evidence: evidence });
+          } else {
+            appendAgentTranscriptEvent(sessionRecord, "run_evidence_verified", evidence);
+          }
+          try { exportAgentTranscript(sessionRecord, payload.agent || {}); } catch (_) {}
+        }
+        appendPanelNotice(evidence.status === "verified" ? "Agent evidence verified" : "Agent evidence needs verification", buildAgentEvidenceOutput(evidence), { source: "runtime" });
+        if (sessionRecord) {
+          updateSessionRuntimeState(sessionRecord, {
+            status: evidence.status === "verified" ? "completed" : "needs_verification",
+            lastRunFinishedAt: Date.now()
+          });
+        }
+        setStatus(evidence.status === "verified" ? "Agent evidence verified" : "Agent evidence needs verification", evidence.status === "verified" ? "ok" : "warn");
         return {
           __preserveOutput: true,
-          ok: true,
+          ok: evidence.status === "verified",
           rawText: payload.agent.rawText || "",
           threadId: payload.agent.threadId || "",
           usage: payload.agent.usage || null,
-          previewFrames: finalFrames
+          previewFrames: finalFrames,
+          evidence: evidence
         };
       })
       .catch(function (err) {

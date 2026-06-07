@@ -355,6 +355,7 @@ docs/
 
 - [x] 已完成 @ 2026-06-07 13:20 - 抽象 runtime event adapter。
 - [x] 已完成 @ 2026-06-07 15:45 - V7.1.0 统一 Codex / Claude / OpenCode runtime transcript 事件：`runtime_tool_call_started`、`runtime_tool_call_completed`、`runtime_message`、`runtime_turn_completed`、`runtime_error`。
+- [x] 已完成 @ 2026-06-07 17:05 - V7.1.4 新增 Agent run evidence gate：AE 请求缺工具调用、修改请求缺 `run_extendscript` / checkpoint / preview 时标记为 `needs_verification`。
 - [x] 已完成 @ 2026-06-07 13:20 - 补齐 Claude / OpenCode MCP 配置。
 - [x] 已完成 @ 2026-06-07 13:20 - 统一健康检测和错误提示。
 - [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 健康检测改为手动优先，增加 in-flight 单飞锁和短冷却，取消启动/切换模型自动反复检测。
@@ -393,6 +394,7 @@ docs/
 - [ ] 每 10 个需要用户检查的点形成一个小版本。
 - [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 检查清单落地：`docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`。
 - [x] 已完成 @ 2026-06-07 16:45 - V7.1.3 检查清单落地：`docs/VALIDATION_V7.1.3_SELECTED_EDIT_CONTEXT.md`。
+- [x] 已完成 @ 2026-06-07 17:05 - V7.1.4 检查清单落地：`docs/VALIDATION_V7.1.4_AGENT_EVIDENCE_GATE.md`。
 - [ ] 每个小版本本地 git commit。
 - [ ] 每个小版本新建版本分支。
 - [ ] 每个小版本推送远程分支。

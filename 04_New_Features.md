@@ -465,3 +465,14 @@
 - Impacted modules: `app.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.3_SELECTED_EDIT_CONTEXT.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.3"`, manifest `ExtensionBundleVersion="7.1.3"`, `selectedEditContext`, and `selected_edit_context` prompt/tool markers.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 17:05 - V7.1.4 Agent evidence gate
+- Feature: Added Agent completion evidence analysis. AE-specific runs without MCP tool calls, or mutation-like runs without `run_extendscript`, checkpoint, or preview evidence, are marked `needs_verification`.
+- Feature: Agent transcripts now persist an `evidence` object and the visible transcript summary shows Evidence status.
+- Feature: Added a visible runtime notice, `Agent evidence verified` or `Agent evidence needs verification`, after each Agent run.
+- Feature: Chinese AE intent detection now includes natural phrases such as `选中`, `文字层`, `形状层`, `预合成`, `蒙版`, `遮罩`, `父子级`, `预览`, and `检查点`, reducing accidental lightweight chat routing.
+- Product direction: Prevents fast, text-only Agent replies from being treated as real AE completion when the operation did not leave tool, checkpoint, or preview evidence.
+- Safety boundary: This is evidence auditing only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.4_AGENT_EVIDENCE_GATE.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.4"`, manifest `ExtensionBundleVersion="7.1.4"`, `analyzeAgentRunEvidence`, `buildAgentEvidenceOutput`, `needs_verification`, and the expanded Chinese AE intent markers.
+- Status: developed, pending AE runtime verification.
