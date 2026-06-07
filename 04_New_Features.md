@@ -435,3 +435,23 @@
 - Impacted modules: `app.js`, `jsx/ImageImport.jsx`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
 - Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/main.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.0"`, manifest `ExtensionBundleVersion="7.1.0"`, `recordUnifiedRuntimeEvent`, `unifiedRuntimeEventCounts`, unified runtime event markers, `atom_importLocalAssets`, and `import_local_assets` prompt/tool markers.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 16:05 - V7.1.1 custom panel open and live refresh
+- Feature: Added MCP tool `open_custom_panel_slot` so the Agent can request opening a registered TaoAtom custom panel slot after saving a schema.
+- Feature: Saving a custom panel schema dispatches `com.taoatom.customPanel.schemaChanged`; already-open custom panel hosts listen for it and reload their slot schema.
+- Feature: Codex / Claude / OpenCode prompts now mention the custom panel schema/list/open tool chain.
+- Product direction: Custom panels now support the expected Agent flow: generate schema, open slot, click project-specific actions, and route actions back through MCP.
+- Safety boundary: This only opens registered TaoAtom custom panel slots and dispatches local CEP events. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `assets/custom-panel-host.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.1"`, manifest `ExtensionBundleVersion="7.1.1"`, `open_custom_panel_slot`, `openCustomPanelSlot`, `schemaChanged`, and `dispatchCustomPanelSchemaChanged`.
+- Status: developed, pending AE runtime verification.
+
+## 2026-06-07 16:25 - V7.1.2 Agent edit recipes
+- Feature: Added MCP tool `get_ae_edit_recipe` so Codex / Claude / OpenCode can read a consistent safe workflow before writing ExtendScript for text, color, shape, effect, transform, keyframe, or selected-layer edits.
+- Feature: Codex / Claude / OpenCode system prompts now instruct the Agent to use the edit recipe when the mutation shape is unfamiliar or risky.
+- Feature: Added `docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`, a 10-item manual validation checklist covering Runtime visibility, edit recipes, selected-layer edits, visual preview evidence, destructive-request guard, custom panel open, live refresh, and action routing.
+- Product direction: Moves the product closer to the intended AE Agent shape: natural language first, minimal ordinary-user buttons, tool calls and preview evidence behind the scenes.
+- Safety boundary: Edit recipes are read-only guidance and do not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `prompts/codex-system.md`, `prompts/claude-system.md`, `prompts/opencode-system.md`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`.
+- Local verification: `node --check TaoAtom/app.js` and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.2"`, manifest `ExtensionBundleVersion="7.1.2"`, `get_ae_edit_recipe`, `buildAeEditRecipe`, `open_custom_panel_slot`, and `schemaChanged`.
+- Status: developed, pending AE runtime verification.

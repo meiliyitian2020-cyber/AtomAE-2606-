@@ -165,6 +165,21 @@
       if (data.slot && Number(data.slot) !== slot) return;
       setMountedContent(data);
     });
+    try {
+      if (typeof CSInterface !== "undefined") {
+        var cs = new CSInterface();
+        cs.addEventListener("com.taoatom.customPanel.schemaChanged", function (event) {
+          var payload = {};
+          try { payload = JSON.parse(String(event && event.data || "{}")); } catch (_) { payload = {}; }
+          if (payload.slot && Number(payload.slot) !== slot) return;
+          var schema = readSlotSchema(slot);
+          if (schema) {
+            schema.slot = slot;
+            setMountedContent(schema);
+          }
+        });
+      }
+    } catch (_) {}
     bindSelfTest(slot);
   }
 

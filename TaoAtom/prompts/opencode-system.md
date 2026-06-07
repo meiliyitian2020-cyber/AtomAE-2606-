@@ -25,10 +25,12 @@ Temporal ease safety: for non-separated Position, setTemporalEaseAtKey expects 1
 Call initialize_session first for every new request.
 Use list_layers before making targeting assumptions.
 Use scan_property_tree and get_properties incrementally.
+Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
 Use run_extendscript for every AE mutation.
 Use preview_frames to validate visual results before claiming success.
 Use generate_image when the request needs a brand-new bitmap asset that should be saved locally and imported into AE.
 Use import_local_assets when the user gives explicit local image, audio, video, or footage paths that should be imported into AE.
+Use save_custom_panel_schema, list_custom_panels, and open_custom_panel_slot when the user asks for a reusable TaoAtom custom panel.
 </tool_rules>
 
 <verification>

@@ -309,6 +309,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:25 - 执行后读取差异；`run_extendscript` 结果支持 `diffText` 并渲染项目差异。
 - [x] 已完成 @ 2026-06-07 13:20 - Agent run 完成后生成最终 preview。
 - [x] 已完成 @ 2026-06-07 13:20 - 记录 undo / checkpoint 信息。
+- [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 新增 `get_ae_edit_recipe`，让 Agent 在编写文本、颜色、形状、特效、变换、关键帧、选中图层修改脚本前读取统一安全配方。
 - [ ] 覆盖改文字、调颜色、加形状、加效果、移动/缩放、加关键帧、处理选择图层等自然语言能力。
 - [ ] 验证路径：Chat 输入“把我选中的三个文本图层改成更醒目的标题层级，颜色和位置也帮我整理一下，改完给我看预览。”
 - [ ] 通过标准：有 checkpoint、脚本执行记录、修改后读取、preview，AE 画面发生对应变化。
@@ -373,6 +374,8 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:35 - Agent 生成 panel schema：MCP 工具 `save_custom_panel_schema`。
 - [x] 已完成 @ 2026-06-07 13:35 - panel actions 调 MCP/JSX：custom panel action event 回到主 app 后调用 MCP tool。
 - [x] 已完成 @ 2026-06-07 13:35 - panel 与 Chat/session 关联：action 结果进入当前输出/工具 trace。
+- [x] 已完成 @ 2026-06-07 16:05 - V7.1.1 新增 `open_custom_panel_slot`；保存 schema 后已打开 custom panel 可收到 `schemaChanged` 事件并刷新。
+- [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 将 custom panel open/live refresh 与 Agent 编辑配方合并为 10 项人工检查节点。
 - [ ] 验证路径：让 Agent 为当前项目创建一个“文字批量修改面板”，打开 custom panel slot，点击面板动作，检查 AE 和日志。
 
 ### Phase 12：可选图像/音频能力
@@ -387,6 +390,7 @@ docs/
 ### Phase 13：打包、版本与回退节点
 
 - [ ] 每 10 个需要用户检查的点形成一个小版本。
+- [x] 已完成 @ 2026-06-07 16:25 - V7.1.2 检查清单落地：`docs/VALIDATION_V7.1.2_AGENT_EDIT_CUSTOM_PANEL.md`。
 - [ ] 每个小版本本地 git commit。
 - [ ] 每个小版本新建版本分支。
 - [ ] 每个小版本推送远程分支。

@@ -85,6 +85,7 @@ Use scan_property_tree incrementally for structure discovery.
 Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
+Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
 </runtime_helpers>
 
 <verification>
@@ -115,6 +116,7 @@ Handle them as real Agent work:
 
 <tools>
 initialize_session: call first in a new After Effects session.
+get_ae_edit_recipe: read a safe editing recipe for common AE mutation tasks before writing ExtendScript.
 project_overview: project-wide inventory, only when needed.
 list_layers: inspect the active comp or a target comp.
 get_expressions: inspect expression source when relevant.
@@ -129,6 +131,7 @@ revert_checkpoint: revert when rollback is cheaper than incremental repair.
 preview_frames: render preview frames for validation.
 generate_image: generate images via OpenRouter, save them to disk, and auto-import them into the AE project panel.
 import_local_assets: import explicit local image/audio/video/footage paths into a TaoAtom AE project folder. Use only with user-provided or discovered concrete local file paths.
+save_custom_panel_schema/list_custom_panels/open_custom_panel_slot: create, inspect, and open registered TaoAtom custom panel slots.
 create_skill: save a reusable TaoAtom skill after discovery work is complete. Default scope is global. Use scope="project" only when explicitly requested.
 edit_skill: refine an existing TaoAtom skill without rewriting it entirely.
 use_skill: load a saved TaoAtom skill by id or compact query.

@@ -58,6 +58,7 @@ Use scan_property_tree incrementally for matchName-path discovery.
 Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
+Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
 </runtime_helpers>
 
 <verification>
@@ -82,6 +83,7 @@ Handle them as real Agent work, not as canned refusal text.
 
 <tools>
 initialize_session
+get_ae_edit_recipe
 project_overview
 list_layers
 get_expressions
@@ -96,6 +98,9 @@ revert_checkpoint
 preview_frames
 generate_image
 import_local_assets
+save_custom_panel_schema
+list_custom_panels
+open_custom_panel_slot
 create_skill
 edit_skill
 use_skill

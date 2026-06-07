@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.0";
+  var TAOATOM_VERSION = "V7.1.2";
 
   function $(id) {
     return document.getElementById(id);
@@ -3229,6 +3229,19 @@
     };
   }
 
+  function dispatchCustomPanelSchemaChanged(slot) {
+    try {
+      if (typeof CSInterface === "undefined") return false;
+      var cs = new CSInterface();
+      var event = new CSEvent("com.taoatom.customPanel.schemaChanged", "APPLICATION");
+      event.data = JSON.stringify({ slot: normalizeCustomPanelSlot(slot), source: "main-panel" });
+      cs.dispatchEvent(event);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function listCustomPanelSchemas() {
     var rows = [];
     if (!fs || !path) return rows;
@@ -3249,6 +3262,82 @@
       });
     }
     return rows;
+  }
+
+  function buildAeEditRecipe(kind) {
+    var recipe = String(kind || "").toLowerCase().trim();
+    var sections = {
+      text: [
+        "Text hierarchy recipe",
+        "- Inspect selected_layer_text or active_comp_text first.",
+        "- Use explicit layer ids whenever possible.",
+        "- In ExtendScript, read TextDocument through layer.property('Source Text').value.",
+        "- Modify fontSize, fillColor, justification, tracking, and source text only for target text layers.",
+        "- After run_extendscript, call selected_layer_text or active_comp_text and preview_frames."
+      ],
+      color: [
+        "Color edit recipe",
+        "- Inspect selected_layer_effects, selected_layer_summary, or property tree first.",
+        "- For text fill, update TextDocument.fillColor.",
+        "- For shape fills, locate ADBE Vector Graphic - Fill / ADBE Vector Fill Color.",
+        "- For solids or effects, target exact layer ids and property paths.",
+        "- Verify with preview_frames."
+      ],
+      shape: [
+        "Shape creation recipe",
+        "- Create shapes with comp.layers.addShape().",
+        "- Add vector group, path/rect/ellipse, fill/stroke, and transform values.",
+        "- Name generated layers clearly with TaoAtom prefix or user-facing purpose.",
+        "- Avoid deleting existing layers unless explicit ids are supplied.",
+        "- Verify with list_layers and preview_frames."
+      ],
+      effect: [
+        "Effect recipe",
+        "- Inspect existing effects with selected_layer_effects or active_comp_effects.",
+        "- Add effects with layer.property('ADBE Effect Parade').addProperty(matchName).",
+        "- Prefer AE match names and set only known properties.",
+        "- Log each added effect with $.writeln.",
+        "- Verify with selected_layer_effects and preview_frames."
+      ],
+      transform: [
+        "Transform recipe",
+        "- Inspect selected_layer_bounds, selected_layer_timing, and selected_layer_switches first.",
+        "- Use Position, Scale, Rotation, Opacity through ADBE Transform Group.",
+        "- Keep changes relative unless the user asks for exact coordinates.",
+        "- For multiple layers, compute layout from comp width/height and layer bounds.",
+        "- Verify with selected_layer_bounds and preview_frames."
+      ],
+      keyframes: [
+        "Keyframe recipe",
+        "- Inspect existing keyframes with selected_layer_keyframes or get_keyframes first.",
+        "- Use setValueAtTime only on explicit target properties.",
+        "- Preserve existing animation unless the user asks to replace it.",
+        "- Log time/value pairs with $.writeln.",
+        "- Verify with selected_layer_keyframes and preview_frames."
+      ],
+      selected: [
+        "Selected-layer scope recipe",
+        "- Start with list_selected_layers and selected_layer_summary.",
+        "- Never broaden scope from selected layers to all layers unless the user asks.",
+        "- Pass explicit layer ids into generated JSX and guard against missing ids.",
+        "- For destructive operations, run_extendscript requires confirmDestructive=true plus explicit ids.",
+        "- Verify selected-layer outputs after the edit."
+      ]
+    };
+    if (!recipe || !sections[recipe]) {
+      return [
+        "Available AE edit recipes",
+        "",
+        "- text",
+        "- color",
+        "- shape",
+        "- effect",
+        "- transform",
+        "- keyframes",
+        "- selected"
+      ].join("\n");
+    }
+    return sections[recipe].join("\n");
   }
 
   function buildConversationReplay(messages, attachments) {
@@ -6090,6 +6179,29 @@
     return false;
   }
 
+  function openCustomPanelSlot(slot) {
+    var panelSlot = normalizeCustomPanelSlot(slot);
+    var extensionId = CONFIG.bundleId + ".custompanel" + String(panelSlot);
+    var bridge = typeof CSInterface !== "undefined" ? new CSInterface() : null;
+    try {
+      if (bridge && typeof bridge.requestOpenExtension === "function") {
+        bridge.requestOpenExtension(extensionId, "");
+        return { ok: true, slot: panelSlot, extensionId: extensionId, method: "requestOpenExtension" };
+      }
+    } catch (err) {
+      return { ok: false, slot: panelSlot, extensionId: extensionId, error: err && err.message ? err.message : String(err) };
+    }
+    try {
+      if (typeof window !== "undefined" && typeof window.open === "function") {
+        window.open("./custom-panel-host.html?slot=" + String(panelSlot), "taoatom-custom-panel-" + String(panelSlot), "width=360,height=460,resizable=yes");
+        return { ok: true, slot: panelSlot, extensionId: extensionId, method: "window.open" };
+      }
+    } catch (openErr) {
+      return { ok: false, slot: panelSlot, extensionId: extensionId, error: openErr && openErr.message ? openErr.message : String(openErr) };
+    }
+    return { ok: false, slot: panelSlot, extensionId: extensionId, error: "No CEP open method is available." };
+  }
+
   function renderSettingsForms() {
     var runtimeSettings = getRuntimeSettings();
     var attachmentPolicy = appState.settings && appState.settings.attachmentPolicy && typeof appState.settings.attachmentPolicy === "object"
@@ -7859,6 +7971,7 @@
   MCPServer.prototype.buildToolList = function () {
     return [
       { name: "initialize_session", description: "START HERE IN A NEW AFTER EFFECTS SESSION. Returns the same TaoAtom instructions, active comp context, skills, checkpoint state, and project context used by integrated chat mode.", inputSchema: { type: "object", properties: { include: { type: "array", items: { type: "string" } } } } },
+      { name: "get_ae_edit_recipe", description: "Read-only AE editing recipes for common natural-language mutation tasks before writing ExtendScript.", inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["text", "color", "shape", "effect", "transform", "keyframes", "selected"] } } } },
       { name: "project_overview", description: "Project-level inventory of comps and items.", inputSchema: { type: "object", properties: {} } },
       { name: "list_layers", description: "List layers for a comp. Defaults to the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
       { name: "list_compositions", description: "Read-only list of all project compositions.", inputSchema: { type: "object", properties: { offset: { type: "number" }, limit: { type: "number" } } } },
@@ -7957,6 +8070,7 @@
       { name: "use_skill", description: "Load a saved local skill by id or query.", inputSchema: { type: "object", properties: { id: { type: "string" }, query: { type: "string" } } } },
       { name: "save_custom_panel_schema", description: "Save a simple custom panel schema for a CEP custom panel slot.", inputSchema: { type: "object", properties: { slot: { type: "number" }, title: { type: "string" }, body: { type: "string" }, actions: { type: "array", items: { type: "object", properties: { id: { type: "string" }, label: { type: "string" }, command: { type: "string" }, args: { type: "object" } } } } }, required: ["slot", "title"] } },
       { name: "list_custom_panels", description: "List saved TaoAtom custom panel schemas for CEP slots.", inputSchema: { type: "object", properties: {} } },
+      { name: "open_custom_panel_slot", description: "Open a registered TaoAtom custom panel slot after saving its schema.", inputSchema: { type: "object", properties: { slot: { type: "number" } }, required: ["slot"] } },
       { name: "import_local_assets", description: "Import explicit local image, audio, video, or other AE-supported asset files into a TaoAtom project folder.", inputSchema: { type: "object", properties: { path: { type: "string" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, kind: { type: "string" } }, required: ["path"] } }, folderName: { type: "string" } } } },
       { name: "generate_image", description: "Generate images via OpenRouter, save them to disk, and auto-import them into a TaoAtom folder in the AE project panel. Same-shot variations use count; different shots use prompts[]. Max 8 images total per call.", inputSchema: { type: "object", properties: { prompt: { type: "string", description: "Single-shot image prompt." }, aspect_ratio: { type: "string", description: "Requested aspect ratio such as 1:1, 16:9, or 9:16." }, count: { type: "number", description: "Variations for the same prompt (default 1, max 8)." }, prompts: { type: "array", description: "Multi-shot generation array.", items: { type: "object", properties: { prompt: { type: "string" }, p: { type: "string" }, aspect_ratio: { type: "string" }, count: { type: "number" } } } } } } }
     ];
@@ -8494,6 +8608,17 @@
         });
       }));
     }
+    if (name === "get_ae_edit_recipe") {
+      var recipeText = buildAeEditRecipe(toolArgs.kind);
+      return this.traceToolPromise(name, Promise.resolve(this.wrapStructured(recipeText, [{
+        type: "markdown",
+        title: "AE edit recipe",
+        text: recipeText
+      }], {
+        kind: String(toolArgs.kind || ""),
+        recipe: recipeText
+      })));
+    }
     if (name === "project_overview") return this.traceToolPromise(name, this.bridge.projectOverview().then(function (text) { return self.wrapAgentReport("Project overview", text, { hints: ["Use list_layers for active comp detail.", "Use search_project when the user names a layer or asset."] }); }));
     if (name === "list_layers") return this.traceToolPromise(name, this.bridge.listLayers(toolArgs).then(function (text) { return self.wrapAgentReport("Layer list", text, { hints: ["Prefer selected_layer_* tools when the user asks about selected layers.", "Use scan_property_tree only for targeted property paths."] }); }));
     if (name === "get_expressions") return this.traceToolPromise(name, this.bridge.getExpressions(coerceLayerArgs(toolArgs)).then(function (text) { return self.wrapAgentReport("Expressions", text); }));
@@ -8736,6 +8861,7 @@
       }
       return this.traceToolPromise(name, Promise.resolve().then(function () {
         var savedPanel = saveCustomPanelSchema(toolArgs);
+        var notified = dispatchCustomPanelSchemaChanged(savedPanel.slot);
         return self.wrapStructured(JSON.stringify(savedPanel, null, 2), [{
           type: "kv",
           title: "Custom Panel Schema Saved",
@@ -8743,6 +8869,7 @@
             { label: "Slot", value: String(savedPanel.slot || "") },
             { label: "Title", value: String(savedPanel.schema && savedPanel.schema.title || "") },
             { label: "Actions", value: String(savedPanel.schema && savedPanel.schema.actions ? savedPanel.schema.actions.length : 0) },
+            { label: "Open panels notified", value: notified ? "Y" : "N" },
             { label: "Path", value: String(savedPanel.path || "") }
           ]
         }], savedPanel);
@@ -8765,6 +8892,22 @@
             ];
           })
         }], rows);
+      }));
+    }
+    if (name === "open_custom_panel_slot") {
+      return this.traceToolPromise(name, Promise.resolve().then(function () {
+        var result = openCustomPanelSlot(toolArgs.slot);
+        return self.wrapStructured(JSON.stringify(result, null, 2), [{
+          type: "kv",
+          title: "Custom Panel Open",
+          entries: [
+            { label: "Slot", value: String(result.slot || "") },
+            { label: "Extension", value: String(result.extensionId || "") },
+            { label: "Method", value: String(result.method || "-") },
+            { label: "Status", value: result.ok ? "ok" : "failed" },
+            { label: "Error", value: String(result.error || "-") }
+          ]
+        }], result);
       }));
     }
     if (name === "import_local_assets") {
