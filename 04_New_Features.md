@@ -412,3 +412,15 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`.
 - Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.8"`, manifest `ExtensionBundleVersion="7.0.8"`, `appendPreviewEvidenceToOutput`, `previewAfter`, `previewArgs`, and `执行后预览`.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 15:20 - V7.0.9 runtime transparency and chat stability
+- Feature: Added a main-panel Runtime drawer showing the selected Codex / Claude / OpenCode provider, model id, effective base URL, and effective API key with masked secrets.
+- Feature: Runtime drawer can switch provider/model and save provider-specific `modelId`, `baseUrl`, and `apiKey`; saved base URL / key are injected into the spawned CLI environment.
+- Feature: Runtime Models output now includes masked model/base URL/API key source details for all three providers.
+- Feature: Health checks are now manual-first with an in-flight lock and short cooldown. Model switching and panel startup no longer auto-trigger repeated health loops.
+- Feature: Latest user message is sticky at the top of Chat with bounded height; assistant/tool cards stay compact and scroll internally when expanded.
+- Product direction: Gives users visibility into which local runtime/provider configuration TaoAtom is actually launching while keeping the Chat surface stable for normal Agent work.
+- Safety boundary: API keys are never displayed in plaintext; only masked first/last characters are shown. No authorization, encryption, trial, payment, license, seat, or entitlement logic was added.
+- Impacted modules: `app.js`, `assets/main.js`, `assets/main.css`, `CSXS/manifest.xml`, `04_New_Features.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.0.9"`, manifest `ExtensionBundleVersion="7.0.9"`, `runtimeConfigToggleBtn`, `runtimeProviders`, `applyRuntimeProviderEnv`, `healthCheckInFlight`, `is-latest-user`, and `runtime-config-drawer`.
+- Status: developed, pending AE runtime verification.

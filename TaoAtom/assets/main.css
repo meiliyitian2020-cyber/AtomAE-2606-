@@ -108,6 +108,79 @@ textarea::placeholder { color: #73737e; }
   display: block;
 }
 
+.runtime-config-drawer {
+  max-height: 168px;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 8px;
+  background: #141419;
+}
+
+.runtime-config-head,
+.runtime-secret-line,
+.runtime-config-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.runtime-config-head {
+  justify-content: space-between;
+  padding-bottom: 6px;
+}
+
+.runtime-config-head span,
+.runtime-secret-line {
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.runtime-config-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.runtime-config-grid label {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.runtime-config-grid input,
+.runtime-config-grid select {
+  width: 100%;
+  min-width: 0;
+  height: 25px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: #101014;
+  padding: 3px 7px;
+}
+
+.runtime-secret-line {
+  justify-content: space-between;
+  padding-top: 6px;
+}
+
+.runtime-secret-line strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.runtime-config-actions {
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+.runtime-config-actions button {
+  min-height: 24px;
+  border-radius: 4px;
+}
+
 .topbar,
 .contextbar,
 .meta-strip,
@@ -668,6 +741,32 @@ body[data-workflow-view="prompt"] [data-workflow-panel="tools"] {
 .message-card.role-user { border-color: #385160; background: #161f25; }
 .message-card.role-assistant { border-color: #493646; }
 .message-card.role-tool { border-color: #514332; background: #211d18; }
+
+.message-card.role-user.is-latest-user {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  max-height: 116px;
+  overflow: auto;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .22);
+}
+
+.message-card.role-user .message-body {
+  max-height: 78px;
+  overflow: auto;
+}
+
+.message-card.role-assistant,
+.message-card.role-tool {
+  max-height: 44px;
+  overflow: hidden;
+}
+
+.message-card.role-assistant[open],
+.message-card.role-tool[open] {
+  max-height: 220px;
+  overflow: auto;
+}
 
 .message-head,
 .output-block-head {

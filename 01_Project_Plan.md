@@ -280,6 +280,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:20 - 顶部导航已从工具墙收敛为 Chat / DevTools / Prompt / Context / Logs；Settings 从入口按钮打开。
 - [x] 已完成 @ 2026-06-07 13:20 - Tools 已改名/定位为 DevTools，不作为普通用户主路径。
 - [x] 已完成 @ 2026-06-07 13:20 - 已保留 Run All Diagnostics，并放在 DevTools/验收路径中。
+- [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 最新用户消息 sticky 固定在 Chat 顶部，Agent/tool 输出默认保持小卡片，展开后内部滚动。
 - [x] 已完成 @ 2026-06-07 13:20 - 验证路径：AE 菜单打开 TaoAtom 主面板，第一屏可直接输入自然语言；此前实机视觉验证已通过。
 
 ### Phase 2：Codex Agent 真实链路打通
@@ -289,6 +290,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 13:20 - Codex 使用 MCP config 发现 TaoAtom tools。
 - [x] 已完成 @ 2026-06-07 13:20 - Chat 渲染 MCP tool call 和 tool result。
 - [x] 已完成 @ 2026-06-07 13:20 - 保存完整 run transcript，并导出 `_agent_run_transcript.json`。
+- [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 主面板 Runtime 抽屉可查看/切换 Codex、Claude、OpenCode 的模型、base URL、API key mask，并把保存的 base URL / key 注入 CLI 环境。
 - [ ] 验证路径：在 Chat 输入“帮我看一下当前 AE 工程里有哪些主要合成和图层，顺便告诉我当前选中了什么。”
 - [ ] 通过标准：Activity 中出现 runtime 启动、`initialize_session`、overview/layers/selection 等工具调用。
 
@@ -353,6 +355,7 @@ docs/
 - [R] 返工 - 统一 tool call / final / error / cancel 事件；已接入 transcript 事件，但三 runtime 的细节仍需继续打磨。
 - [x] 已完成 @ 2026-06-07 13:20 - 补齐 Claude / OpenCode MCP 配置。
 - [x] 已完成 @ 2026-06-07 13:20 - 统一健康检测和错误提示。
+- [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 健康检测改为手动优先，增加 in-flight 单飞锁和短冷却，取消启动/切换模型自动反复检测。
 - [ ] 验证路径：同一 AE 工程、同一自然语言任务，分别选择 Codex / Claude / OpenCode 执行并对照。
 
 ### Phase 10：Skills 与可复用工作流

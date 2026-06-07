@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.0.8";
+  var TAOATOM_VERSION = "V7.0.9";
 
   function $(id) {
     return document.getElementById(id);
@@ -1369,6 +1369,9 @@
   var stateFileMtimeMs = 0;
   var settingsFileMtimeMs = 0;
   var historyRegistryFileMtimeMs = 0;
+  var healthCheckInFlight = null;
+  var healthCheckStartedAt = 0;
+  var healthCheckFinishedAt = 0;
   var lastAgentSessionState = {
     agentId: "",
     modelId: "",
@@ -1416,6 +1419,11 @@
         retryLimit: 2,
         historyCharBudget: 24000,
         maxReplayMessages: 14
+      },
+      runtimeProviders: {
+        codex: { modelId: "gpt-5.4", baseUrl: "", apiKey: "" },
+        claude: { modelId: "claude-sonnet-4-6", baseUrl: "", apiKey: "" },
+        opencode: { modelId: "", baseUrl: "", apiKey: "" }
       },
       attachmentPolicy: {
         includePreviewFrames: true,
@@ -1825,6 +1833,19 @@
     next.settings.runtime.retryLimit = Math.max(0, Math.min(4, Number(next.settings.runtime.retryLimit || 2) || 2));
     next.settings.runtime.historyCharBudget = Math.max(6000, Math.min(120000, Number(next.settings.runtime.historyCharBudget || 24000) || 24000));
     next.settings.runtime.maxReplayMessages = Math.max(4, Math.min(40, Number(next.settings.runtime.maxReplayMessages || 14) || 14));
+    if (!next.settings.runtimeProviders || typeof next.settings.runtimeProviders !== "object") next.settings.runtimeProviders = {};
+    var providerDefaults = {
+      codex: { modelId: "gpt-5.4", baseUrl: "", apiKey: "" },
+      claude: { modelId: "claude-sonnet-4-6", baseUrl: "", apiKey: "" },
+      opencode: { modelId: "", baseUrl: "", apiKey: "" }
+    };
+    ["codex", "claude", "opencode"].forEach(function (provider) {
+      if (!next.settings.runtimeProviders[provider] || typeof next.settings.runtimeProviders[provider] !== "object") next.settings.runtimeProviders[provider] = {};
+      if (typeof next.settings.runtimeProviders[provider].modelId !== "string") next.settings.runtimeProviders[provider].modelId = providerDefaults[provider].modelId;
+      if (!next.settings.runtimeProviders[provider].modelId && providerDefaults[provider].modelId) next.settings.runtimeProviders[provider].modelId = providerDefaults[provider].modelId;
+      if (typeof next.settings.runtimeProviders[provider].baseUrl !== "string") next.settings.runtimeProviders[provider].baseUrl = "";
+      if (typeof next.settings.runtimeProviders[provider].apiKey !== "string") next.settings.runtimeProviders[provider].apiKey = "";
+    });
     if (!next.settings.attachmentPolicy || typeof next.settings.attachmentPolicy !== "object") next.settings.attachmentPolicy = {};
     if (next.settings.attachmentPolicy.includePreviewFrames !== false) next.settings.attachmentPolicy.includePreviewFrames = true;
     if (next.settings.attachmentPolicy.includeGeneratedImages !== false) next.settings.attachmentPolicy.includeGeneratedImages = true;
@@ -2653,11 +2674,19 @@
       box.appendChild(emptyList);
       return;
     }
+    var latestUserMessageId = "";
+    for (var lu = messages.length - 1; lu >= 0; lu--) {
+      if (String(messages[lu] && messages[lu].role || "") === "user") {
+        latestUserMessageId = String(messages[lu].id || "");
+        break;
+      }
+    }
     for (var i = 0; i < messages.length; i++) {
       var msg = messages[i];
       var isCollapsible = String(msg.role || "user") !== "user" || !!(msg.toolName || (msg.meta && msg.meta.phase));
       var card = document.createElement(isCollapsible ? "details" : "div");
       card.className = "message-card role-" + String(msg.role || "user") + (isCollapsible ? " is-collapsible" : "");
+      if (String(msg.role || "") === "user" && String(msg.id || "") === latestUserMessageId) card.className += " is-latest-user";
 
       var head = document.createElement(isCollapsible ? "summary" : "div");
       head.className = "message-head";
@@ -5214,9 +5243,10 @@
     var models = ["codex", "claude", "opencode"];
     for (var i = 0; i < models.length; i++) {
       var row = health[models[i]] || {};
-      rows.push([models[i], row.status || "-", row.label || "-", row.localOk === undefined ? "-" : String(!!row.localOk), row.mcpOk === undefined ? "-" : String(!!row.mcpOk), row.checkedAt ? new Date(Number(row.checkedAt)).toISOString() : "-"]);
+      var snap = buildRuntimeProviderSnapshot(models[i]);
+      rows.push([models[i], snap.modelId || "CLI default", snap.effectiveBaseUrlMasked + " (" + snap.baseUrlSource + ")", snap.effectiveApiKeyMasked + " (" + snap.apiKeySource + ")", row.status || "-", row.label || "-", row.localOk === undefined ? "-" : String(!!row.localOk), row.mcpOk === undefined ? "-" : String(!!row.mcpOk), row.checkedAt ? new Date(Number(row.checkedAt)).toISOString() : "-"]);
     }
-    return buildPanelTable("Runtime model health", ["model", "status", "label", "localOk", "mcpOk", "checkedAt"], rows);
+    return buildPanelTable("Runtime model health", ["runtime", "modelId", "baseUrl", "apiKey", "status", "label", "localOk", "mcpOk", "checkedAt"], rows);
   }
 
   function runtimeMcpText() {
@@ -5866,6 +5896,99 @@
     return preferred;
   }
 
+  function getRuntimeProviderSettings(provider) {
+    var id = ["codex", "claude", "opencode"].indexOf(String(provider || "")) >= 0 ? String(provider || "") : getPreferredModel();
+    if (!appState.settings || typeof appState.settings !== "object") appState.settings = {};
+    if (!appState.settings.runtimeProviders || typeof appState.settings.runtimeProviders !== "object") appState.settings.runtimeProviders = {};
+    var defaults = {
+      codex: { modelId: "gpt-5.4", baseUrl: "", apiKey: "" },
+      claude: { modelId: "claude-sonnet-4-6", baseUrl: "", apiKey: "" },
+      opencode: { modelId: "", baseUrl: "", apiKey: "" }
+    };
+    var current = appState.settings.runtimeProviders[id] || {};
+    return {
+      provider: id,
+      modelId: String(current.modelId || defaults[id].modelId || ""),
+      baseUrl: String(current.baseUrl || ""),
+      apiKey: String(current.apiKey || "")
+    };
+  }
+
+  function maskSecret(value) {
+    var text = String(value || "");
+    if (!text) return "-";
+    if (text.length <= 10) return text.slice(0, 2) + "*****" + text.slice(-2);
+    return text.slice(0, 5) + "*****" + text.slice(-5);
+  }
+
+  function getProviderEnvNames(provider) {
+    if (provider === "claude") return { baseUrl: ["ANTHROPIC_BASE_URL", "ANTHROPIC_API_BASE_URL"], apiKey: ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY"] };
+    if (provider === "opencode") return { baseUrl: ["OPENCODE_BASE_URL", "OPENAI_BASE_URL"], apiKey: ["OPENCODE_API_KEY", "OPENAI_API_KEY"] };
+    return { baseUrl: ["OPENAI_BASE_URL", "OPENAI_API_BASE_URL", "CODEX_BASE_URL"], apiKey: ["OPENAI_API_KEY", "CODEX_API_KEY"] };
+  }
+
+  function readFirstEnv(names) {
+    var env = processObj && processObj.env ? processObj.env : {};
+    for (var i = 0; i < (names || []).length; i++) {
+      var key = names[i];
+      if (env && env[key]) return String(env[key] || "");
+    }
+    return "";
+  }
+
+  function applyRuntimeProviderEnv(provider, spawnEnv) {
+    var env = spawnEnv || {};
+    var cfg = getRuntimeProviderSettings(provider);
+    if (provider === "claude") {
+      if (cfg.apiKey) env.ANTHROPIC_API_KEY = cfg.apiKey;
+      if (cfg.baseUrl) {
+        env.ANTHROPIC_BASE_URL = cfg.baseUrl;
+        env.ANTHROPIC_API_BASE_URL = cfg.baseUrl;
+      }
+    } else if (provider === "opencode") {
+      if (cfg.apiKey) {
+        env.OPENCODE_API_KEY = cfg.apiKey;
+        env.OPENAI_API_KEY = cfg.apiKey;
+      }
+      if (cfg.baseUrl) {
+        env.OPENCODE_BASE_URL = cfg.baseUrl;
+        env.OPENAI_BASE_URL = cfg.baseUrl;
+      }
+    } else {
+      if (cfg.apiKey) {
+        env.OPENAI_API_KEY = cfg.apiKey;
+        env.CODEX_API_KEY = cfg.apiKey;
+      }
+      if (cfg.baseUrl) {
+        env.OPENAI_BASE_URL = cfg.baseUrl;
+        env.OPENAI_API_BASE_URL = cfg.baseUrl;
+        env.CODEX_BASE_URL = cfg.baseUrl;
+      }
+    }
+    return env;
+  }
+
+  function buildRuntimeProviderSnapshot(provider) {
+    var cfg = getRuntimeProviderSettings(provider);
+    var envNames = getProviderEnvNames(cfg.provider);
+    var inheritedBaseUrl = readFirstEnv(envNames.baseUrl);
+    var inheritedApiKey = readFirstEnv(envNames.apiKey);
+    var effectiveBaseUrl = cfg.baseUrl || inheritedBaseUrl;
+    var effectiveApiKey = cfg.apiKey || inheritedApiKey;
+    return {
+      provider: cfg.provider,
+      modelId: cfg.modelId,
+      configuredBaseUrlMasked: maskSecret(cfg.baseUrl),
+      configuredApiKeyMasked: maskSecret(cfg.apiKey),
+      inheritedBaseUrlMasked: maskSecret(inheritedBaseUrl),
+      inheritedApiKeyMasked: maskSecret(inheritedApiKey),
+      effectiveBaseUrlMasked: maskSecret(effectiveBaseUrl),
+      effectiveApiKeyMasked: maskSecret(effectiveApiKey),
+      baseUrlSource: cfg.baseUrl ? "TaoAtom" : (inheritedBaseUrl ? "env" : "cli-default"),
+      apiKeySource: cfg.apiKey ? "TaoAtom" : (inheritedApiKey ? "env" : "cli-login/default")
+    };
+  }
+
   function setPreferredModel(model, options) {
     var nextModel = ["codex", "claude", "opencode"].indexOf(String(model || "")) >= 0 ? String(model || "") : "codex";
     if (!appState.settings || typeof appState.settings !== "object") appState.settings = {};
@@ -5873,6 +5996,41 @@
     if (!(options && options.skipSave)) saveAppState();
     renderShellUI();
     return nextModel;
+  }
+
+  function renderRuntimeConfigDrawer(provider) {
+    var selected = ["codex", "claude", "opencode"].indexOf(String(provider || "")) >= 0 ? String(provider || "") : getPreferredModel();
+    var cfg = getRuntimeProviderSettings(selected);
+    var snap = buildRuntimeProviderSnapshot(selected);
+    if ($("runtimeConfigProviderSelect")) $("runtimeConfigProviderSelect").value = selected;
+    if ($("runtimeConfigModelInput")) $("runtimeConfigModelInput").value = cfg.modelId;
+    if ($("runtimeConfigBaseUrlInput")) $("runtimeConfigBaseUrlInput").value = cfg.baseUrl;
+    if ($("runtimeConfigApiKeyInput")) $("runtimeConfigApiKeyInput").value = "";
+    if ($("runtimeConfigBaseUrlMasked")) $("runtimeConfigBaseUrlMasked").textContent = snap.effectiveBaseUrlMasked + " (" + snap.baseUrlSource + ")";
+    if ($("runtimeConfigApiKeyMasked")) $("runtimeConfigApiKeyMasked").textContent = snap.effectiveApiKeyMasked + " (" + snap.apiKeySource + ")";
+    if ($("runtimeConfigSummary")) $("runtimeConfigSummary").textContent = snap.provider + " | " + (snap.modelId || "CLI default");
+  }
+
+  function saveRuntimeProviderSettingsFromUI(options) {
+    var provider = $("runtimeConfigProviderSelect") ? String($("runtimeConfigProviderSelect").value || getPreferredModel()) : getPreferredModel();
+    if (["codex", "claude", "opencode"].indexOf(provider) < 0) provider = "codex";
+    if (!appState.settings || typeof appState.settings !== "object") appState.settings = {};
+    if (!appState.settings.runtimeProviders || typeof appState.settings.runtimeProviders !== "object") appState.settings.runtimeProviders = {};
+    var current = getRuntimeProviderSettings(provider);
+    appState.settings.runtimeProviders[provider] = {
+      modelId: $("runtimeConfigModelInput") ? String($("runtimeConfigModelInput").value || "").trim() : current.modelId,
+      baseUrl: $("runtimeConfigBaseUrlInput") ? String($("runtimeConfigBaseUrlInput").value || "").trim() : current.baseUrl,
+      apiKey: $("runtimeConfigApiKeyInput") && String($("runtimeConfigApiKeyInput").value || "").trim()
+        ? String($("runtimeConfigApiKeyInput").value || "").trim()
+        : current.apiKey
+    };
+    setPreferredModel(provider, { skipSave: true });
+    if ($("modelSelect")) $("modelSelect").value = provider;
+    appState = normalizeState(appState);
+    if (!(options && options.skipSave)) saveAppState();
+    renderRuntimeConfigDrawer(provider);
+    renderShellUI();
+    return buildRuntimeProviderSnapshot(provider);
   }
 
   function getActiveSettingsSection() {
@@ -5940,6 +6098,7 @@
     if ($("includePreviewFramesInput")) $("includePreviewFramesInput").checked = attachmentPolicy.includePreviewFrames !== false;
     if ($("includeGeneratedImagesInput")) $("includeGeneratedImagesInput").checked = attachmentPolicy.includeGeneratedImages !== false;
     if ($("includeSkillPackagesInput")) $("includeSkillPackagesInput").checked = attachmentPolicy.includeSkillPackages !== false;
+    renderRuntimeConfigDrawer(getPreferredModel());
     if ($("detectBox") && appState.settings && appState.settings.lastDetection) renderDetection(appState.settings.lastDetection, { skipSave: true });
   }
 
@@ -6006,7 +6165,43 @@
         var model = String(this.getAttribute("data-model-option") || "codex");
         if ($("modelSelect")) $("modelSelect").value = model;
         saveGeneralSettingsFromUI({ skipSave: false });
-        runCurrentModelHealthCheck({ skipSave: false });
+        renderRuntimeConfigDrawer(model);
+      });
+    }
+    if ($("runtimeConfigToggleBtn") && $("runtimeConfigToggleBtn").getAttribute("data-ui-bound") !== "1") {
+      $("runtimeConfigToggleBtn").setAttribute("data-ui-bound", "1");
+      $("runtimeConfigToggleBtn").addEventListener("click", function () {
+        var drawer = $("runtimeConfigDrawer");
+        if (!drawer) return;
+        drawer.hidden = !drawer.hidden;
+        if (!drawer.hidden) renderRuntimeConfigDrawer(getPreferredModel());
+      });
+    }
+    if ($("runtimeConfigProviderSelect") && $("runtimeConfigProviderSelect").getAttribute("data-ui-bound") !== "1") {
+      $("runtimeConfigProviderSelect").setAttribute("data-ui-bound", "1");
+      $("runtimeConfigProviderSelect").addEventListener("change", function () {
+        renderRuntimeConfigDrawer(String(this.value || getPreferredModel()));
+      });
+    }
+    if ($("runtimeConfigSaveBtn") && $("runtimeConfigSaveBtn").getAttribute("data-ui-bound") !== "1") {
+      $("runtimeConfigSaveBtn").setAttribute("data-ui-bound", "1");
+      $("runtimeConfigSaveBtn").addEventListener("click", function () {
+        var snap = saveRuntimeProviderSettingsFromUI({ skipSave: false });
+        setOutput({
+          summaryText: "Runtime provider saved",
+          blocks: [{ type: "kv", title: "Runtime", entries: [
+            { label: "Provider", value: snap.provider },
+            { label: "Model", value: snap.modelId || "CLI default" },
+            { label: "Base URL", value: snap.effectiveBaseUrlMasked + " (" + snap.baseUrlSource + ")" },
+            { label: "API Key", value: snap.effectiveApiKeyMasked + " (" + snap.apiKeySource + ")" }
+          ] }]
+        });
+      });
+    }
+    if ($("runtimeConfigRefreshBtn") && $("runtimeConfigRefreshBtn").getAttribute("data-ui-bound") !== "1") {
+      $("runtimeConfigRefreshBtn").setAttribute("data-ui-bound", "1");
+      $("runtimeConfigRefreshBtn").addEventListener("click", function () {
+        renderRuntimeConfigDrawer($("runtimeConfigProviderSelect") ? $("runtimeConfigProviderSelect").value : getPreferredModel());
       });
     }
   }
@@ -6081,6 +6276,7 @@
     if ($("shellSkillCount")) $("shellSkillCount").textContent = String(getVisibleSkills().length);
     if ($("shellModelBadge")) $("shellModelBadge").textContent = getPreferredModel();
     renderModelHealth();
+    if ($("runtimeConfigDrawer") && !$("runtimeConfigDrawer").hidden) renderRuntimeConfigDrawer($("runtimeConfigProviderSelect") ? $("runtimeConfigProviderSelect").value : getPreferredModel());
     var modelButtons = document.querySelectorAll("[data-model-option]");
     for (var mi = 0; mi < modelButtons.length; mi++) {
       var isCurrentModel = String(modelButtons[mi].getAttribute("data-model-option") || "") === getPreferredModel();
@@ -8883,6 +9079,15 @@
   }
 
   function runCurrentModelHealthCheck(options) {
+    var now = Date.now();
+    var force = !!(options && options.force);
+    if (healthCheckInFlight) return healthCheckInFlight;
+    if (!force && healthCheckFinishedAt && now - healthCheckFinishedAt < 1500) {
+      var cachedModel = getCurrentHealthModel();
+      var cached = ensureHealthStore()[cachedModel];
+      if (cached) return Promise.resolve(cached);
+    }
+    healthCheckStartedAt = now;
     var model = getCurrentHealthModel();
     saveAndRenderHealth(model, {
       model: model,
@@ -8893,56 +9098,69 @@
       aeOk: false,
       mcpOk: false
     }, { skipSave: true });
-    var detection = detectLocalTools();
-    var localOk = modelRuntimeAvailable(model, detection);
-    if (!localOk) {
-      return Promise.resolve(saveAndRenderHealth(model, {
-        model: model,
-        status: "error",
-        label: "不通",
-        checkedAt: Date.now(),
-        localOk: false,
-        aeOk: false,
-        mcpOk: false,
-        error: "当前模型命令不可用，请先安装或修复 " + model + "。"
-      }, options));
-    }
-    var warning = getLastModelWarning(model);
-    return bridge.requireInit()
+    healthCheckInFlight = Promise.resolve()
       .then(function () {
-        return bridge.listLayers({ offset: 0, limit: 1 });
-      })
-      .then(function () {
-        return mcpServer.start();
-      })
-      .then(function (port) {
-        return saveAndRenderHealth(model, {
-          model: model,
-          status: warning ? "warning" : "healthy",
-          label: warning ? "需注意" : "健康",
-          checkedAt: Date.now(),
-          localOk: true,
-          aeOk: true,
-          mcpOk: true,
-          warning: warning,
-          detail: "MCP 服务已就绪：http://127.0.3.1:" + String(port) + "/mcp"
-        }, options);
-      })
-      .catch(function (err) {
-        var message = err && err.message ? err.message : String(err || "");
-        var status = warning ? "warning" : "error";
-        return saveAndRenderHealth(model, {
-          model: model,
-          status: status,
-          label: status === "warning" ? "需注意" : "不通",
-          checkedAt: Date.now(),
-          localOk: true,
-          aeOk: false,
-          mcpOk: false,
-          warning: warning,
-          error: message
-        }, options);
+        var detection = detectLocalTools();
+        var localOk = modelRuntimeAvailable(model, detection);
+        if (!localOk) {
+          return saveAndRenderHealth(model, {
+            model: model,
+            status: "error",
+            label: "不通",
+            checkedAt: Date.now(),
+            localOk: false,
+            aeOk: false,
+            mcpOk: false,
+            error: "当前模型命令不可用，请先安装或修复 " + model + "。"
+          }, options);
+        }
+        var warning = getLastModelWarning(model);
+        return bridge.requireInit()
+          .then(function () {
+            return bridge.listLayers({ offset: 0, limit: 1 });
+          })
+          .then(function () {
+            return mcpServer.start();
+          })
+          .then(function (port) {
+            return saveAndRenderHealth(model, {
+              model: model,
+              status: warning ? "warning" : "healthy",
+              label: warning ? "需注意" : "健康",
+              checkedAt: Date.now(),
+              localOk: true,
+              aeOk: true,
+              mcpOk: true,
+              warning: warning,
+              detail: "MCP 服务已就绪：http://127.0.3.1:" + String(port) + "/mcp"
+            }, options);
+          })
+          .catch(function (err) {
+            var message = err && err.message ? err.message : String(err || "");
+            var status = warning ? "warning" : "error";
+            return saveAndRenderHealth(model, {
+              model: model,
+              status: status,
+              label: status === "warning" ? "需注意" : "不通",
+              checkedAt: Date.now(),
+              localOk: true,
+              aeOk: false,
+              mcpOk: false,
+              warning: warning,
+              error: message
+            }, options);
+          });
       });
+    healthCheckInFlight = healthCheckInFlight.then(function (result) {
+        healthCheckFinishedAt = Date.now();
+        healthCheckInFlight = null;
+        return result;
+      }, function (err) {
+        healthCheckFinishedAt = Date.now();
+        healthCheckInFlight = null;
+        throw err;
+      });
+    return healthCheckInFlight;
   }
 
   function readUsageMetric(usage, keys) {
@@ -9552,6 +9770,7 @@
     var promptDelivery = "stdin";
     var mcpConfigPath = "";
     var spawnEnv = Object.assign({}, processObj && processObj.env ? processObj.env : {});
+    spawnEnv = applyRuntimeProviderEnv(agentId, spawnEnv);
     if (agentId === "claude") {
       args = []
         .concat(cmd.prefixArgs || [])
@@ -10278,7 +10497,8 @@
     var taskInputEl = $("taskInput");
     var task = taskInputEl ? String(taskInputEl.value || "").trim() : "";
     var model = $("modelSelect").value;
-    var modelId = model === "claude" ? "claude-sonnet-4-6" : (model === "opencode" ? "" : "gpt-5.4");
+    var providerSettings = getRuntimeProviderSettings(model);
+    var modelId = providerSettings.modelId || (model === "claude" ? "claude-sonnet-4-6" : (model === "opencode" ? "" : "gpt-5.4"));
     var finalFrames = null;
     var toolServerConfig = null;
     var promptText = "";
@@ -10845,14 +11065,14 @@
 
   bindButtonAction("detectBtn", function () {
     setStatus("??????...", "warn");
-    return runCurrentModelHealthCheck({ skipSave: false }).then(function () {
+    return runCurrentModelHealthCheck({ skipSave: false, force: true }).then(function () {
       return { __preserveOutput: true };
     });
   });
 
   bindButtonAction("healthCheckBtn", function () {
     setStatus("??????...", "warn");
-    return runCurrentModelHealthCheck({ skipSave: false }).then(function () {
+    return runCurrentModelHealthCheck({ skipSave: false, force: true }).then(function () {
       return { __preserveOutput: true };
     });
   });
@@ -12003,7 +12223,7 @@
 
   bindChangeHandler("modelSelect", function () {
     saveGeneralSettingsFromUI({ skipSave: false });
-    runCurrentModelHealthCheck({ skipSave: false });
+    renderRuntimeConfigDrawer(getPreferredModel());
   });
 
   bindButtonAction("saveGeneralSettingsBtn", function () {
@@ -12029,11 +12249,7 @@
   }, function () {
     refreshProjectBrainUI("UNSAVED_PROJECT");
   });
-  if (typeof setTimeout === "function" && $("modelHealthPill")) {
-    setTimeout(function () {
-      runCurrentModelHealthCheck({ skipSave: false });
-    }, 350);
-  }
+  if ($("modelHealthPill")) renderModelHealth();
   if (typeof window !== "undefined" && window.addEventListener) {
     window.addEventListener("focus", function () {
       syncAppStateFromDiskIfChanged();
