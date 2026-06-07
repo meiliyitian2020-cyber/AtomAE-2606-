@@ -486,3 +486,12 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.5_PROMPT_ENVELOPE.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.5"`, manifest `ExtensionBundleVersion="7.1.5"`, `exportAgentPromptEnvelope`, `promptEnvelopePath`, `promptEnvelopeJsonPath`, and `Agent prompt envelope exported`.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-07 17:40 - V7.1.6 run-scoped checkpoint evidence
+- Feature: Agent evidence gate now treats checkpoint evidence as run-scoped. Old session `activeId` no longer satisfies the checkpoint requirement for a new mutation-like run.
+- Feature: Evidence output now includes `Run checkpoint ids`, listing checkpoint ids observed from the current run's `run_extendscript` result.
+- Product direction: Makes the evidence gate harder to fool accidentally. A fast or incomplete run cannot borrow an old checkpoint and appear verified.
+- Safety boundary: This is evidence auditing only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.6_RUN_SCOPED_EVIDENCE.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.6"`, manifest `ExtensionBundleVersion="7.1.6"`, `checkpointIds`, `Run checkpoint ids`, and `hasCheckpoint = false`.
+- Status: developed, pending AE runtime verification.

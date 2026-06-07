@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.5";
+  var TAOATOM_VERSION = "V7.1.6";
 
   function $(id) {
     return document.getElementById(id);
@@ -9558,7 +9558,8 @@
     var hasInitialize = false;
     var hasRunScript = false;
     var hasPreview = !!(previewFrames && previewFrames.ok);
-    var hasCheckpoint = !!(session && session.checkpointState && session.checkpointState.activeId);
+    var hasCheckpoint = false;
+    var checkpointIds = {};
     for (var i = 0; i < events.length; i++) {
       var ev = events[i] || {};
       var type = String(ev.type || "");
@@ -9578,7 +9579,11 @@
           hasRunScript = true;
           var payload = detail.payload && typeof detail.payload === "object" ? detail.payload : {};
           var rawPayload = payload && payload.rawResult !== undefined ? payload.rawResult : payload;
-          if (rawPayload && typeof rawPayload === "object" && (rawPayload.checkpoint || rawPayload.preCheckpoint)) hasCheckpoint = true;
+          if (rawPayload && typeof rawPayload === "object" && (rawPayload.checkpoint || rawPayload.preCheckpoint)) {
+            hasCheckpoint = true;
+            if (rawPayload.checkpoint && rawPayload.checkpoint.id) checkpointIds[String(rawPayload.checkpoint.id || "")] = true;
+            if (rawPayload.preCheckpoint) checkpointIds[String(rawPayload.preCheckpoint || "")] = true;
+          }
         }
         if (name === "preview_frames") hasPreview = true;
       }
@@ -9601,6 +9606,7 @@
       hasInitialize: hasInitialize,
       hasRunScript: hasRunScript,
       hasCheckpoint: hasCheckpoint,
+      checkpointIds: Object.keys(checkpointIds).sort(),
       hasPreview: hasPreview,
       toolNames: Object.keys(names).sort(),
       issues: issues
@@ -9632,6 +9638,10 @@
         type: "code",
         title: "Observed tools",
         text: evidence && evidence.toolNames && evidence.toolNames.length ? evidence.toolNames.join("\n") : "-"
+      }, {
+        type: "code",
+        title: "Run checkpoint ids",
+        text: evidence && evidence.checkpointIds && evidence.checkpointIds.length ? evidence.checkpointIds.join("\n") : "-"
       }]
     };
   }
