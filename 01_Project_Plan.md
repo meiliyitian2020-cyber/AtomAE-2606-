@@ -412,3 +412,12 @@ docs/
 - [ ] 每个小版本留下检查清单文档。
 - [ ] 不覆盖旧分支。
 - [ ] 验证标准：任意小版本都能通过 git 回退，远程仓库保留对应分支。
+
+## 2026-06-08 V7.2.0 实机日志修复记录
+
+- [x] 已完成 @ 2026-06-08 11:50 - 根据 CEP 运行日志确认启动慢主要发生在 runtime 初始化前，直接证据为 Runtime logger initialized 到 Initializing AE bridge 之间约 13 秒空窗。
+- [x] 已完成 @ 2026-06-08 11:50 - 根据 CEP 状态目录确认 `.state/app-state.json` 膨胀到约 366MB，主要由 `revisionGraph`、tool 输出、preview frame data URL / base64 重复保存造成。
+- [x] 已完成 @ 2026-06-08 11:50 - 修复状态保存：消息、revisionGraph、meta 中的 data URL / base64 会被替换为省略标记，超长文本会截断并保留原始字符数提示。
+- [x] 已完成 @ 2026-06-08 11:50 - 修复 revisionGraph：快照只保留轻量消息，保留数量收敛到 18 个，避免每轮 Agent 输出被成倍复制。
+- [x] 已完成 @ 2026-06-08 11:50 - 修复健康检测：`healthCheckInFlight` 和短冷却时间按 Codex / Claude / OpenCode 分模型隔离，避免切换模型时复用旧模型检测结果。
+- [x] 已完成 @ 2026-06-08 11:50 - 检查清单落地：`docs/VALIDATION_V7.2.0_STATE_HEALTH_FIX.md`。

@@ -531,3 +531,15 @@
 - Impacted modules: `app.js`, `assets/main.js`, `assets/settings.js`, `assets/runtime-default-skills.js`, `assets/runtime-agent-recipes.js`, `assets/runtime-diagnostics-specs.js`, `assets/runtime-mcp-tool-list.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.9_APP_SPLIT_PHASE1.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, `node --check TaoAtom/assets/settings.js`, `node --check TaoAtom/assets/runtime-default-skills.js`, `node --check TaoAtom/assets/runtime-agent-recipes.js`, `node --check TaoAtom/assets/runtime-diagnostics-specs.js`, `node --check TaoAtom/assets/runtime-mcp-tool-list.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.9"`, manifest `ExtensionBundleVersion="7.1.9"`, and all runtime module hooks.
 - Status: developed, pending AE startup and Agent runtime verification.
+
+## 2026-06-08 11:50 - V7.2.0 state and health fix
+- Feature: State persistence now strips preview frame `data:image` URLs / base64 payloads from session messages, revision snapshots, and message metadata before writing `app-state.json`.
+- Feature: Long message and tool-result text is capped with a clear `[taoatom:state-truncated ...]` marker so the chat history remains readable without turning the state file into a binary archive.
+- Feature: `revisionGraph` snapshots are normalized to lightweight messages and trimmed to 18 retained revisions, preventing repeated Agent/tool output from multiplying across snapshots.
+- Feature: Model health checks now use per-model in-flight promises and per-model short cooldowns for Codex / Claude / OpenCode, so switching models no longer reuses another model's health run.
+- Operational fix: The deployed CEP copy is synced to V7.2.0, and the oversized deployed `.state/app-state.json` is backed up before compaction.
+- Product direction: Keeps the ordinary-user Agent surface responsive while preserving transcripts, preview image files, and prompt envelopes as separate evidence artifacts.
+- Safety boundary: This changes local state hygiene and runtime health caching only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.2.0_STATE_HEALTH_FIX.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.2.0"`, manifest `ExtensionBundleVersion="7.2.0"`, state compaction helpers, and per-model health in-flight state.
+- Status: developed, deployed to CEP for AE runtime verification.

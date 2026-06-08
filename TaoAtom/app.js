@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.9";
+  var TAOATOM_VERSION = "V7.2.0";
 
   function $(id) {
     return document.getElementById(id);
@@ -1369,9 +1369,8 @@
   var stateFileMtimeMs = 0;
   var settingsFileMtimeMs = 0;
   var historyRegistryFileMtimeMs = 0;
-  var healthCheckInFlight = null;
-  var healthCheckStartedAt = 0;
-  var healthCheckFinishedAt = 0;
+  var healthCheckInFlightByModel = {};
+  var healthCheckFinishedAtByModel = {};
   var LOCAL_DETECTION_CACHE_TTL_MS = 10 * 60 * 1000;
   var MODEL_HEALTH_CACHE_TTL_MS = 5 * 60 * 1000;
   var STATE_SYNC_INTERVAL_MS = 5000;
@@ -1487,6 +1486,38 @@
     return Array.isArray(value) ? value : [];
   }
 
+  var STATE_TEXT_LIMIT = 120000;
+  var STATE_REVISION_TEXT_LIMIT = 32000;
+  var STATE_REVISION_KEEP_COUNT = 18;
+
+  function compactTextForState(value, limit) {
+    var text = String(value || "");
+    if (!text) return "";
+    text = text.replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\r\n]+/gi, "[taoatom:data-url-omitted]");
+    text = text.replace(/"dataUrl"\s*:\s*"[^"]{2048,}"/gi, '"dataUrl":"[taoatom:data-url-omitted]"');
+    text = text.replace(/"overviewDataUrl"\s*:\s*"[^"]{2048,}"/gi, '"overviewDataUrl":"[taoatom:data-url-omitted]"');
+    var max = Math.max(4000, Number(limit || STATE_TEXT_LIMIT) || STATE_TEXT_LIMIT);
+    if (text.length <= max) return text;
+    return text.slice(0, max) + "\n\n[taoatom:state-truncated originalChars=" + String(text.length) + "]";
+  }
+
+  function compactMetaForState(value) {
+    var meta = value && typeof value === "object" ? value : {};
+    var out = {};
+    var keys = Object.keys(meta);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var item = meta[key];
+      if (typeof item === "string") out[key] = compactTextForState(item, 8000);
+      else if (typeof item === "number" || typeof item === "boolean" || item === null) out[key] = item;
+      else {
+        try { out[key] = compactTextForState(JSON.stringify(item), 12000); }
+        catch (_) { out[key] = "[taoatom:meta-omitted]"; }
+      }
+    }
+    return out;
+  }
+
   function createEmptyRevisionGraph() {
     return {
       nodes: {},
@@ -1501,8 +1532,10 @@
       sourceMessageId: String((meta && meta.sourceMessageId) || ""),
       command: String((meta && meta.command) || "send"),
       createdAt: Date.now(),
-      messages: cloneJSON(normalizeArray(messages)),
-      attachments: cloneJSON(normalizeArray(meta && meta.attachments))
+      messages: normalizeArray(messages).map(function (msg) {
+        return normalizeSessionMessage(msg, { revisionSnapshot: true });
+      }),
+      attachments: normalizeArray(meta && meta.attachments).map(normalizeStoredAttachment)
     };
   }
 
@@ -1573,7 +1606,7 @@
     });
     session.revisionGraph.nodes[node.id] = node;
     session.revisionGraph.headId = node.id;
-    session.revisionGraph = trimRevisionGraph(session.revisionGraph, 72);
+    session.revisionGraph = trimRevisionGraph(session.revisionGraph, STATE_REVISION_KEEP_COUNT);
     session.activeRevisionId = node.id;
     return node.id;
   }
@@ -1693,19 +1726,55 @@
     return out;
   }
 
-  function normalizeSessionMessage(value) {
-    var msg = value && typeof value === "object" ? cloneJSON(value) : {};
+  function normalizeSessionMessage(value, options) {
+    var msg = value && typeof value === "object" ? value : {};
     var role = String(msg.role || "user");
+    var textLimit = options && options.revisionSnapshot ? STATE_REVISION_TEXT_LIMIT : STATE_TEXT_LIMIT;
     return {
       id: String(msg.id || makeId("msg")),
       role: role,
       kind: String(msg.kind || (role === "tool" ? "tool_result" : "text")),
-      text: String(msg.text || ""),
+      text: compactTextForState(msg.text || "", textLimit),
       createdAt: Number(msg.createdAt || Date.now()) || Date.now(),
       toolName: String(msg.toolName || ""),
       attachmentRefs: normalizeArray(msg.attachmentRefs).map(function (id) { return String(id || ""); }).filter(Boolean),
-      meta: msg.meta && typeof msg.meta === "object" ? msg.meta : {}
+      meta: compactMetaForState(msg.meta)
     };
+  }
+
+  function normalizeRevisionGraph(value, fallbackMessages) {
+    var source = value && typeof value === "object" ? value : null;
+    if (!source || !source.nodes || typeof source.nodes !== "object" || !Object.keys(source.nodes).length) {
+      return createRevisionGraphFromMessages(fallbackMessages || [], { command: "seed" });
+    }
+    var graph = createEmptyRevisionGraph();
+    var ids = Object.keys(source.nodes || {});
+    ids.sort(function (a, b) {
+      var left = source.nodes[a] && source.nodes[a].createdAt ? Number(source.nodes[a].createdAt || 0) : 0;
+      var right = source.nodes[b] && source.nodes[b].createdAt ? Number(source.nodes[b].createdAt || 0) : 0;
+      return right - left;
+    });
+    var keep = {};
+    for (var i = 0; i < ids.length && i < STATE_REVISION_KEEP_COUNT; i++) keep[ids[i]] = true;
+    if (source.headId) keep[String(source.headId || "")] = true;
+    for (var j = 0; j < ids.length; j++) {
+      var id = ids[j];
+      if (!keep[id]) continue;
+      var node = source.nodes[id] && typeof source.nodes[id] === "object" ? source.nodes[id] : {};
+      graph.nodes[id] = {
+        id: String(node.id || id),
+        parentId: String(node.parentId || ""),
+        sourceMessageId: String(node.sourceMessageId || ""),
+        command: String(node.command || "send"),
+        createdAt: Number(node.createdAt || Date.now()) || Date.now(),
+        messages: normalizeArray(node.messages).map(function (msg) {
+          return normalizeSessionMessage(msg, { revisionSnapshot: true });
+        }),
+        attachments: normalizeArray(node.attachments).map(normalizeStoredAttachment)
+      };
+    }
+    graph.headId = graph.nodes[String(source.headId || "")] ? String(source.headId || "") : (Object.keys(graph.nodes)[0] || "");
+    return trimRevisionGraph(graph, STATE_REVISION_KEEP_COUNT);
   }
 
   function normalizeSkillAttachment(value, index) {
@@ -1738,12 +1807,9 @@
   }
 
   function normalizeSessionRecord(value) {
-    var session = value && typeof value === "object" ? cloneJSON(value) : {};
+    var session = value && typeof value === "object" ? value : {};
     var messages = normalizeArray(session.messages).map(normalizeSessionMessage);
-    var graph = session.revisionGraph && typeof session.revisionGraph === "object" ? cloneJSON(session.revisionGraph) : null;
-    if (!graph || !graph.nodes || !Object.keys(graph.nodes).length) {
-      graph = createRevisionGraphFromMessages(messages, { command: "seed" });
-    }
+    var graph = normalizeRevisionGraph(session.revisionGraph, messages);
     return {
       id: String(session.id || makeId("session")),
       title: String(session.title || "新会话").trim() || "新会话",
@@ -1806,7 +1872,7 @@
   }
 
   function normalizeState(raw) {
-    var next = raw && typeof raw === "object" ? cloneJSON(raw) : {};
+    var next = raw && typeof raw === "object" ? raw : {};
     if (!next || typeof next !== "object") next = {};
     if (!Array.isArray(next.sessions)) next.sessions = [];
     if (!Array.isArray(next.skills)) next.skills = [];
@@ -2006,8 +2072,9 @@
     if (!fs) return;
     try {
       ensureDirSync(getStateDir());
+      appState = normalizeState(appState);
       var statePath = getStateFilePath();
-      fs.writeFileSync(statePath, JSON.stringify(normalizeState(appState), null, 2), "utf8");
+      fs.writeFileSync(statePath, JSON.stringify(appState, null, 2), "utf8");
       stateFileMtimeMs = getFileMtimeMs(statePath);
       var settingsPath = getSettingsFilePath();
       var settingsPayload = buildSettingsPayload();
@@ -9147,17 +9214,16 @@
     var now = Date.now();
     var force = !!(options && options.force);
     var model = getCurrentHealthModel();
-    if (healthCheckInFlight) return healthCheckInFlight;
+    if (healthCheckInFlightByModel[model]) return healthCheckInFlightByModel[model];
     if (!force) {
       var fresh = getFreshModelHealth(model, MODEL_HEALTH_CACHE_TTL_MS);
       if (fresh) return Promise.resolve(fresh);
     }
-    if (!force && healthCheckFinishedAt && now - healthCheckFinishedAt < 1500) {
+    if (!force && healthCheckFinishedAtByModel[model] && now - healthCheckFinishedAtByModel[model] < 1500) {
       var cachedModel = model;
       var cached = ensureHealthStore()[cachedModel];
       if (cached) return Promise.resolve(cached);
     }
-    healthCheckStartedAt = now;
     saveAndRenderHealth(model, {
       model: model,
       status: "checking",
@@ -9167,7 +9233,7 @@
       aeOk: false,
       mcpOk: false
     }, { skipSave: true });
-    healthCheckInFlight = Promise.resolve()
+    healthCheckInFlightByModel[model] = Promise.resolve()
       .then(function () {
         var detection = getLocalToolsDetection({ force: force, ttlMs: LOCAL_DETECTION_CACHE_TTL_MS });
         var localOk = modelRuntimeAvailable(model, detection);
@@ -9220,16 +9286,16 @@
             }, options);
           });
       });
-    healthCheckInFlight = healthCheckInFlight.then(function (result) {
-        healthCheckFinishedAt = Date.now();
-        healthCheckInFlight = null;
+    healthCheckInFlightByModel[model] = healthCheckInFlightByModel[model].then(function (result) {
+        healthCheckFinishedAtByModel[model] = Date.now();
+        healthCheckInFlightByModel[model] = null;
         return result;
       }, function (err) {
-        healthCheckFinishedAt = Date.now();
-        healthCheckInFlight = null;
+        healthCheckFinishedAtByModel[model] = Date.now();
+        healthCheckInFlightByModel[model] = null;
         throw err;
       });
-    return healthCheckInFlight;
+    return healthCheckInFlightByModel[model];
   }
 
   function readUsageMetric(usage, keys) {
