@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.8";
+  var TAOATOM_VERSION = "V7.1.9";
 
   function $(id) {
     return document.getElementById(id);
@@ -3273,79 +3273,8 @@
   }
 
   function buildAeEditRecipe(kind) {
-    var recipe = String(kind || "").toLowerCase().trim();
-    var sections = {
-      text: [
-        "Text hierarchy recipe",
-        "- Inspect selected_layer_text or active_comp_text first.",
-        "- Use explicit layer ids whenever possible.",
-        "- In ExtendScript, read TextDocument through layer.property('Source Text').value.",
-        "- Modify fontSize, fillColor, justification, tracking, and source text only for target text layers.",
-        "- After run_extendscript, call selected_layer_text or active_comp_text and preview_frames."
-      ],
-      color: [
-        "Color edit recipe",
-        "- Inspect selected_layer_effects, selected_layer_summary, or property tree first.",
-        "- For text fill, update TextDocument.fillColor.",
-        "- For shape fills, locate ADBE Vector Graphic - Fill / ADBE Vector Fill Color.",
-        "- For solids or effects, target exact layer ids and property paths.",
-        "- Verify with preview_frames."
-      ],
-      shape: [
-        "Shape creation recipe",
-        "- Create shapes with comp.layers.addShape().",
-        "- Add vector group, path/rect/ellipse, fill/stroke, and transform values.",
-        "- Name generated layers clearly with TaoAtom prefix or user-facing purpose.",
-        "- Avoid deleting existing layers unless explicit ids are supplied.",
-        "- Verify with list_layers and preview_frames."
-      ],
-      effect: [
-        "Effect recipe",
-        "- Inspect existing effects with selected_layer_effects or active_comp_effects.",
-        "- Add effects with layer.property('ADBE Effect Parade').addProperty(matchName).",
-        "- Prefer AE match names and set only known properties.",
-        "- Log each added effect with $.writeln.",
-        "- Verify with selected_layer_effects and preview_frames."
-      ],
-      transform: [
-        "Transform recipe",
-        "- Inspect selected_layer_bounds, selected_layer_timing, and selected_layer_switches first.",
-        "- Use Position, Scale, Rotation, Opacity through ADBE Transform Group.",
-        "- Keep changes relative unless the user asks for exact coordinates.",
-        "- For multiple layers, compute layout from comp width/height and layer bounds.",
-        "- Verify with selected_layer_bounds and preview_frames."
-      ],
-      keyframes: [
-        "Keyframe recipe",
-        "- Inspect existing keyframes with selected_layer_keyframes or get_keyframes first.",
-        "- Use setValueAtTime only on explicit target properties.",
-        "- Preserve existing animation unless the user asks to replace it.",
-        "- Log time/value pairs with $.writeln.",
-        "- Verify with selected_layer_keyframes and preview_frames."
-      ],
-      selected: [
-        "Selected-layer scope recipe",
-        "- Start with list_selected_layers and selected_layer_summary.",
-        "- Never broaden scope from selected layers to all layers unless the user asks.",
-        "- Pass explicit layer ids into generated JSX and guard against missing ids.",
-        "- For destructive operations, run_extendscript requires confirmDestructive=true plus explicit ids.",
-        "- Verify selected-layer outputs after the edit."
-      ]
-    };
-    if (!recipe || !sections[recipe]) {
-      return [
-        "Available AE edit recipes",
-        "",
-        "- text",
-        "- color",
-        "- shape",
-        "- effect",
-        "- transform",
-        "- keyframes",
-        "- selected"
-      ].join("\n");
-    }
-    return sections[recipe].join("\n");
+    if (typeof window.TaoAtomBuildAeEditRecipe === "function") return window.TaoAtomBuildAeEditRecipe(kind);
+    return ["Available AE edit recipes", "", "- text", "- color", "- shape", "- effect", "- transform", "- keyframes", "- selected"].join("\n");
   }
 
   function buildConversationReplay(messages, attachments) {
@@ -3388,38 +3317,7 @@
   }
 
   function defaultTaoAtomSkills() {
-    return [
-      {
-        id: "builtin-project-organizer",
-        name: "项目整理",
-        description: "整理 AE 项目结构、命名、素材引用和合成层级，优先提出安全计划再执行。",
-        instructions: "先调用 initialize_session。读取 overview、folders、footage、missing、comps、layers。只在用户明确同意时执行整理修改。修改前创建 checkpoint，修改后输出差异并 preview。"
-      },
-      {
-        id: "builtin-text-layout",
-        name: "字幕/文本排版",
-        description: "处理文字图层层级、字号、位置、对齐、颜色和可读性。",
-        instructions: "先读取 active_comp_text、selected_layer_text 或 list_text_layers。优先处理用户选中的文本图层。修改文字、颜色、位置或动画时必须 run_extendscript，完成后 preview_frames。"
-      },
-      {
-        id: "builtin-layer-naming",
-        name: "图层命名规范",
-        description: "检查并改进图层、合成、素材命名的一致性。",
-        instructions: "先使用 naming diagnostics 和 list_layers。对重命名建议先列出映射表，只有用户确认后才执行。执行前 checkpoint，执行后输出 diff。"
-      },
-      {
-        id: "builtin-comp-diagnostics",
-        name: "合成诊断",
-        description: "分析当前合成的图层、表达式、关键帧、蒙版、父子级、音频和时间范围。",
-        instructions: "先 initialize_session，再按需调用 active_comp_*、selected_layer_*、get_expressions、get_keyframes。输出面向普通用户的诊断摘要和可操作建议。"
-      },
-      {
-        id: "builtin-render-preflight",
-        name: "渲染前检查",
-        description: "在渲染前检查缺失素材、表达式错误、渲染队列、时间范围、分辨率和隐藏风险。",
-        instructions: "读取 missing footage、expression errors、render queue、comp settings、work areas、duration、out-of-range layers。不要修改项目，除非用户明确要求修复某项。"
-      }
-    ];
+    return Array.isArray(window.TaoAtomDefaultSkills) ? cloneJSON(window.TaoAtomDefaultSkills) : [];
   }
 
   function ensureDefaultTaoAtomSkills() {
@@ -4212,105 +4110,23 @@
   }
 
   function buildDiagnosticToolSpecs() {
-    var limit = 1000;
-    return [
-      { id: "overview", label: "Overview", group: "core", run: function () { return bridge.projectOverview(); } },
-      { id: "layers", label: "Layers", group: "core", run: function () { return bridge.listLayers({ offset: 0, limit: 120 }); } },
-      { id: "fonts", label: "Fonts", group: "core", run: function () { return bridge.getFonts({ limit: limit }).then(function (result) { return enrichFontsWithCepFallback(result, { limit: limit }); }); } },
-      { id: "comps", label: "Comps", group: "core", run: function () { return bridge.listCompositions({ limit: limit }); } },
-      { id: "footage", label: "Footage", group: "core", run: function () { return bridge.listFootageItems({ limit: limit }); } },
-      { id: "missing_footage", label: "Missing", group: "core", run: function () { return bridge.listMissingFootage({ limit: limit }); } },
-      { id: "text_layers", label: "Text", group: "core", run: function () { return bridge.listTextLayers({ limit: limit }); } },
-      { id: "effects", label: "Effects", group: "core", run: function () { return bridge.listEffectUsage({ limit: limit }); } },
-      { id: "markers", label: "Markers", group: "core", run: function () { return bridge.listMarkers({ limit: limit }); } },
-      { id: "render_queue", label: "Render Queue", group: "core", run: function () { return bridge.listRenderQueue({}); } },
-      { id: "folders", label: "Folders", group: "core", run: function () { return bridge.listProjectFolders({}); } },
-      { id: "selection", label: "Selection", group: "core", run: function () { return bridge.listSelectedLayers({}); } },
-      { id: "stats", label: "Stats", group: "project", run: function () { return bridge.projectStats({}); } },
-      { id: "layer_types", label: "Layer Types", group: "project", run: function () { return bridge.layerTypeSummary({}); } },
-      { id: "precomps", label: "Precomps", group: "project", run: function () { return bridge.listPrecompUsage({ limit: limit }); } },
-      { id: "expr_errors", label: "Expr Errors", group: "project", run: function () { return bridge.listExpressionErrors({ limit: limit }); } },
-      { id: "disabled", label: "Disabled", group: "project", run: function () { return bridge.listDisabledLayers({}); } },
-      { id: "locked_shy", label: "Locked/Shy", group: "project", run: function () { return bridge.listLockedShyLayers({}); } },
-      { id: "three_d_scene", label: "3D Scene", group: "project", run: function () { return bridge.list3DLayersCamerasLights({}); } },
-      { id: "parent_matte", label: "Parent/Matte", group: "project", run: function () { return bridge.listParentingTrackMattes({}); } },
-      { id: "audio", label: "Audio", group: "project", run: function () { return bridge.listAudioLayers({}); } },
-      { id: "masks", label: "Masks", group: "project", run: function () { return bridge.listMasks({}); } },
-      { id: "nulls", label: "Nulls", group: "quality", run: function () { return bridge.listNullLayers({}); } },
-      { id: "adjustments", label: "Adjustments", group: "quality", run: function () { return bridge.listAdjustmentLayers({}); } },
-      { id: "guides", label: "Guides", group: "quality", run: function () { return bridge.listGuideLayers({}); } },
-      { id: "time_stretch", label: "Time Stretch", group: "quality", run: function () { return bridge.listTimeStretchedLayers({}); } },
-      { id: "blend_modes", label: "Blend Modes", group: "quality", run: function () { return bridge.listBlendModes({}); } },
-      { id: "labels", label: "Labels", group: "quality", run: function () { return bridge.listLabelColors({}); } },
-      { id: "motion_blur", label: "Motion Blur", group: "quality", run: function () { return bridge.listMotionBlurLayers({}); } },
-      { id: "collapse", label: "Collapse", group: "quality", run: function () { return bridge.listCollapseTransforms({}); } },
-      { id: "comments", label: "Comments", group: "quality", run: function () { return bridge.listLayerComments({}); } },
-      { id: "paths", label: "Paths", group: "quality", run: function () { return bridge.listProjectPaths({ limit: limit }); } },
-      { id: "usage", label: "Usage", group: "footage", run: function () { return bridge.listFootageUsage({ limit: limit }); } },
-      { id: "unused", label: "Unused", group: "footage", run: function () { return bridge.listUnusedFootage({}); } },
-      { id: "duplicate_paths", label: "Duplicates", group: "footage", run: function () { return bridge.listDuplicateFootagePaths({}); } },
-      { id: "proxies", label: "Proxies", group: "footage", run: function () { return bridge.listProxyFootage({}); } },
-      { id: "sequences", label: "Sequences", group: "footage", run: function () { return bridge.listImageSequences({}); } },
-      { id: "alpha", label: "Alpha", group: "footage", run: function () { return bridge.listFootageAlpha({}); } },
-      { id: "comp_deps", label: "Comp Deps", group: "dependency", run: function () { return bridge.listCompDependencies({}); } },
-      { id: "consumers", label: "Consumers", group: "dependency", run: function () { return bridge.listCompConsumers({}); } },
-      { id: "sources", label: "Sources", group: "dependency", run: function () { return bridge.listLayerSources({ limit: limit }); } },
-      { id: "solids", label: "Solids", group: "dependency", run: function () { return bridge.listSolids({}); } },
-      { id: "comp_settings", label: "Comp Settings", group: "timeline", run: function () { return bridge.listCompSettings({ limit: limit }); } },
-      { id: "work_areas", label: "Work Areas", group: "timeline", run: function () { return bridge.listWorkAreas({}); } },
-      { id: "timing", label: "Timing", group: "timeline", run: function () { return bridge.listLayerTiming({ limit: limit }); } },
-      { id: "out_range", label: "Out Range", group: "timeline", run: function () { return bridge.listOutOfRangeLayers({}); } },
-      { id: "time_remap", label: "Time Remap", group: "timeline", run: function () { return bridge.listTimeRemapLayers({}); } },
-      { id: "fps", label: "FPS", group: "timeline", run: function () { return bridge.listFrameRateSummary({}); } },
-      { id: "resolutions", label: "Resolutions", group: "timeline", run: function () { return bridge.listResolutionSummary({}); } },
-      { id: "durations", label: "Durations", group: "timeline", run: function () { return bridge.listDurationSummary({}); } },
-      { id: "nested_timing", label: "Nested Timing", group: "timeline", run: function () { return bridge.listNestedCompTiming({}); } },
-      { id: "bounds", label: "Bounds", group: "timeline", run: function () { return bridge.listLayerBounds({ limit: limit }); } },
-      { id: "active_settings", label: "Active Settings", group: "active", run: function () { return bridge.activeCompSettings({}); } },
-      { id: "active_work", label: "Active Work", group: "active", run: function () { return bridge.activeCompWorkArea({}); } },
-      { id: "active_timing", label: "Active Timing", group: "active", run: function () { return bridge.activeCompLayerTiming({}); } },
-      { id: "active_switches", label: "Active Switches", group: "active", run: function () { return bridge.activeCompLayerSwitches({}); } },
-      { id: "active_fx", label: "Active FX", group: "active", run: function () { return bridge.activeCompEffects({}); } },
-      { id: "active_expr", label: "Active Expr", group: "active", run: function () { return bridge.activeCompExpressions({}); } },
-      { id: "active_text", label: "Active Text", group: "active", run: function () { return bridge.activeCompText({}); } },
-      { id: "active_masks", label: "Active Masks", group: "active", run: function () { return bridge.activeCompMasks({}); } },
-      { id: "active_sources", label: "Active Sources", group: "active", run: function () { return bridge.activeCompSources({}); } },
-      { id: "active_bounds", label: "Active Bounds", group: "active", run: function () { return bridge.activeCompBounds({}); } },
-      { id: "selected_summary", label: "Sel Summary", group: "selected", run: function () { return bridge.selectedLayerSummary({}); } },
-      { id: "selected_timing", label: "Sel Timing", group: "selected", run: function () { return bridge.selectedLayerTiming({}); } },
-      { id: "selected_switches", label: "Sel Switches", group: "selected", run: function () { return bridge.selectedLayerSwitches({}); } },
-      { id: "selected_fx", label: "Sel FX", group: "selected", run: function () { return bridge.selectedLayerEffects({}); } },
-      { id: "selected_expr", label: "Sel Expr", group: "selected", run: function () { return bridge.selectedLayerExpressions({}); } },
-      { id: "selected_text", label: "Sel Text", group: "selected", run: function () { return bridge.selectedLayerText({}); } },
-      { id: "selected_masks", label: "Sel Masks", group: "selected", run: function () { return bridge.selectedLayerMasks({}); } },
-      { id: "selected_sources", label: "Sel Sources", group: "selected", run: function () { return bridge.selectedLayerSources({}); } },
-      { id: "selected_bounds", label: "Sel Bounds", group: "selected", run: function () { return bridge.selectedLayerBounds({}); } },
-      { id: "selected_keys", label: "Sel Keys", group: "selected", run: function () { return bridge.selectedLayerKeyframes({}); } },
-      { id: "dup_comps", label: "Dup Comps", group: "naming", run: function () { return bridge.listDuplicateCompNames({}); } },
-      { id: "dup_footage", label: "Dup Footage", group: "naming", run: function () { return bridge.listDuplicateFootageNames({}); } },
-      { id: "dup_layers", label: "Dup Layers", group: "naming", run: function () { return bridge.listDuplicateLayerNames({}); } },
-      { id: "long_items", label: "Long Items", group: "naming", run: function () { return bridge.listLongItemNames({ maxLength: 60 }); } },
-      { id: "long_layers", label: "Long Layers", group: "naming", run: function () { return bridge.listLongLayerNames({ maxLength: 60 }); } },
-      { id: "non_ascii", label: "Non-ASCII", group: "naming", run: function () { return bridge.listNonAsciiNames({}); } },
-      { id: "empty_names", label: "Empty Names", group: "naming", run: function () { return bridge.listEmptyNameItems({}); } },
-      { id: "unused_comps", label: "Unused Comps", group: "naming", run: function () { return bridge.listUnusedComps({}); } },
-      { id: "single_layer", label: "Single Layer", group: "naming", run: function () { return bridge.listSingleLayerComps({}); } },
-      { id: "name_summary", label: "Name Summary", group: "naming", run: function () { return bridge.listNameSummary({}); } },
-      { id: "expressions", label: "Expressions", group: "inspect", run: function () { return bridge.getExpressions({ limit: limit }); } },
-      { id: "property_tree", label: "Tree", group: "inspect", run: function () { return bridge.scanPropertyTree({ depth: 3, limit: 160 }); } },
-      { id: "properties", label: "Props", group: "inspect", run: function () { return bridge.getProperties({ limit: 200 }); } },
-      { id: "keyframes", label: "Keyframes", group: "inspect", run: function () { return bridge.getKeyframes({ limit: limit }); } },
-      { id: "tool_health", label: "Tool Health", group: "panel", run: function () { return Promise.resolve(panelToolHealthText()); } },
-      { id: "duplicate_ids", label: "Duplicate IDs", group: "panel", run: function () { return Promise.resolve(duplicateIdsText()); } },
-      { id: "missing_handlers", label: "Missing Handlers", group: "panel", run: function () { return Promise.resolve(missingHandlersText()); } },
-      { id: "hidden_tools", label: "Hidden Tools", group: "panel", run: function () { return Promise.resolve(hiddenToolsText()); } },
-      { id: "tag_summary", label: "Tag Summary", group: "panel", run: function () { return Promise.resolve(tagSummaryText()); } },
-      { id: "output_health", label: "Output Health", group: "panel", run: function () { return Promise.resolve(outputHealthText()); } },
-      { id: "cep_node", label: "CEP Node", group: "panel", run: function () { return Promise.resolve(cepNodeHealthText()); } },
-      { id: "bridge_state", label: "Bridge State", group: "panel", run: function () { return Promise.resolve(bridgeStateText()); } },
-      { id: "export_dir", label: "Export Dir", group: "panel", run: function () { return Promise.resolve(exportDirText()); } },
-      { id: "panel_version", label: "Panel Version", group: "panel", run: function () { return Promise.resolve(panelVersionText()); } }
-    ];
+    if (typeof window.TaoAtomBuildDiagnosticToolSpecs === "function") {
+      return window.TaoAtomBuildDiagnosticToolSpecs({
+        bridge: bridge,
+        enrichFontsWithCepFallback: enrichFontsWithCepFallback,
+        panelToolHealthText: panelToolHealthText,
+        duplicateIdsText: duplicateIdsText,
+        missingHandlersText: missingHandlersText,
+        hiddenToolsText: hiddenToolsText,
+        tagSummaryText: tagSummaryText,
+        outputHealthText: outputHealthText,
+        cepNodeHealthText: cepNodeHealthText,
+        bridgeStateText: bridgeStateText,
+        exportDirText: exportDirText,
+        panelVersionText: panelVersionText
+      });
+    }
+    return [];
   }
 
   function buildDiagnosticTextReport(report) {
@@ -8094,112 +7910,8 @@
   };
 
   MCPServer.prototype.buildToolList = function () {
-    return [
-      { name: "initialize_session", description: "START HERE IN A NEW AFTER EFFECTS SESSION. Returns the same TaoAtom instructions, active comp context, skills, checkpoint state, and project context used by integrated chat mode.", inputSchema: { type: "object", properties: { include: { type: "array", items: { type: "string" } } } } },
-      { name: "get_ae_edit_recipe", description: "Read-only AE editing recipes for common natural-language mutation tasks before writing ExtendScript.", inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["text", "color", "shape", "effect", "transform", "keyframes", "selected"] } } } },
-      { name: "project_overview", description: "Project-level inventory of comps and items.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_layers", description: "List layers for a comp. Defaults to the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
-      { name: "list_compositions", description: "Read-only list of all project compositions.", inputSchema: { type: "object", properties: { offset: { type: "number" }, limit: { type: "number" } } } },
-      { name: "list_footage", description: "Read-only list of footage items and paths.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_missing_footage", description: "Read-only list of missing footage items.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_text_layers", description: "Read-only list of text layers across comps.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_effect_usage", description: "Read-only list of layers using effects.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_markers", description: "Read-only list of comp and layer markers.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_render_queue", description: "Read-only render queue summary.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_project_folders", description: "Read-only list of project folders.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_selected_layers", description: "Read-only list of selected layers in active comp.", inputSchema: { type: "object", properties: {} } },
-      { name: "selected_edit_context", description: "Read-only aggregated context for natural-language edits targeting currently selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "project_stats", description: "Read-only project totals for items, layers, effects, expressions, keyframes, and masks.", inputSchema: { type: "object", properties: {} } },
-      { name: "layer_type_summary", description: "Read-only count of AE layer types across all comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_precomp_usage", description: "Read-only list of precomp layers and their source comps.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_expression_errors", description: "Read-only scan for properties with expression errors.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_disabled_layers", description: "Read-only list of disabled layers across comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_locked_shy_layers", description: "Read-only list of locked or shy layers across comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_3d_scene_layers", description: "Read-only list of 3D layers, cameras, and lights.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_parenting_track_mattes", description: "Read-only list of layer parenting and track matte relationships.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_audio_layers", description: "Read-only list of layers with audio.", inputSchema: { type: "object", properties: {} } },
-      { name: "analyze_audio_layers", description: "Read-only Agent-facing audio inventory summary for AE layers and footage that expose audio.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_masks", description: "Read-only list of layers with masks.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_null_layers", description: "Read-only list of null layers across comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_adjustment_layers", description: "Read-only list of adjustment layers across comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_guide_layers", description: "Read-only list of guide layers across comps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_time_stretched_layers", description: "Read-only list of layers with non-100 percent time stretch.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_blend_modes", description: "Read-only blend mode summary and non-normal blend layer list.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_label_colors", description: "Read-only layer label color summary and labeled layer list.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_motion_blur_layers", description: "Read-only list of layers with motion blur enabled.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_collapse_transforms", description: "Read-only list of layers with collapse transformations enabled.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_layer_comments", description: "Read-only list of layers with comments.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_project_paths", description: "Read-only list of current project path and footage source paths.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_footage_usage", description: "Read-only usage count for each footage item.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_unused_footage", description: "Read-only list of footage items with no layer usage.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_duplicate_footage_paths", description: "Read-only list of duplicate footage source paths.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_proxy_footage", description: "Read-only list of footage items using proxies.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_image_sequences", description: "Read-only list of image sequence candidates.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_footage_alpha", description: "Read-only list of footage alpha interpretation metadata.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_comp_dependencies", description: "Read-only comp-to-precomp dependency edges.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_comp_consumers", description: "Read-only list of downstream comps consuming each source comp.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_layer_sources", description: "Read-only list of layer source items.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_solids", description: "Read-only list of solid footage items.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_comp_settings", description: "Read-only list of comp dimensions, duration, fps, pixel aspect, and renderer.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_work_areas", description: "Read-only list of comp work area ranges.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_layer_timing", description: "Read-only list of layer start, in/out, and stretch values.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "list_out_of_range_layers", description: "Read-only list of layers extending beyond comp timing bounds.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_time_remap_layers", description: "Read-only list of time-remapped layers.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_frame_rate_summary", description: "Read-only summary of comp frame rates.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_resolution_summary", description: "Read-only summary of comp resolutions.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_duration_summary", description: "Read-only list of comp durations and frame counts.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_nested_comp_timing", description: "Read-only list of precomp layer timing vs source duration.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_layer_bounds", description: "Read-only sourceRectAtTime bounds for layers that expose bounds.", inputSchema: { type: "object", properties: { limit: { type: "number" } } } },
-      { name: "active_comp_settings", description: "Read-only settings for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_work_area", description: "Read-only work area for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_layer_timing", description: "Read-only layer timing for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_layer_switches", description: "Read-only layer switch states for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_effects", description: "Read-only effect list for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_expressions", description: "Read-only expressions for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_text", description: "Read-only text layers for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_masks", description: "Read-only masks for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_sources", description: "Read-only layer sources for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "active_comp_bounds", description: "Read-only sourceRectAtTime bounds for the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_summary", description: "Read-only summary for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_timing", description: "Read-only timing for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_switches", description: "Read-only switch states for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_effects", description: "Read-only effects for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_expressions", description: "Read-only expressions for selected layers in the active comp.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_text", description: "Read-only text documents for selected text layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_masks", description: "Read-only mask counts for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_sources", description: "Read-only source items for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_bounds", description: "Read-only sourceRectAtTime bounds for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "selected_layer_keyframes", description: "Read-only keyframe scan for selected layers.", inputSchema: { type: "object", properties: { compId: { type: "number" } } } },
-      { name: "list_duplicate_comp_names", description: "Read-only duplicate composition name report.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_duplicate_footage_names", description: "Read-only duplicate footage name report.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_duplicate_layer_names", description: "Read-only duplicate layer names within each comp.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_long_item_names", description: "Read-only project item names longer than maxLength.", inputSchema: { type: "object", properties: { maxLength: { type: "number" } } } },
-      { name: "list_long_layer_names", description: "Read-only layer names longer than maxLength.", inputSchema: { type: "object", properties: { maxLength: { type: "number" } } } },
-      { name: "list_non_ascii_names", description: "Read-only project item and layer names containing non-ASCII characters.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_empty_names", description: "Read-only project item and layer names that are empty or whitespace.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_unused_comps", description: "Read-only comps not used as precomps.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_single_layer_comps", description: "Read-only comps with zero or one layer.", inputSchema: { type: "object", properties: {} } },
-      { name: "list_name_summary", description: "Read-only naming hygiene summary.", inputSchema: { type: "object", properties: {} } },
-      { name: "get_expressions", description: "Read expression source in a comp. Supports layerIds filtering and property narrowing.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, prop: { type: "string" } } } },
-      { name: "scan_property_tree", description: "Incremental property tree explorer. Use path, query, depth, offset, limit, and layerIds to inspect only what you need.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, path: { type: "string" }, query: { type: "string" }, depth: { type: "number" }, offset: { type: "number" }, limit: { type: "number" } } } },
-      { name: "get_properties", description: "Fetch property values once path is known.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, query: { type: "string" }, path: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } } } },
-      { name: "inspect_property_capabilities", description: "Inspect mutability and range constraints for a property path.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, path: { type: "string" } }, required: ["path"] } },
-      { name: "get_keyframes", description: "Scan animated properties or inspect a property path in detail.", inputSchema: { type: "object", properties: { compId: { type: "number" }, layerId: { type: "number" }, layerIds: { type: "array", items: { type: "number" } }, prop: { type: "string" }, path: { type: "string" } } } },
-      { name: "search_project", description: "Find layers by name across all comps.", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } },
-      { name: "preview_frames", description: "Render comp preview. Call with no args for a conservative overview. Use times/range/count to focus, diff=true to compare two frames, and roi to crop.", inputSchema: { type: "object", properties: { compId: { type: "number" }, times: { type: "array", items: { type: "number" } }, count: { type: "number" }, range: { type: "array", items: { type: "number" } }, diff: { type: "boolean" }, roi: { type: "array", items: { type: "number" }, minItems: 4, maxItems: 4 }, useCurrentTime: { type: "boolean" }, maxWidth: { type: "number" }, allowUpscale: { type: "boolean" } } } },
-      { name: "run_extendscript", description: "Execute ExtendScript in AE with checkpoint, diff, diagnostics, and default post-run preview evidence. Destructive removal requires confirmDestructive=true plus explicit targetLayerIds or targetItemIds.", inputSchema: { type: "object", properties: { code: { type: "string" }, undoGroupName: { type: "string" }, checkpointLabel: { type: "string" }, intentSummary: { type: "string" }, targetLayerIds: { type: "array", items: { type: "number" } }, targetItemIds: { type: "array", items: { type: "number" } }, confirmDestructive: { type: "boolean" }, previewAfter: { type: "boolean" }, previewArgs: { type: "object" } }, required: ["code"] } },
-      { name: "list_checkpoints", description: "List recent checkpoints in newest-first order.", inputSchema: { type: "object", properties: { limit: { type: "number" }, offset: { type: "number" }, query: { type: "string" } } } },
-      { name: "prune_checkpoints", description: "Delete explicitly selected checkpoints by id. Never call without user-visible checkpoint ids.", inputSchema: { type: "object", properties: { checkpointIds: { type: "array", items: { type: "string" } } }, required: ["checkpointIds"] } },
-      { name: "revert_checkpoint", description: "Revert to a prior checkpoint.", inputSchema: { type: "object", properties: { checkpointId: { type: "string" }, branchBeforeRevert: { type: "boolean" } }, required: ["checkpointId"] } },
-      { name: "create_skill", description: "Save a reusable local TaoAtom skill.", inputSchema: { type: "object", properties: { name: { type: "string" }, description: { type: "string" }, instructions: { type: "string" }, overwrite: { type: "boolean" }, scope: { type: "string", enum: ["global", "project"] }, attachments: { type: "array", items: { type: "object", properties: { description: { type: "string" }, code: { type: "string" } }, required: ["code"] } } }, required: ["name", "description", "instructions"] } },
-      { name: "edit_skill", description: "Edit a saved local skill by id.", inputSchema: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, description: { type: "string" }, instructions: { type: "string" }, attachments: { type: "array", items: { type: "object", properties: { description: { type: "string" }, code: { type: "string" } }, required: ["code"] } } }, required: ["id"] } },
-      { name: "use_skill", description: "Load a saved local skill by id or query.", inputSchema: { type: "object", properties: { id: { type: "string" }, query: { type: "string" } } } },
-      { name: "save_custom_panel_schema", description: "Save a simple custom panel schema for a CEP custom panel slot.", inputSchema: { type: "object", properties: { slot: { type: "number" }, title: { type: "string" }, body: { type: "string" }, actions: { type: "array", items: { type: "object", properties: { id: { type: "string" }, label: { type: "string" }, command: { type: "string" }, args: { type: "object" } } } } }, required: ["slot", "title"] } },
-      { name: "list_custom_panels", description: "List saved TaoAtom custom panel schemas for CEP slots.", inputSchema: { type: "object", properties: {} } },
-      { name: "open_custom_panel_slot", description: "Open a registered TaoAtom custom panel slot after saving its schema.", inputSchema: { type: "object", properties: { slot: { type: "number" } }, required: ["slot"] } },
-      { name: "import_local_assets", description: "Import explicit local image, audio, video, or other AE-supported asset files into a TaoAtom project folder.", inputSchema: { type: "object", properties: { path: { type: "string" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, kind: { type: "string" } }, required: ["path"] } }, folderName: { type: "string" } } } },
-      { name: "generate_image", description: "Generate images via OpenRouter, save them to disk, and auto-import them into a TaoAtom folder in the AE project panel. Same-shot variations use count; different shots use prompts[]. Max 8 images total per call.", inputSchema: { type: "object", properties: { prompt: { type: "string", description: "Single-shot image prompt." }, aspect_ratio: { type: "string", description: "Requested aspect ratio such as 1:1, 16:9, or 9:16." }, count: { type: "number", description: "Variations for the same prompt (default 1, max 8)." }, prompts: { type: "array", description: "Multi-shot generation array.", items: { type: "object", properties: { prompt: { type: "string" }, p: { type: "string" }, aspect_ratio: { type: "string" }, count: { type: "number" } } } } } } }
-    ];
+    if (typeof window.TaoAtomBuildMcpToolList === "function") return window.TaoAtomBuildMcpToolList();
+    return [];
   };
 
   MCPServer.prototype.wrapText = function (text) {

@@ -360,6 +360,8 @@ docs/
 - [x] 已完成 @ 2026-06-07 17:40 - V7.1.6 evidence gate 的 checkpoint 判断改为 run-scoped，只认本轮工具结果产生的 checkpoint id。
 - [x] 已完成 @ 2026-06-08 10:20 - V7.1.7 梳理并优化健康检测热路径：健康状态 5 分钟缓存、本地 runtime 探测 10 分钟缓存，发送 Agent 消息时若当前模型已健康则不再重复检测。
 - [x] 已完成 @ 2026-06-08 10:45 - V7.1.8 首屏加载优化：`main.js` / `settings.js` 先渲染界面，再通过 idle/下一帧延迟加载臃肿的 `app.js` runtime，避免首屏被主脚本解析阻塞。
+- [x] 已完成 @ 2026-06-08 11:15 - V7.1.9 首轮源码级拆分：内置 skills、AE edit recipes、Project Audit diagnostic specs、MCP tool schema list 从 `app.js` 迁出到 `assets/runtime-*.js`。
+- [ ] 继续拆分 `app.js` 中的 MCP handler、Agent runner、DevTools diagnostics handlers、Checkpoint/Preview/Skills 等闭包强依赖模块。
 - [x] 已完成 @ 2026-06-07 13:20 - 补齐 Claude / OpenCode MCP 配置。
 - [x] 已完成 @ 2026-06-07 13:20 - 统一健康检测和错误提示。
 - [x] 已完成 @ 2026-06-07 15:20 - V7.0.9 健康检测改为手动优先，增加 in-flight 单飞锁和短冷却，取消启动/切换模型自动反复检测。
@@ -403,6 +405,7 @@ docs/
 - [x] 已完成 @ 2026-06-07 17:40 - V7.1.6 检查清单落地：`docs/VALIDATION_V7.1.6_RUN_SCOPED_EVIDENCE.md`。
 - [x] 已完成 @ 2026-06-08 10:20 - V7.1.7 检查清单落地：`docs/VALIDATION_V7.1.7_HEALTH_PERFORMANCE.md`。
 - [x] 已完成 @ 2026-06-08 10:45 - V7.1.8 检查清单落地：`docs/VALIDATION_V7.1.8_BOOTSTRAP_LOAD.md`。
+- [x] 已完成 @ 2026-06-08 11:15 - V7.1.9 检查清单落地：`docs/VALIDATION_V7.1.9_APP_SPLIT_PHASE1.md`。
 - [ ] 每个小版本本地 git commit。
 - [ ] 每个小版本新建版本分支。
 - [ ] 每个小版本推送远程分支。

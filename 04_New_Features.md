@@ -518,3 +518,16 @@
 - Impacted modules: `assets/main.js`, `assets/settings.js`, `assets/main.css`, `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.8_BOOTSTRAP_LOAD.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, `node --check TaoAtom/assets/settings.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.8"`, manifest `ExtensionBundleVersion="7.1.8"`, `scheduleAppScriptLoad`, `requestIdleCallback`, `data-runtime-state`, `__TAOATOM_APP_LOADING__`, `is-idle`, and `未检测`.
 - Status: developed, pending AE startup performance verification.
+
+## 2026-06-08 11:15 - V7.1.9 app split phase 1
+- Feature: Extracted static built-in skills to `assets/runtime-default-skills.js`.
+- Feature: Extracted AE edit recipes to `assets/runtime-agent-recipes.js`.
+- Feature: Extracted Project Audit diagnostic tool specs to `assets/runtime-diagnostics-specs.js`.
+- Feature: Extracted MCP tool schema list to `assets/runtime-mcp-tool-list.js`.
+- Feature: `assets/main.js` and `assets/settings.js` now load these runtime modules before `app.js`.
+- Product direction: Reduces main runtime parse cost and creates clear seams for future module extraction without changing the ordinary-user Agent surface.
+- Size note: `app.js` changed from about `594,840` bytes / `11,854` lines before split work to about `555,945` bytes / `11,566` lines after this phase.
+- Safety boundary: This is source organization and load order only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `assets/main.js`, `assets/settings.js`, `assets/runtime-default-skills.js`, `assets/runtime-agent-recipes.js`, `assets/runtime-diagnostics-specs.js`, `assets/runtime-mcp-tool-list.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.9_APP_SPLIT_PHASE1.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, `node --check TaoAtom/assets/settings.js`, `node --check TaoAtom/assets/runtime-default-skills.js`, `node --check TaoAtom/assets/runtime-agent-recipes.js`, `node --check TaoAtom/assets/runtime-diagnostics-specs.js`, `node --check TaoAtom/assets/runtime-mcp-tool-list.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.9"`, manifest `ExtensionBundleVersion="7.1.9"`, and all runtime module hooks.
+- Status: developed, pending AE startup and Agent runtime verification.

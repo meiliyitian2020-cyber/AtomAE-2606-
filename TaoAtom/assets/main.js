@@ -14,25 +14,38 @@
     document.head.appendChild(link);
   }
 
+  function loadScript(src, onload, onerror) {
+    var script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = onload || null;
+    script.onerror = onerror || null;
+    document.body.appendChild(script);
+  }
+
   function loadAppScript() {
     if (window.__TAOATOM_APP_LOADING__) return;
     window.__TAOATOM_APP_LOADING__ = true;
     document.body.setAttribute("data-runtime-state", "loading");
     var statusPill = document.getElementById("shellStatusPill");
     if (statusPill) statusPill.textContent = "Loading runtime";
-    var script = document.createElement("script");
-    script.src = resolveUrl("../app.js");
-    script.async = true;
-    script.onload = function () {
-      document.body.setAttribute("data-runtime-state", "ready");
-      window.__TAOATOM_APP_READY__ = true;
-      if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
-    };
-    script.onerror = function () {
+    function fail() {
       document.body.setAttribute("data-runtime-state", "error");
       if (statusPill) statusPill.textContent = "Runtime load failed";
-    };
-    document.body.appendChild(script);
+    }
+    loadScript(resolveUrl("./runtime-default-skills.js"), function () {
+      loadScript(resolveUrl("./runtime-agent-recipes.js"), function () {
+        loadScript(resolveUrl("./runtime-diagnostics-specs.js"), function () {
+          loadScript(resolveUrl("./runtime-mcp-tool-list.js"), function () {
+            loadScript(resolveUrl("../app.js"), function () {
+              document.body.setAttribute("data-runtime-state", "ready");
+              window.__TAOATOM_APP_READY__ = true;
+              if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
+            }, fail);
+          }, fail);
+        }, fail);
+      }, fail);
+    }, fail);
   }
 
   function scheduleAppScriptLoad() {
