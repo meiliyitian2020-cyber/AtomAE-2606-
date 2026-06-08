@@ -543,3 +543,13 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.2.0_STATE_HEALTH_FIX.md`.
 - Local verification: `node --check TaoAtom/app.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.2.0"`, manifest `ExtensionBundleVersion="7.2.0"`, state compaction helpers, and per-model health in-flight state.
 - Status: developed, deployed to CEP for AE runtime verification.
+
+## 2026-06-08 12:05 - V7.2.1 Codex config compatibility
+- Fix: Codex Agent runs now use a per-session managed `CODEX_HOME` copied from the user's `.codex` directory.
+- Fix: The managed config copy removes the incompatible `service_tier = "default"` line that makes Codex CLI `0.118.0` fail before running.
+- Feature: Managed Codex home copies `auth.json`, `.codex-global-state.json`, `models_cache.json`, and `version.json`, so TaoAtom keeps using the user's current Codex login/context without mutating the global config file.
+- Product direction: Health checks and real sends now align better: a healthy Codex CLI should not fail just because the panel inherited an older config field.
+- Safety boundary: This is local runtime compatibility only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.2.1_CODEX_CONFIG_COMPAT.md`.
+- Local verification: `node --check TaoAtom/app.js` passed; sanitized config test confirmed active `service_tier="default"` is removed in the managed copy; `CODEX_HOME=<managed>` `codex --version` returned `codex-cli 0.118.0`.
+- Status: developed, deployed to CEP for AE runtime verification.

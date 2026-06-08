@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.2.0";
+  var TAOATOM_VERSION = "V7.2.1";
 
   function $(id) {
     return document.getElementById(id);
@@ -3910,6 +3910,37 @@
       });
       return "";
     }
+  }
+
+  function sanitizeCodexConfigToml(text) {
+    var source = String(text || "");
+    if (!source) return source;
+    return source.replace(/^(\s*service_tier\s*=\s*)["']default["'](\s*(?:#.*)?)$/m, "# TaoAtom removed an incompatible Codex service tier line for this managed runtime copy.");
+  }
+
+  function prepareManagedCodexHome(sessionDir) {
+    if (!fs || !path || !os) return "";
+    var userHome = os.homedir() || "";
+    var sourceHome = path.join(userHome, ".codex");
+    if (!fs.existsSync(sourceHome)) return "";
+    var managedHome = path.join(sessionDir, "codex-home");
+    ensureDirSync(managedHome);
+    var files = ["auth.json", ".codex-global-state.json", "models_cache.json", "version.json"];
+    for (var i = 0; i < files.length; i++) {
+      var sourceFile = path.join(sourceHome, files[i]);
+      var destFile = path.join(managedHome, files[i]);
+      try {
+        if (fs.existsSync(sourceFile)) fs.copyFileSync(sourceFile, destFile);
+      } catch (_) {}
+    }
+    try {
+      var configPath = path.join(sourceHome, "config.toml");
+      var managedConfigPath = path.join(managedHome, "config.toml");
+      if (fs.existsSync(configPath)) {
+        fs.writeFileSync(managedConfigPath, sanitizeCodexConfigToml(fs.readFileSync(configPath, "utf8")), "utf8");
+      }
+    } catch (_) {}
+    return managedHome;
   }
 
   function getPreferredAgentWorkingDir() {
@@ -10089,6 +10120,15 @@
         spawnEnv.OPENCODE_CONFIG_CONTENT = JSON.stringify(this.buildOpencodeConfig(opts.toolServerConfig));
       }
     } else {
+      var managedCodexHome = prepareManagedCodexHome(sessionDir);
+      if (managedCodexHome) {
+        spawnEnv.CODEX_HOME = managedCodexHome;
+        runtimeLogger.log("info", "Managed Codex home prepared", {
+          sourceHome: path.join(os.homedir() || "", ".codex"),
+          managedHome: managedCodexHome,
+          configSanitized: fs.existsSync(path.join(managedCodexHome, "config.toml"))
+        });
+      }
       args = []
         .concat(cmd.prefixArgs || [])
         .concat(["--ask-for-approval", "never", "exec", "--json"]);

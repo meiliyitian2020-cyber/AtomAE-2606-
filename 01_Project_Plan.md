@@ -421,3 +421,10 @@ docs/
 - [x] 已完成 @ 2026-06-08 11:50 - 修复 revisionGraph：快照只保留轻量消息，保留数量收敛到 18 个，避免每轮 Agent 输出被成倍复制。
 - [x] 已完成 @ 2026-06-08 11:50 - 修复健康检测：`healthCheckInFlight` 和短冷却时间按 Codex / Claude / OpenCode 分模型隔离，避免切换模型时复用旧模型检测结果。
 - [x] 已完成 @ 2026-06-08 11:50 - 检查清单落地：`docs/VALIDATION_V7.2.0_STATE_HEALTH_FIX.md`。
+
+## 2026-06-08 V7.2.1 Codex 配置兼容修复记录
+
+- [x] 已完成 @ 2026-06-08 12:05 - 根据实机错误确认 Codex 健康检测通过但发送失败的原因是用户 `C:\Users\theo.liu\.codex\config.toml` 中存在当前 CLI 不接受的 `service_tier = "default"`。
+- [x] 已完成 @ 2026-06-08 12:05 - TaoAtom 不直接修改用户全局 `.codex` 配置；每次 Codex Agent run 前创建 session 内托管 `codex-home`，复制登录/模型缓存/配置文件，并只在托管副本中移除不兼容 service tier 行。
+- [x] 已完成 @ 2026-06-08 12:05 - 保持 Codex 登录态和 CC Switch / API 环境变量继承：`auth.json`、全局 state、model cache 从用户 `.codex` 复制，`OPENAI_BASE_URL` / `OPENAI_API_KEY` 等环境变量仍按 TaoAtom runtime 配置注入。
+- [x] 已完成 @ 2026-06-08 12:05 - 检查清单落地：`docs/VALIDATION_V7.2.1_CODEX_CONFIG_COMPAT.md`。
