@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.6";
+  var TAOATOM_VERSION = "V7.1.7";
 
   function $(id) {
     return document.getElementById(id);
@@ -1372,6 +1372,9 @@
   var healthCheckInFlight = null;
   var healthCheckStartedAt = 0;
   var healthCheckFinishedAt = 0;
+  var LOCAL_DETECTION_CACHE_TTL_MS = 10 * 60 * 1000;
+  var MODEL_HEALTH_CACHE_TTL_MS = 5 * 60 * 1000;
+  var STATE_SYNC_INTERVAL_MS = 5000;
   var lastAgentSessionState = {
     agentId: "",
     modelId: "",
@@ -3945,6 +3948,11 @@
   }
 
   function getPreferredAgentWorkingDir() {
+    if (fs && path && currentProjectPath && currentProjectPath !== "UNSAVED_PROJECT") {
+      try {
+        return Promise.resolve(path.dirname(normalizeLocalPath(currentProjectPath)));
+      } catch (_) {}
+    }
     return bridge.requireInit()
       .then(function () {
         return bridge.getProjectId();
@@ -5411,7 +5419,7 @@
   }
 
   function runtimeDetectionText() {
-    var detection = runtimeCurrentState().detection || detectLocalTools();
+    var detection = runtimeCurrentState().detection || { ok: false, error: "No cached local runtime detection. Click Health/Detect to refresh." };
     return ["Runtime detection", JSON.stringify(detection, null, 2)].join("\n");
   }
 
@@ -7422,6 +7430,19 @@
     if (textEl) textEl.textContent = String(state.label || (status === "healthy" ? "健康" : status === "warning" ? "需注意" : status === "error" ? "不通" : "检测中"));
   }
 
+  function renderModelHealth() {
+    var pill = $("modelHealthPill");
+    var textEl = $("modelHealthText");
+    if (!pill) return;
+    var model = getCurrentHealthModel();
+    var store = ensureHealthStore();
+    var state = store[model] || { status: "idle", label: "未检测" };
+    var status = String(state.status || "idle");
+    pill.className = "health-pill is-" + (status === "healthy" ? "healthy" : status === "warning" ? "warning" : status === "error" ? "error" : "idle");
+    pill.title = formatHealthDetail(state);
+    if (textEl) textEl.textContent = String(state.label || (status === "healthy" ? "健康" : status === "warning" ? "需注意" : status === "error" ? "不可用" : "未检测"));
+  }
+
   function AEBridge() {
     this.csInterface = typeof CSInterface !== "undefined" ? new CSInterface() : null;
     this.jsxLoaded = false;
@@ -9350,6 +9371,43 @@
     return false;
   }
 
+  function isFreshTimestamp(value, ttlMs) {
+    var ts = Number(value || 0) || 0;
+    var ttl = Math.max(1000, Number(ttlMs || 0) || 0);
+    return !!ts && Date.now() - ts < ttl;
+  }
+
+  function getFreshModelHealth(model, ttlMs) {
+    var store = ensureHealthStore();
+    var row = store[String(model || "")];
+    if (!row || typeof row !== "object") return null;
+    if (!isFreshTimestamp(row.checkedAt, ttlMs || MODEL_HEALTH_CACHE_TTL_MS)) return null;
+    if (String(row.status || "") !== "healthy" && String(row.status || "") !== "warning") return null;
+    if (!row.localOk) return null;
+    return row;
+  }
+
+  function getCachedLocalDetection(ttlMs) {
+    var detection = appState && appState.settings ? appState.settings.lastDetection : null;
+    if (!detection || typeof detection !== "object" || !detection.ok) return null;
+    if (!isFreshTimestamp(detection.detectedAt || detection.checkedAt, ttlMs || LOCAL_DETECTION_CACHE_TTL_MS)) return null;
+    return detection;
+  }
+
+  function getLocalToolsDetection(options) {
+    var force = !!(options && options.force);
+    var ttl = Number(options && options.ttlMs || LOCAL_DETECTION_CACHE_TTL_MS) || LOCAL_DETECTION_CACHE_TTL_MS;
+    if (!force) {
+      var cached = getCachedLocalDetection(ttl);
+      if (cached) return cached;
+    }
+    var detection = detectLocalTools();
+    detection.detectedAt = Date.now();
+    appState.settings.lastDetection = detection;
+    saveAppState();
+    return detection;
+  }
+
   function getLastModelWarning(model) {
     var session = getCurrentSession();
     var text = "";
@@ -9376,14 +9434,18 @@
   function runCurrentModelHealthCheck(options) {
     var now = Date.now();
     var force = !!(options && options.force);
+    var model = getCurrentHealthModel();
     if (healthCheckInFlight) return healthCheckInFlight;
+    if (!force) {
+      var fresh = getFreshModelHealth(model, MODEL_HEALTH_CACHE_TTL_MS);
+      if (fresh) return Promise.resolve(fresh);
+    }
     if (!force && healthCheckFinishedAt && now - healthCheckFinishedAt < 1500) {
-      var cachedModel = getCurrentHealthModel();
+      var cachedModel = model;
       var cached = ensureHealthStore()[cachedModel];
       if (cached) return Promise.resolve(cached);
     }
     healthCheckStartedAt = now;
-    var model = getCurrentHealthModel();
     saveAndRenderHealth(model, {
       model: model,
       status: "checking",
@@ -9395,7 +9457,7 @@
     }, { skipSave: true });
     healthCheckInFlight = Promise.resolve()
       .then(function () {
-        var detection = detectLocalTools();
+        var detection = getLocalToolsDetection({ force: force, ttlMs: LOCAL_DETECTION_CACHE_TTL_MS });
         var localOk = modelRuntimeAvailable(model, detection);
         if (!localOk) {
           return saveAndRenderHealth(model, {
@@ -9683,11 +9745,24 @@
   }
 
   function validateEnvironmentForModel(model) {
-    var detection = detectLocalTools();
-    appState.settings.lastDetection = detection;
+    var freshHealth = getFreshModelHealth(model, MODEL_HEALTH_CACHE_TTL_MS);
+    if (freshHealth) {
+      appState.settings.gateChecks[model] = {
+        checkedAt: Date.now(),
+        ok: true,
+        cached: true,
+        source: "modelHealth",
+        detail: freshHealth
+      };
+      saveAppState();
+      return appState.settings.lastDetection || { ok: true, cached: true, model: model };
+    }
+    var detection = getLocalToolsDetection({ force: false, ttlMs: LOCAL_DETECTION_CACHE_TTL_MS });
     appState.settings.gateChecks[model] = {
       checkedAt: Date.now(),
       ok: !!(detection && detection.ok),
+      cached: !!getCachedLocalDetection(LOCAL_DETECTION_CACHE_TTL_MS),
+      source: "localDetection",
       detail: detection
     };
     saveAppState();
@@ -12715,11 +12790,15 @@
   } else {
     createFreshSession();
   }
-  bridge.getProjectId().then(function (projectPath) {
-    refreshProjectBrainUI(projectPath);
-  }, function () {
-    refreshProjectBrainUI("UNSAVED_PROJECT");
-  });
+  if (typeof setTimeout === "function") {
+    setTimeout(function () {
+      bridge.getProjectId().then(function (projectPath) {
+        refreshProjectBrainUI(projectPath);
+      }, function () {
+        refreshProjectBrainUI("UNSAVED_PROJECT");
+      });
+    }, 800);
+  }
   if ($("modelHealthPill")) renderModelHealth();
   if (typeof window !== "undefined" && window.addEventListener) {
     window.addEventListener("focus", function () {
@@ -12733,6 +12812,6 @@
   if (typeof setInterval === "function") {
     setInterval(function () {
       syncAppStateFromDiskIfChanged();
-    }, 1200);
+    }, STATE_SYNC_INTERVAL_MS);
   }
 })();

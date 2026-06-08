@@ -495,3 +495,15 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.6_RUN_SCOPED_EVIDENCE.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.6"`, manifest `ExtensionBundleVersion="7.1.6"`, `checkpointIds`, `Run checkpoint ids`, and `hasCheckpoint = false`.
 - Status: developed, pending AE runtime verification.
+
+## 2026-06-08 10:20 - V7.1.7 health/performance caching
+- Feature: Health check logic is now cache-first. A healthy/warning model health result is reused for 5 minutes unless the user clicks Health/Detect with force refresh.
+- Feature: Local runtime command/path/version detection is cached for 10 minutes and reused by Agent send preflight.
+- Feature: Agent send no longer performs fresh health detection when the selected Codex / Claude / OpenCode runtime has a recent healthy status.
+- Feature: Runtime detection reports now read cached detection only. They no longer trigger slow command/version probing from read-only diagnostics.
+- Feature: Startup project path refresh is delayed until after first render, and background disk sync interval changed from 1.2 seconds to 5 seconds.
+- Product direction: Reduces cold-start and click latency while preserving manual health refresh and explicit runtime diagnostics.
+- Safety boundary: This only changes local caching and UI scheduling. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.7_HEALTH_PERFORMANCE.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.7"`, manifest `ExtensionBundleVersion="7.1.7"`, `LOCAL_DETECTION_CACHE_TTL_MS`, `MODEL_HEALTH_CACHE_TTL_MS`, `getFreshModelHealth`, `getLocalToolsDetection`, delayed `bridge.getProjectId`, and `STATE_SYNC_INTERVAL_MS`.
+- Status: developed, pending AE runtime performance verification.
