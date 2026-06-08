@@ -6,7 +6,7 @@
     bundleId: "com.taoatom.rebuild.extension",
     settingsBundleId: "com.taoatom.rebuild.extension.settings"
   };
-  var TAOATOM_VERSION = "V7.1.7";
+  var TAOATOM_VERSION = "V7.1.8";
 
   function $(id) {
     return document.getElementById(id);

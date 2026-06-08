@@ -507,3 +507,14 @@
 - Impacted modules: `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.7_HEALTH_PERFORMANCE.md`.
 - Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.7"`, manifest `ExtensionBundleVersion="7.1.7"`, `LOCAL_DETECTION_CACHE_TTL_MS`, `MODEL_HEALTH_CACHE_TTL_MS`, `getFreshModelHealth`, `getLocalToolsDetection`, delayed `bridge.getProjectId`, and `STATE_SYNC_INTERVAL_MS`.
 - Status: developed, pending AE runtime performance verification.
+
+## 2026-06-08 10:45 - V7.1.8 bootstrap runtime load
+- Feature: `assets/main.js` and `assets/settings.js` now render the visible UI first, then load `app.js` through `requestIdleCallback` or next-frame timeout.
+- Feature: Added runtime loading state attributes: `data-runtime-state="loading|ready|error"` plus `__TAOATOM_APP_LOADING__` / `__TAOATOM_APP_READY__` guards to prevent duplicate runtime injection.
+- Feature: Main panel health pill now starts as `未检测` / idle instead of `检测中`, so startup no longer implies an automatic health run.
+- Feature: Fixed corrupted button title strings in `assets/main.js` that could break syntax in strict checks.
+- Product direction: Reduces blank-panel feeling from the large `app.js` parse/execute cost while keeping the source file intact for the next staged modularization pass.
+- Safety boundary: This changes load scheduling and UI state only. It does not add authorization, encryption, trial, payment, license, seat, or entitlement logic.
+- Impacted modules: `assets/main.js`, `assets/settings.js`, `assets/main.css`, `app.js`, `CSXS/manifest.xml`, `01_Project_Plan.md`, `04_New_Features.md`, `docs/VALIDATION_V7.1.8_BOOTSTRAP_LOAD.md`.
+- Local verification: `node --check TaoAtom/app.js`, `node --check TaoAtom/assets/main.js`, `node --check TaoAtom/assets/settings.js`, and `node --check TaoAtom/assets/custom-panel-host.js` passed; static scan confirmed `TAOATOM_VERSION = "V7.1.8"`, manifest `ExtensionBundleVersion="7.1.8"`, `scheduleAppScriptLoad`, `requestIdleCallback`, `data-runtime-state`, `__TAOATOM_APP_LOADING__`, `is-idle`, and `未检测`.
+- Status: developed, pending AE startup performance verification.

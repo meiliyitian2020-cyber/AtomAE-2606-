@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   var currentScript = document.currentScript;
 
   function resolveUrl(relativePath) {
@@ -15,9 +15,41 @@
   }
 
   function loadAppScript() {
+    if (window.__TAOATOM_APP_LOADING__) return;
+    window.__TAOATOM_APP_LOADING__ = true;
+    document.body.setAttribute("data-runtime-state", "loading");
+    var statusPill = document.getElementById("shellStatusPill");
+    if (statusPill) statusPill.textContent = "Loading runtime";
     var script = document.createElement("script");
     script.src = resolveUrl("../app.js");
+    script.async = true;
+    script.onload = function () {
+      document.body.setAttribute("data-runtime-state", "ready");
+      window.__TAOATOM_APP_READY__ = true;
+      if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
+    };
+    script.onerror = function () {
+      document.body.setAttribute("data-runtime-state", "error");
+      if (statusPill) statusPill.textContent = "Runtime load failed";
+    };
     document.body.appendChild(script);
+  }
+
+  function scheduleAppScriptLoad() {
+    var start = function () {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(loadAppScript, { timeout: 1200 });
+      } else {
+        setTimeout(loadAppScript, 60);
+      }
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(function () {
+        setTimeout(start, 0);
+      });
+    } else {
+      setTimeout(start, 0);
+    }
   }
 
   function renderIcon(name) {
@@ -75,9 +107,9 @@
       '      <button type="button" class="tab-btn" data-model-option="claude">Claude</button>',
       '      <button type="button" class="tab-btn compact" data-model-option="opencode">OC</button>',
       '    </div>',
-      renderButton("runtimeConfigToggleBtn", "health-btn", "运行时配置", "tool"),
-      renderButton("healthCheckBtn", "health-btn", "检测当前模型健康度", "health"),
-      '    <div id="modelHealthPill" class="health-pill is-checking"><span class="health-dot"></span><span id="modelHealthText">检测中</span></div>',
+      renderButton("runtimeConfigToggleBtn", "health-btn", "Runtime config", "tool"),
+      renderButton("healthCheckBtn", "health-btn", "Check current model health", "health"),
+      '    <div id="modelHealthPill" class="health-pill is-idle"><span class="health-dot"></span><span id="modelHealthText">未检测</span></div>',
       '    <div id="shellStatusPill" class="status-pill">Idle</div>',
       '  </header>',
       '  <section class="contextbar">',
@@ -509,11 +541,11 @@
       '    </aside>',
       '  </main>',
       '  <section class="composer">',
-      '    <div id="composerModeBadge" class="composer-mode"><strong>续聊</strong><span id="composerModeText">当前会话</span></div>',
-      '    <textarea id="taskInput" rows="3" placeholder="告诉 TaoAtom 要在 After Effects 里做什么..."></textarea>',
+      '    <div id="composerModeBadge" class="composer-mode"><strong>缁亰</strong><span id="composerModeText">褰撳墠浼氳瘽</span></div>',
+      '    <textarea id="taskInput" rows="3" placeholder="鍛婅瘔 TaoAtom 瑕佸湪 After Effects 閲屽仛浠€涔?.."></textarea>',
       '    <div class="actionbar">',
       '      <div class="action-group">',
-      renderButton("detectBtn", "icon-btn", "检测当前模型健康度", "detect"),
+      renderButton("detectBtn", "icon-btn", "妫€娴嬪綋鍓嶆ā鍨嬪仴搴峰害", "detect"),
       renderButton("replaceLastUserBtn", "icon-btn", "Rewrite last message", "replace"),
       renderButton("branchSessionBtn", "icon-btn", "Branch session", "branch"),
       renderButton("buildPromptBtn", "icon-btn", "Build prompt package", "prompt"),
@@ -539,7 +571,7 @@
     workflowScript.src = resolveUrl("./atom-workflow.js");
     workflowScript.async = false;
     document.body.appendChild(workflowScript);
-    loadAppScript();
+    scheduleAppScriptLoad();
   }
 
   if (document.readyState === "loading") {
@@ -548,3 +580,4 @@
     mount();
   }
 })();
+

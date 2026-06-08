@@ -376,6 +376,7 @@ textarea::placeholder { color: #73737e; }
 .health-pill.is-error .health-dot { background: #ff7b86; }
 
 .health-pill.is-checking .health-dot { background: #9dc8ff; }
+.health-pill.is-idle .health-dot { background: #7d8794; }
 
 .meta-strip {
   gap: 10px;

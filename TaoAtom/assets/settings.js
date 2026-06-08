@@ -15,9 +15,41 @@
   }
 
   function loadAppScript() {
+    if (window.__TAOATOM_APP_LOADING__) return;
+    window.__TAOATOM_APP_LOADING__ = true;
+    document.body.setAttribute("data-runtime-state", "loading");
+    var statusPill = document.getElementById("shellStatusPill");
+    if (statusPill) statusPill.textContent = "Loading runtime";
     var script = document.createElement("script");
     script.src = resolveUrl("../app.js");
+    script.async = true;
+    script.onload = function () {
+      document.body.setAttribute("data-runtime-state", "ready");
+      window.__TAOATOM_APP_READY__ = true;
+      if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
+    };
+    script.onerror = function () {
+      document.body.setAttribute("data-runtime-state", "error");
+      if (statusPill) statusPill.textContent = "Runtime load failed";
+    };
     document.body.appendChild(script);
+  }
+
+  function scheduleAppScriptLoad() {
+    var start = function () {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(loadAppScript, { timeout: 1200 });
+      } else {
+        setTimeout(loadAppScript, 60);
+      }
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(function () {
+        setTimeout(start, 0);
+      });
+    } else {
+      setTimeout(start, 0);
+    }
   }
 
   function option(value, label) {
@@ -182,7 +214,7 @@
     workflowScript.src = resolveUrl("./atom-settings-workflow.js");
     workflowScript.async = false;
     document.body.appendChild(workflowScript);
-    loadAppScript();
+    scheduleAppScriptLoad();
   }
 
   if (document.readyState === "loading") {
