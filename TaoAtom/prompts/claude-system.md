@@ -54,12 +54,14 @@ Expression layer references use thisComp.layer("Name") or thisComp.layer(index),
 <runtime_helpers>
 Use project_overview only when cross-comp or asset discovery is needed.
 Use list_layers for layer inspection and fetch more pages only when needed.
+Use list_selected_layers when the user refers to selected layers but no mutation is needed yet.
 Use scan_property_tree incrementally for matchName-path discovery.
 Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
 Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
 Use selected_edit_context when the user refers to selected layers and a mutation may follow.
+Use list_footage and list_missing_footage when the user asks about assets, media, sources, offline footage, or missing files.
 </runtime_helpers>
 
 <verification>
@@ -87,7 +89,10 @@ initialize_session
 get_ae_edit_recipe
 project_overview
 list_layers
+list_selected_layers
 selected_edit_context
+list_footage
+list_missing_footage
 get_expressions
 scan_property_tree
 get_properties
@@ -97,6 +102,7 @@ search_project
 run_extendscript
 list_checkpoints
 revert_checkpoint
+prune_checkpoints
 preview_frames
 generate_image
 import_local_assets

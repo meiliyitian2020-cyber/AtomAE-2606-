@@ -1420,7 +1420,8 @@
         stallTimeoutMs: 90000,
         retryLimit: 2,
         historyCharBudget: 24000,
-        maxReplayMessages: 14
+        maxReplayMessages: 14,
+        stallRetryPreservesSession: true
       },
       runtimeProviders: {
         codex: { modelId: "gpt-5.4", baseUrl: "", apiKey: "" },
@@ -1864,6 +1865,7 @@
       firstToolName: String(source.firstToolName || ""),
       initializedFirst: source.initializedFirst === true,
       transcriptPath: String(source.transcriptPath || ""),
+      evidencePath: String(source.evidencePath || ""),
       promptEnvelopePath: String(source.promptEnvelopePath || ""),
       promptEnvelopeJsonPath: String(source.promptEnvelopeJsonPath || ""),
       evidence: source.evidence && typeof source.evidence === "object" ? cloneJSON(source.evidence) : null,
@@ -1905,6 +1907,7 @@
     next.settings.runtime.retryLimit = Math.max(0, Math.min(4, Number(next.settings.runtime.retryLimit || 2) || 2));
     next.settings.runtime.historyCharBudget = Math.max(6000, Math.min(120000, Number(next.settings.runtime.historyCharBudget || 24000) || 24000));
     next.settings.runtime.maxReplayMessages = Math.max(4, Math.min(40, Number(next.settings.runtime.maxReplayMessages || 14) || 14));
+    next.settings.runtime.stallRetryPreservesSession = next.settings.runtime.stallRetryPreservesSession !== false;
     if (!next.settings.runtimeProviders || typeof next.settings.runtimeProviders !== "object") next.settings.runtimeProviders = {};
     var providerDefaults = {
       codex: { modelId: "gpt-5.4", baseUrl: "", apiKey: "" },
@@ -1955,7 +1958,8 @@
       stallTimeoutMs: Math.max(30000, Math.min(300000, Number(settings.stallTimeoutMs || 90000) || 90000)),
       retryLimit: Math.max(0, Math.min(4, Number(settings.retryLimit || 2) || 2)),
       historyCharBudget: Math.max(6000, Math.min(120000, Number(settings.historyCharBudget || 24000) || 24000)),
-      maxReplayMessages: Math.max(4, Math.min(40, Number(settings.maxReplayMessages || 14) || 14))
+      maxReplayMessages: Math.max(4, Math.min(40, Number(settings.maxReplayMessages || 14) || 14)),
+      stallRetryPreservesSession: settings.stallRetryPreservesSession !== false
     };
   }
 
@@ -2998,6 +3002,8 @@
   function appendSessionMessage(session, role, text, meta) {
     if (!session) return null;
     var normalizedMeta = meta && typeof meta === "object" ? cloneJSON(meta) : {};
+    var skipSave = !!normalizedMeta.skipSave;
+    delete normalizedMeta.skipSave;
     var msg = normalizeSessionMessage({
       id: makeId("msg"),
       role: String(role || "user"),
@@ -3017,7 +3023,7 @@
     if (!session.title || session.title === "新会话") session.title = summarizeTitle(session.messages[0] && session.messages[0].text);
     session.activeRevisionId = appendRevisionSnapshot(session, String(normalizedMeta.command || "send"), msg.id);
     recordSessionHistoryEntry(session, String(normalizedMeta.command || "send"), session.activeRevisionId);
-    saveAppState();
+    if (!skipSave) saveAppState();
     return msg;
   }
 
@@ -3115,6 +3121,7 @@
       phase: String(phase || "result"),
       kind: phase === "call" ? "tool_use" : "tool_result",
       command: "tool",
+      skipSave: phase === "call",
       summaryText: String(renderPayload.summaryText || ""),
       renderBlocks: Array.isArray(renderPayload.blocks) ? cloneJSON(renderPayload.blocks) : [],
       rawResult: payload && typeof payload === "object" && payload.rawResult !== undefined ? cloneJSON(payload.rawResult) : null
@@ -3816,6 +3823,27 @@
       "</user_request>"
     ].join("\n"));
     return parts.join("\n\n");
+  }
+
+  function buildAgentRetryFactSummary(opts, failureMessage) {
+    var session = getCurrentSession();
+    var lines = [
+      "<retry_context>",
+      "The previous agent turn failed before completing. Continue from established session facts.",
+      "Do not call initialize_session again unless the AE connection was lost."
+    ];
+    var checkpointId = session && session.checkpointState && session.checkpointState.activeId
+      ? String(session.checkpointState.activeId || "")
+      : "";
+    if (checkpointId) lines.push("Latest checkpoint id: " + checkpointId);
+    var threadId = opts && opts.resumeSessionId ? String(opts.resumeSessionId || "") : "";
+    if (!threadId && session) threadId = String(session.runtimeThreadId || session.runtimeSessionId || "");
+    if (threadId) lines.push("Runtime session id: " + threadId);
+    var failureText = String(failureMessage || "").trim();
+    lines.push("Previous failure: " + (/^STALL_TIMEOUT:/i.test(failureText) ? "process_stall" : "transient_disconnect"));
+    if (failureText) lines.push("Failure detail: " + failureText.slice(0, 500));
+    lines.push("</retry_context>");
+    return lines.join("\n");
   }
 
   function exportAgentPromptEnvelope(session, options) {
@@ -8008,6 +8036,7 @@
   };
 
   MCPServer.prototype.buildToolList = function () {
+    if (typeof window.TaoAtomBuildMcpAgentFlatToolList === "function") return window.TaoAtomBuildMcpAgentFlatToolList();
     if (typeof window.TaoAtomBuildMcpToolList === "function") return window.TaoAtomBuildMcpToolList();
     return [];
   };
@@ -9066,7 +9095,15 @@
     if (method === "resources/list") return Promise.resolve(ok({ resources: [] }));
     if (method === "resources/templates/list") return Promise.resolve(ok({ resourceTemplates: [] }));
     if (method === "prompts/list") return Promise.resolve(ok({ prompts: [] }));
-    if (method === "tools/list") return Promise.resolve(ok({ tools: this.buildToolList() }));
+    if (method === "tools/list") {
+      var tools = this.buildToolList();
+      runtimeLogger.log("info", "MCP tools/list returned", {
+        count: tools.length,
+        source: typeof window.TaoAtomBuildMcpAgentFlatToolList === "function" ? "agent-flat" : "full",
+        names: tools.map(function (tool) { return String(tool && tool.name || ""); })
+      });
+      return Promise.resolve(ok({ tools: tools }));
+    }
     if (method === "tools/call") {
       runtimeLogger.log("info", "MCP tools/call", { name: params.name, arguments: params.arguments || {} });
       return this.handleToolCall(String(params.name || ""), params.arguments || {}).then(function (result) {
@@ -9410,6 +9447,22 @@
   function taskLooksAeSpecific(task) {
     var text = String(task || "").toLowerCase();
     if (!text) return false;
+    var aeKeywords = [
+      "after effects", "ae", "extendscript", "jsx", "comp", "composition", "layer", "selected",
+      "selection", "keyframe", "timeline", "effect", "preview", "footage", "asset", "missing",
+      "mask", "matte", "parent", "precomp", "render queue", "expression",
+      "\u5de5\u7a0b", "\u9879\u76ee", "\u5408\u6210", "\u9884\u5408\u6210", "\u56fe\u5c42",
+      "\u9009\u4e2d", "\u9009\u62e9", "\u5f53\u524d", "\u5173\u952e\u5e27", "\u65f6\u95f4\u7ebf",
+      "\u8868\u8fbe\u5f0f", "\u811a\u672c", "\u5c5e\u6027", "\u5c5e\u6027\u6811", "\u9884\u89c8",
+      "\u6e32\u67d3", "\u6e32\u67d3\u961f\u5217", "\u68c0\u67e5\u70b9", "\u56de\u9000",
+      "\u52a8\u753b", "\u6548\u679c", "\u7279\u6548", "\u7d20\u6750", "\u7f3a\u5931",
+      "\u6587\u672c", "\u5b57\u5e55", "\u5f62\u72b6", "\u8499\u7248", "\u906e\u7f69",
+      "\u7236\u5b50\u7ea7", "\u7236\u7ea7", "\u5b50\u7ea7", "\u8f68\u9053\u906e\u7f69",
+      "\u6444\u50cf\u673a", "\u706f\u5149", "\u7a7a\u5bf9\u8c61", "\u8c03\u6574\u5c42"
+    ];
+    for (var ai = 0; ai < aeKeywords.length; ai++) {
+      if (text.indexOf(String(aeKeywords[ai]).toLowerCase()) >= 0) return true;
+    }
     if (/(选中|图层|文字层|文本层|形状层|调整层|预合成|合成|关键帧|表达式|蒙版|遮罩|父子级|父级|子级|效果|预览|渲染|时间线|检查点)/i.test(String(task || ""))) return true;
     return /(after effects|\bae\b|extendscript|jsx|comp\b|composition|layer|keyframe|timeline|effect\b|preview_frames|run_extendscript|list_layers|scan_property_tree|get_properties|project_overview|\u56fe\u5c42|\u5408\u6210|\u5173\u952e\u5e27|\u65f6\u95f4\u7ebf|\u8868\u8fbe\u5f0f|\u811a\u672c|\u5c5e\u6027\u6811|\u9884\u89c8\u5e27|\u8fd0\u884c\u811a\u672c|\u5de5\u7a0b|\u9879\u76ee|\u56de\u9000|\u68c0\u67e5\u70b9|\u52a8\u753b|\u6548\u679c|\u5207\u6362)/i.test(text);
   }
@@ -9417,6 +9470,20 @@
   function taskLooksAeMutation(task) {
     var text = String(task || "").toLowerCase();
     if (!text) return false;
+    var mutationKeywords = [
+      "change", "modify", "edit", "move", "scale", "resize", "color", "colour", "add", "create",
+      "delete", "remove", "clean", "apply", "animate", "keyframe", "effect", "rename", "replace",
+      "import", "generate", "adjust", "align", "layout", "revert", "prune", "make", "build",
+      "\u6539", "\u4fee\u6539", "\u8c03", "\u8c03\u6574", "\u52a0", "\u6dfb\u52a0", "\u521b\u5efa",
+      "\u5220", "\u5220\u9664", "\u79fb\u52a8", "\u7f29\u653e", "\u53d8\u5927", "\u53d8\u5c0f",
+      "\u989c\u8272", "\u52a8\u753b", "\u5173\u952e\u5e27", "\u6548\u679c", "\u7279\u6548",
+      "\u91cd\u547d\u540d", "\u66ff\u6362", "\u5bfc\u5165", "\u751f\u6210", "\u6574\u7406",
+      "\u5bf9\u9f50", "\u6392\u7248", "\u56de\u9000", "\u6062\u590d", "\u6e05\u7406",
+      "\u505a\u6210", "\u5e2e\u6211\u505a", "\u8bbe\u6210", "\u653e\u5230"
+    ];
+    for (var mi = 0; mi < mutationKeywords.length; mi++) {
+      if (text.indexOf(String(mutationKeywords[mi]).toLowerCase()) >= 0) return true;
+    }
     return /(change|modify|edit|move|scale|resize|color|colour|add|create|delete|remove|clean|apply|animate|keyframe|effect|rename|replace|import|generate|adjust|align|layout|revert|prune|\u6539|\u8c03|\u52a0|\u521b\u5efa|\u5220|\u79fb\u52a8|\u7f29\u653e|\u989c\u8272|\u52a8\u753b|\u5173\u952e\u5e27|\u6548\u679c|\u91cd\u547d\u540d|\u66ff\u6362|\u5bfc\u5165|\u751f\u6210|\u6574\u7406|\u5bf9\u9f50|\u6392\u7248|\u56de\u9000|\u6e05\u7406)/i.test(text);
   }
 
@@ -9430,18 +9497,38 @@
     var hasRunScript = false;
     var hasPreview = !!(previewFrames && previewFrames.ok);
     var hasCheckpoint = false;
+    var firstToolName = "";
+    var hasToolError = false;
+    var failedTools = [];
+    var toolOrder = [];
+    var runScriptOrder = -1;
+    var previewOrder = -1;
     var checkpointIds = {};
     for (var i = 0; i < events.length; i++) {
       var ev = events[i] || {};
       var type = String(ev.type || "");
       var detail = ev.detail || {};
-      var name = String(detail.name || "");
+      var name = String(detail.name || detail.toolName || "");
       if (name) names[name] = true;
       if (type === "tool_call" || type === "runtime_tool_call_started") {
         toolCalls++;
+        if (name) {
+          if (!firstToolName) firstToolName = name;
+          toolOrder.push(name);
+        }
         if (name === "initialize_session") hasInitialize = true;
-        if (name === "run_extendscript") hasRunScript = true;
-        if (name === "preview_frames") hasPreview = true;
+        if (name === "run_extendscript") {
+          hasRunScript = true;
+          if (runScriptOrder < 0) runScriptOrder = toolOrder.length - 1;
+        }
+        if (name === "preview_frames") {
+          hasPreview = true;
+          if (previewOrder < 0) previewOrder = toolOrder.length - 1;
+        }
+      }
+      if (type === "tool_error" || type === "runtime_error") {
+        hasToolError = true;
+        failedTools.push(name || String(detail.toolName || detail.name || "runtime"));
       }
       if (type === "tool_result" || type === "runtime_tool_call_completed") {
         toolResults++;
@@ -9464,9 +9551,12 @@
     var issues = [];
     if (!lightweightMode && aeSpecific && toolCalls <= 0) issues.push("AE request returned without MCP tool calls.");
     if (!lightweightMode && aeSpecific && !hasInitialize) issues.push("initialize_session was not observed before AE work.");
+    if (!lightweightMode && aeSpecific && firstToolName && firstToolName !== "initialize_session") issues.push("First observed AE tool was " + firstToolName + ", expected initialize_session.");
+    if (!lightweightMode && aeSpecific && hasToolError) issues.push("One or more tool/runtime errors occurred: " + failedTools.filter(Boolean).join(", "));
     if (!lightweightMode && mutation && !hasRunScript) issues.push("Mutation-like request did not run run_extendscript.");
     if (!lightweightMode && mutation && !hasCheckpoint) issues.push("Mutation-like request has no checkpoint evidence.");
     if (!lightweightMode && mutation && !hasPreview) issues.push("Mutation-like request has no preview evidence.");
+    if (!lightweightMode && mutation && runScriptOrder >= 0 && previewOrder >= 0 && previewOrder < runScriptOrder) issues.push("preview_frames was observed before run_extendscript for a mutation-like request.");
     return {
       status: issues.length ? "needs_verification" : "verified",
       aeSpecific: aeSpecific,
@@ -9479,6 +9569,10 @@
       hasCheckpoint: hasCheckpoint,
       checkpointIds: Object.keys(checkpointIds).sort(),
       hasPreview: hasPreview,
+      firstToolName: firstToolName,
+      hasToolError: hasToolError,
+      failedTools: failedTools.filter(Boolean),
+      toolOrder: toolOrder,
       toolNames: Object.keys(names).sort(),
       issues: issues
     };
@@ -9496,15 +9590,21 @@
           { label: "Mutation-like", value: evidence && evidence.mutation ? "Y" : "N" },
           { label: "Tool calls", value: String(evidence && evidence.toolCalls || 0) },
           { label: "Tool results", value: String(evidence && evidence.toolResults || 0) },
+          { label: "First tool", value: String(evidence && evidence.firstToolName || "-") },
           { label: "initialize_session", value: evidence && evidence.hasInitialize ? "Y" : "N" },
           { label: "run_extendscript", value: evidence && evidence.hasRunScript ? "Y" : "N" },
           { label: "Checkpoint", value: evidence && evidence.hasCheckpoint ? "Y" : "N" },
-          { label: "Preview", value: evidence && evidence.hasPreview ? "Y" : "N" }
+          { label: "Preview", value: evidence && evidence.hasPreview ? "Y" : "N" },
+          { label: "Tool errors", value: evidence && evidence.hasToolError ? "Y" : "N" }
         ]
       }, {
         type: "code",
         title: "Evidence issues",
         text: evidence && evidence.issues && evidence.issues.length ? evidence.issues.join("\n") : "No evidence gaps detected."
+      }, {
+        type: "code",
+        title: "Tool order",
+        text: evidence && evidence.toolOrder && evidence.toolOrder.length ? evidence.toolOrder.join("\n") : "-"
       }, {
         type: "code",
         title: "Observed tools",
@@ -9553,28 +9653,43 @@
     return true;
   }
 
+  function updateRuntimeGateCheck(model, payload, options) {
+    if (!appState.settings.gateChecks || typeof appState.settings.gateChecks !== "object") {
+      appState.settings.gateChecks = { codex: null, claude: null, opencode: null };
+    }
+    var key = String(model || "");
+    var next = payload && typeof payload === "object" ? payload : null;
+    var previous = appState.settings.gateChecks[key] || null;
+    appState.settings.gateChecks[key] = next;
+    if (options && options.skipSave) return next;
+    var previousStable = previous ? cloneJSON(previous) : null;
+    var nextStable = next ? cloneJSON(next) : null;
+    if (previousStable) previousStable.checkedAt = 0;
+    if (nextStable) nextStable.checkedAt = 0;
+    if (safeStringify(previousStable) !== safeStringify(nextStable)) saveAppState();
+    return next;
+  }
+
   function validateEnvironmentForModel(model) {
     var freshHealth = getFreshModelHealth(model, MODEL_HEALTH_CACHE_TTL_MS);
     if (freshHealth) {
-      appState.settings.gateChecks[model] = {
+      updateRuntimeGateCheck(model, {
         checkedAt: Date.now(),
         ok: true,
         cached: true,
         source: "modelHealth",
         detail: freshHealth
-      };
-      saveAppState();
+      }, { skipSave: true });
       return appState.settings.lastDetection || { ok: true, cached: true, model: model };
     }
     var detection = getLocalToolsDetection({ force: false, ttlMs: LOCAL_DETECTION_CACHE_TTL_MS });
-    appState.settings.gateChecks[model] = {
+    updateRuntimeGateCheck(model, {
       checkedAt: Date.now(),
       ok: !!(detection && detection.ok),
       cached: !!getCachedLocalDetection(LOCAL_DETECTION_CACHE_TTL_MS),
       source: "localDetection",
       detail: detection
-    };
-    saveAppState();
+    });
     if (!detection || !detection.ok) throw new Error((detection && detection.error) || "Local runtime detection failed.");
     if (model === "codex" && !(detection.codex && detection.codex.commandFound)) {
       throw new Error("Codex CLI is not available on this machine.");
@@ -10403,8 +10518,21 @@
         }
         var retryOpts = cloneJSON(runOpts || {});
         if (typeof runOpts.onRetry === "function") retryOpts.onRetry = runOpts.onRetry;
+        var preserveSession = runtimeSettings.stallRetryPreservesSession !== false;
         if (/^STALL_TIMEOUT:/i.test(message)) {
-          retryOpts.resumeSessionId = "";
+          if (preserveSession) {
+            if (!retryOpts.resumeSessionId && typeof lastAgentSessionState === "object" && lastAgentSessionState.threadId) {
+              retryOpts.resumeSessionId = String(lastAgentSessionState.threadId || "");
+            }
+            var retryFacts = buildAgentRetryFactSummary(retryOpts, message);
+            if (retryFacts) retryOpts.prompt = retryFacts + "\n\n" + String(retryOpts.prompt || "");
+            runtimeLogger.log("info", "Preserving agent session on stall retry", {
+              resumeSessionId: String(retryOpts.resumeSessionId || ""),
+              attempt: attempts
+            });
+          } else {
+            retryOpts.resumeSessionId = "";
+          }
         }
         return next(retryOpts);
       });
@@ -11229,6 +11357,26 @@
             appendAgentTranscriptEvent(sessionRecord, "run_evidence_verified", evidence);
           }
           try { exportAgentTranscript(sessionRecord, payload.agent || {}); } catch (_) {}
+        }
+        var evidencePath = "";
+        try {
+          evidencePath = writeToolExport("agent_run_evidence", "json", JSON.stringify({
+            generatedAt: new Date().toISOString(),
+            version: TAOATOM_VERSION,
+            sessionId: String(sessionRecord && sessionRecord.id || ""),
+            agentId: String(model || ""),
+            modelId: String(modelId || ""),
+            task: String(task || ""),
+            evidence: evidence
+          }, null, 2));
+        } catch (_) {}
+        if (evidencePath) {
+          if (sessionRecord && sessionRecord.agentTranscript) {
+            sessionRecord.agentTranscript.evidencePath = String(evidencePath);
+            appendAgentTranscriptEvent(sessionRecord, "agent_evidence_exported", { path: String(evidencePath) });
+            try { exportAgentTranscript(sessionRecord, payload.agent || {}); } catch (_) {}
+          }
+          appendOutput("Agent evidence:\n" + evidencePath);
         }
         appendPanelNotice(evidence.status === "verified" ? "Agent evidence verified" : "Agent evidence needs verification", buildAgentEvidenceOutput(evidence), { source: "runtime" });
         if (sessionRecord) {

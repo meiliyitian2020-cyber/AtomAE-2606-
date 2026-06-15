@@ -37,10 +37,12 @@
       loadScript(resolveUrl("./runtime-agent-recipes.js"), function () {
         loadScript(resolveUrl("./runtime-diagnostics-specs.js"), function () {
           loadScript(resolveUrl("./runtime-mcp-tool-list.js"), function () {
-            loadScript(resolveUrl("../app.js"), function () {
-              document.body.setAttribute("data-runtime-state", "ready");
-              window.__TAOATOM_APP_READY__ = true;
-              if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
+            loadScript(resolveUrl("./runtime-mcp-agent-flat-list.js"), function () {
+              loadScript(resolveUrl("../app.js"), function () {
+                document.body.setAttribute("data-runtime-state", "ready");
+                window.__TAOATOM_APP_READY__ = true;
+                if (statusPill && statusPill.textContent === "Loading runtime") statusPill.textContent = "Idle";
+              }, fail);
             }, fail);
           }, fail);
         }, fail);

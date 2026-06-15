@@ -81,12 +81,14 @@ Expression layer references use thisComp.layer("Name") or thisComp.layer(index),
 <runtime_helpers>
 Use project_overview only for cross-comp or asset discovery.
 Use list_layers for deeper inspection and fetch additional pages only when needed.
+Use list_selected_layers when the user refers to selected layers but no mutation is needed yet.
 Use scan_property_tree incrementally for structure discovery.
 Use get_properties only after paths are known.
 Use inspect_property_capabilities before editing uncertain paths.
 Use get_keyframes without prop to scan first, then with prop for details.
 Use get_ae_edit_recipe before writing unfamiliar text, color, shape, effect, transform, keyframe, or selected-layer edits.
 Use selected_edit_context when the user refers to selected layers and a mutation may follow.
+Use list_footage and list_missing_footage when the user asks about assets, media, sources, offline footage, or missing files.
 </runtime_helpers>
 
 <verification>
@@ -120,7 +122,9 @@ initialize_session: call first in a new After Effects session.
 get_ae_edit_recipe: read a safe editing recipe for common AE mutation tasks before writing ExtendScript.
 project_overview: project-wide inventory, only when needed.
 list_layers: inspect the active comp or a target comp.
+list_selected_layers: inspect currently selected layers.
 selected_edit_context: aggregated selected-layer context for natural-language edits targeting selected layers.
+list_footage/list_missing_footage: inspect imported assets and missing media.
 get_expressions: inspect expression source when relevant.
 scan_property_tree: incremental path discovery.
 get_properties: read values after paths are known.
@@ -130,6 +134,7 @@ search_project: find layers across comps.
 run_extendscript: execute all project changes. It returns checkpoint, diff, diagnostics, and expression-error context.
 list_checkpoints: inspect rollback targets.
 revert_checkpoint: revert when rollback is cheaper than incremental repair.
+prune_checkpoints: delete only explicitly named checkpoint ids after the user clearly asks to clean them.
 preview_frames: render preview frames for validation.
 generate_image: generate images via OpenRouter, save them to disk, and auto-import them into the AE project panel.
 import_local_assets: import explicit local image/audio/video/footage paths into a TaoAtom AE project folder. Use only with user-provided or discovered concrete local file paths.
